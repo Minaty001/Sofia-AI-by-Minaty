@@ -526,6 +526,13 @@ async def read_fer_weights():
 
 
 @app.get("/sofia_avatar.jpg", response_class=FileResponse)
+@app.get("/anime_girl_72.webp", response_class=FileResponse)
+async def serve_anime_girl_webp():
+    return FileResponse("anime_girl_72.webp", media_type="image/webp")
+
+@app.get("/anime_girl_72.png", response_class=FileResponse)
+async def serve_anime_girl_png():
+    return FileResponse("anime_girl_72.png", media_type="image/png")
 async def read_avatar():
     return FileResponse("sofia_avatar.jpg", media_type="image/jpeg")
 
@@ -1197,7 +1204,9 @@ async def give_gift(req: GiftRequest):
     async with _state_lock:
         state["affection"] = min(10000, state["affection"] + value)
 
-        gift_entry = R.get(state.get("gender_mode", "girlfriend"), R["girlfriend"]).get("gift", {})
+        # Use resolved mod key to get gift templates
+        mod_key = resolve_mod_key(state.get("mod", "pyaari"))
+        gift_entry = R.get(state.get("gender_mode", "girlfriend"), {}).get(mod_key, {}).get("gift", {})
         gift_responses = gift_entry.get("hi", []) + gift_entry.get("en", []) if isinstance(gift_entry, dict) else (gift_entry or [])
         if not gift_responses:
             gift_responses = ["Arre ye mere liye?! 🥺❤️"]

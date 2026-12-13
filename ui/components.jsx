@@ -1251,6 +1251,353 @@ const ChatComposer = memo(({
   </footer>
 ));
 
+// ─── Floating Tiny Anime Girl ────────────────────────────────────────
+const FloatingAnimeGirl = memo(({
+  size = 72,
+  position = 'bottom-right',
+  onClick,
+  companionName = 'Sofia',
+}) => {
+  const [expression, setExpression] = useState('neutral');
+  const [hovered, setHovered] = useState(false);
+  const [sparkles, setSparkles] = useState([]);
+
+  const triggerSparkles = useCallback(() => {
+    const newSparkles = Array.from({ length: 6 }, (_, i) => ({
+      id: Date.now() + i,
+      angle: (i / 6) * Math.PI * 2,
+      delay: i * 40,
+    }));
+    setSparkles(newSparkles);
+    setTimeout(() => setSparkles([]), 800);
+  }, []);
+
+  const handleClick = useCallback((e) => {
+    setExpression('excited');
+    triggerSparkles();
+    if (onClick) onClick(e);
+    setTimeout(() => setExpression('happy'), 300);
+    setTimeout(() => setExpression('neutral'), 1200);
+  }, [onClick, triggerSparkles]);
+
+  const handleMouseEnter = useCallback(() => {
+    setHovered(true);
+    setExpression('happy');
+  }, []);
+
+  const handleMouseLeave = useCallback(() => {
+    setHovered(false);
+    setExpression('neutral');
+  }, []);
+
+  const posStyles = {
+    'bottom-right': { bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))', right: '20px' },
+    'bottom-left': { bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))', left: '20px' },
+    'top-right': { top: 'calc(20px + env(safe-area-inset-top, 0px))', right: '20px' },
+    'top-left': { top: 'calc(20px + env(safe-area-inset-top, 0px))', left: '20px' },
+  };
+
+  const hairColor = 'var(--color-accent)';
+  const eyeColor = 'var(--color-text-primary)';
+  const blushColor = 'var(--color-accent)';
+  const outfitColor = 'var(--color-accent)';
+
+  const getEyeShape = () => {
+    switch (expression) {
+      case 'happy': return { height: 14, width: 12, yOffset: -2, pupilScale: 0.9 };
+      case 'excited': return { height: 16, width: 14, yOffset: -3, pupilScale: 1.1 };
+      default: return { height: 12, width: 10, yOffset: 0, pupilScale: 1 };
+    }
+  };
+
+  const eye = getEyeShape();
+
+  return (
+    <div
+      className="floating-anime-girl"
+      style={{
+        ...posStyles[position],
+        position: 'fixed',
+        zIndex: 30,
+        pointerEvents: 'auto',
+        transform: 'translateZ(0)',
+      }}
+      onClick={handleClick}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      aria-hidden="true"
+      title={companionName}
+    >
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 72 72"
+        className="anime-girl-svg"
+        style={{
+          filter: 'drop-shadow(0 6px 16px rgba(0,0,0,0.15))',
+          transition: 'transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+          transform: hovered ? 'scale(1.08)' : 'scale(1)',
+        }}
+      >
+        <defs>
+          <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="2" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <radialGradient id="hairGradient" cx="50%" cy="30%" r="70%">
+            <stop offset="0%" stopColor={hairColor} stopOpacity="1" />
+            <stop offset="100%" stopColor={hairColor} stopOpacity="0.7" />
+          </radialGradient>
+          <radialGradient id="skinGradient" cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stopColor="#FFF5F0" />
+            <stop offset="100%" stopColor="#FFE0D0" />
+          </radialGradient>
+        </defs>
+
+        {/* Sparkle Particles */}
+        {sparkles.map((s) => (
+          <g key={s.id} className="sparkle-particle">
+            <polygon
+              points="0,-5 1,-1 5,-1 2,1 3,5 0,3 -3,5 -2,1 -5,-1 -1,-1"
+              transform={`translate(36, 36) rotate(${s.angle * 180 / Math.PI}) translate(0, -28) scale(0.6)`}
+              fill="var(--color-accent)"
+              style={{
+                animation: `sparkle-burst 0.8s ease-out forwards`,
+                animationDelay: `${s.delay}ms`,
+                transformOrigin: 'center',
+              }}
+            />
+          </g>
+        ))}
+
+        {/* Shadow under feet */}
+        <ellipse
+          cx="36"
+          cy="66"
+          rx="16"
+          ry="4"
+          fill="rgba(0,0,0,0.08)"
+          style={{ animation: 'shadow-pulse 3.5s ease-in-out infinite' }}
+        />
+
+        {/* Body */}
+        <g className="body-group" style={{ animation: 'float-bob 3.5s ease-in-out infinite' }}>
+          {/* Torso / Dress */}
+          <path
+            d="M24 38 Q20 48 20 56 Q20 62 28 62 Q36 62 36 56 Q36 48 32 38 Z"
+            fill={outfitColor}
+            style={{ filter: 'url(#softGlow)' }}
+          />
+          <path
+            d="M48 38 Q44 48 44 56 Q44 62 52 62 Q60 62 60 56 Q60 48 52 38 Z"
+            fill={outfitColor}
+            style={{ opacity: 0.9 }}
+          />
+          {/* Dress frill */}
+          <path
+            d="M20 62 Q28 66 36 62 Q44 66 52 62"
+            stroke={outfitColor}
+            strokeWidth="2"
+            fill="none"
+            strokeLinecap="round"
+            opacity="0.7"
+          />
+
+          {/* Arms */}
+          <path
+            d="M20 40 Q14 46 12 52"
+            stroke="url(#skinGradient)"
+            strokeWidth="6"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path
+            d="M52 40 Q58 46 60 52"
+            stroke="url(#skinGradient)"
+            strokeWidth="6"
+            fill="none"
+            strokeLinecap="round"
+          />
+
+          {/* Legs */}
+          <path
+            d="M30 62 L28 70"
+            stroke="url(#skinGradient)"
+            strokeWidth="5"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path
+            d="M42 62 L44 70"
+            stroke="url(#skinGradient)"
+            strokeWidth="5"
+            fill="none"
+            strokeLinecap="round"
+          />
+
+          {/* Head */}
+          <g className="head-group">
+            {/* Hair back */}
+            <path
+              d="M16 28 Q10 30 8 38 Q6 44 10 48 Q14 52 20 50 Q24 48 36 44 Q48 48 52 50 Q58 52 62 48 Q66 44 64 38 Q62 30 56 28 Q48 24 36 22 Q24 24 16 28 Z"
+              fill="url(#hairGradient)"
+              style={{ filter: 'url(#softGlow)' }}
+            />
+
+            {/* Hair front bangs */}
+            <path
+              d="M22 22 Q26 26 36 24 Q46 26 50 22"
+              fill="url(#hairGradient)"
+              opacity="0.95"
+            />
+            <path
+              d="M28 20 Q32 24 36 23 Q40 24 44 20"
+              fill="url(#hairGradient)"
+              opacity="0.85"
+            />
+
+            {/* Face */}
+            <circle cx="36" cy="36" r="18" fill="url(#skinGradient)" />
+
+            {/* Blush */}
+            <circle cx="22" cy="40" r="4" fill={blushColor} opacity="0.35" />
+            <circle cx="50" cy="40" r="4" fill={blushColor} opacity="0.35" />
+
+            {/* Eyes */}
+            <g className="eyes">
+              {/* Left eye */}
+              <ellipse
+                cx="28"
+                cy="34"
+                rx={eye.width / 2}
+                ry={eye.height / 2}
+                fill="white"
+                style={{ animation: 'blink 4s ease-in-out infinite' }}
+              />
+              <ellipse
+                cx="28"
+                cy={34 + eye.yOffset}
+                rx={eye.width / 2 * eye.pupilScale}
+                ry={eye.height / 2 * eye.pupilScale}
+                fill={eyeColor}
+                style={{ animation: 'blink-pupil 4s ease-in-out infinite' }}
+              />
+              <circle cx="26" cy="32" r={expression === 'excited' ? 3 : 2} fill="white" opacity="0.9" />
+
+              {/* Right eye */}
+              <ellipse
+                cx="44"
+                cy="34"
+                rx={eye.width / 2}
+                ry={eye.height / 2}
+                fill="white"
+                style={{ animation: 'blink 4s ease-in-out infinite' }}
+              />
+              <ellipse
+                cx="44"
+                cy={34 + eye.yOffset}
+                rx={eye.width / 2 * eye.pupilScale}
+                ry={eye.height / 2 * eye.pupilScale}
+                fill={eyeColor}
+                style={{ animation: 'blink-pupil 4s ease-in-out infinite' }}
+              />
+              <circle cx="42" cy="32" r={expression === 'excited' ? 3 : 2} fill="white" opacity="0.9" />
+            </g>
+
+            {/* Mouth */}
+            <g className="mouth">
+              {expression === 'excited' && (
+                <path
+                  d="M30 46 Q36 54 42 46"
+                  stroke={eyeColor}
+                  strokeWidth="2.5"
+                  fill="none"
+                  strokeLinecap="round"
+                />
+              )}
+              {expression === 'happy' && (
+                <path
+                  d="M30 46 Q36 50 42 46"
+                  stroke={eyeColor}
+                  strokeWidth="2"
+                  fill="none"
+                  strokeLinecap="round"
+                />
+              )}
+              {expression === 'neutral' && (
+                <ellipse cx="36" cy="47" rx="3" ry="1.5" fill={eyeColor} opacity="0.6" />
+              )}
+            </g>
+
+            {/* Hair side strands */}
+            <path
+              d="M18 30 Q12 36 14 44 Q16 50 22 52"
+              stroke="url(#hairGradient)"
+              strokeWidth="3"
+              fill="none"
+              strokeLinecap="round"
+              opacity="0.8"
+            />
+            <path
+              d="M54 30 Q60 36 58 44 Q56 50 50 52"
+              stroke="url(#hairGradient)"
+              strokeWidth="3"
+              fill="none"
+              strokeLinecap="round"
+              opacity="0.8"
+            />
+
+            {/* Ahoge (cute hair tuft) */}
+            <path
+              d="M36 20 Q30 12 34 8 Q38 4 42 6 Q46 8 40 14"
+              fill="url(#hairGradient)"
+              style={{ filter: 'url(#softGlow)', transformOrigin: '36px 20px', animation: 'ahoge-wobble 2.5s ease-in-out infinite' }}
+            />
+          </g>
+        </g>
+      </svg>
+
+      <style jsx>{`
+        @keyframes float-bob {
+          0%, 100% { transform: translateY(0); }
+          50% { transform: translateY(-4px); }
+        }
+        @keyframes shadow-pulse {
+          0%, 100% { opacity: 0.08; transform: scaleX(1); }
+          50% { opacity: 0.12; transform: scaleX(0.9); }
+        }
+        @keyframes blink {
+          0%, 45%, 55%, 100% { transform: scaleY(1); }
+          50% { transform: scaleY(0.1); }
+        }
+        @keyframes blink-pupil {
+          0%, 45%, 55%, 100% { opacity: 1; }
+          50% { opacity: 0; }
+        }
+        @keyframes ahoge-wobble {
+          0%, 100% { transform: rotate(-3deg); }
+          25% { transform: rotate(3deg); }
+          75% { transform: rotate(-2deg); }
+        }
+        @keyframes sparkle-burst {
+          0% { transform: translate(36px, 36px) rotate(var(--angle)) translate(0, -28px) scale(0.6); opacity: 1; }
+          100% { transform: translate(36px, 36px) rotate(var(--angle)) translate(0, -50px) scale(0); opacity: 0; }
+        }
+        .anime-girl-svg:hover { cursor: pointer; }
+        @media (prefers-reduced-motion: reduce) {
+          .anime-girl-svg *,
+          .sparkle-particle * {
+            animation: none !important;
+          }
+        }
+      `}</style>
+    </div>
+  );
+});
+
 // ─── Non-Intrusive Achievement Toast ────────────────────────────────
 const ToastBanner = ({ toast, onDismiss }) => {
   if (!toast) return null;
