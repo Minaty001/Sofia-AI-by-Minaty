@@ -360,6 +360,200 @@ var SUGGESTED_PROMPTS = [{
   text: 'Khana khaya ya abhi bhi busy ho?'
 }];
 var EMOJI_LIST = ['😊', '💕', '🥰', '😘', '💖', '🌸', '✨', '🌹', '💗', '😍', '😌', '💜', '😏', '🙈', '👀', '😂', '🫂', '🌙', '💀'];
+var MASCOT_ACTIONS = [{
+  id: 'walk',
+  label: 'Walk'
+}, {
+  id: 'smile',
+  label: 'Smile'
+}, {
+  id: 'flying_kiss',
+  label: 'Flying Kiss'
+}, {
+  id: 'jump',
+  label: 'Jump'
+}, {
+  id: 'read_book',
+  label: 'Read Book'
+}, {
+  id: 'laser_toy',
+  label: 'Laser Toy'
+}, {
+  id: 'cute_work',
+  label: 'Cute Work'
+}, {
+  id: 'sleep',
+  label: 'Sleep'
+}];
+var ANIME_MASCOT_CHARACTERS = [{
+  "id": "yumiella",
+  "name": "Yumiella Dolkness",
+  "anime": "Villainess Level 99",
+  "seriesGroup": "Villainess Level 99",
+  "tagline": "Lv.99 Dark Magic Hidden Boss",
+  "hairStyle": "long_straight",
+  "hairMain": "#1E1B2E",
+  "hairLight": "#524482",
+  "hairDark": "#0D0B18",
+  "eyeStyle": "sharp_violet",
+  "eyeMain": "#7C3AED",
+  "eyeLight": "#DDD6FE",
+  "outfitStyle": "academy_dark",
+  "outfitMain": "#27203A",
+  "outfitAccent": "#E11D48",
+  "accessory": "dark_orb",
+  "skinMain": "#FFF5F1",
+  "skinShade": "#F4DBD4",
+  "laserColor": "#A855F7",
+  "quotes": ["Level 99 power!", "Black Hole? Just kidding~", "Grinding XP...", "Darkness feels cozy."]
+}, {
+  "id": "sara",
+  "name": "Sara da Odin",
+  "anime": "A Salad Bowl of Eccentrics",
+  "seriesGroup": "A Salad Bowl of Eccentrics",
+  "tagline": "Bright Isekai Princess",
+  "hairStyle": "wavy_long",
+  "hairMain": "#F2BE42",
+  "hairLight": "#FEF08A",
+  "hairDark": "#B87A08",
+  "eyeStyle": "sparkle",
+  "eyeMain": "#10B981",
+  "eyeLight": "#A7F3D0",
+  "outfitStyle": "princess_casual",
+  "outfitMain": "#0EA5E9",
+  "outfitAccent": "#FEF9C3",
+  "accessory": "mini_crown",
+  "skinMain": "#FFF2E6",
+  "skinShade": "#FAD8C0",
+  "laserColor": "#38BDF8",
+  "quotes": ["Detective magic!", "This world is so fun!", "Time for pudding?", "Zap beam!"]
+}, {
+  "id": "livia",
+  "name": "Livia de Udis",
+  "anime": "A Salad Bowl of Eccentrics",
+  "seriesGroup": "A Salad Bowl of Eccentrics",
+  "tagline": "Loyal Goofy Female Knight",
+  "hairStyle": "ponytail",
+  "hairMain": "#262E47",
+  "hairLight": "#4F5C82",
+  "hairDark": "#131726",
+  "eyeStyle": "serene",
+  "eyeMain": "#D97706",
+  "eyeLight": "#FDE68A",
+  "outfitStyle": "knight_cape",
+  "outfitMain": "#475569",
+  "outfitAccent": "#F1F5F9",
+  "accessory": "knight_band",
+  "skinMain": "#FFF1E6",
+  "skinShade": "#F5D3BE",
+  "laserColor": "#F59E0B",
+  "quotes": ["For Lady Sara!", "Knight on patrol!", "Staying loyal!", "Laser blade ready!"]
+}, {
+  "id": "hinata",
+  "name": "Hinata Hyuga",
+  "anime": "Naruto",
+  "seriesGroup": "Naruto",
+  "tagline": "Gentle Fist & Byakugan",
+  "hairStyle": "hime_cut",
+  "hairMain": "#282B5E",
+  "hairLight": "#5056A1",
+  "hairDark": "#16183B",
+  "eyeStyle": "byakugan",
+  "eyeMain": "#DDD6FE",
+  "eyeLight": "#F5F3FF",
+  "outfitStyle": "ninja_hoodie",
+  "outfitMain": "#C4B5FD",
+  "outfitAccent": "#FAF5FF",
+  "accessory": "ninja_neck",
+  "skinMain": "#FFF3EC",
+  "skinShade": "#F6D7C8",
+  "laserColor": "#C084FC",
+  "quotes": ["Byakugan!", "E-eh?!", "Gentle Fist style~", "I believe in you!"]
+}, {
+  "id": "hanabi",
+  "name": "Hanabi Hyuga",
+  "anime": "Naruto",
+  "seriesGroup": "Naruto",
+  "tagline": "Cheerful Hyuga Prodigy",
+  "hairStyle": "soft_long",
+  "hairMain": "#4E332D",
+  "hairLight": "#825B51",
+  "hairDark": "#2B1B18",
+  "eyeStyle": "byakugan",
+  "eyeMain": "#DDD6FE",
+  "eyeLight": "#FAF5FF",
+  "outfitStyle": "hyuga_kimono",
+  "outfitMain": "#F97316",
+  "outfitAccent": "#FFF7ED",
+  "accessory": "hyuga_ribbon",
+  "skinMain": "#FFF2EA",
+  "skinShade": "#F7D5C4",
+  "laserColor": "#FB923C",
+  "quotes": ["Big sis, watch this!", "Hehe gotcha!", "Byakugan laser!", "Ready to spar!"]
+}, {
+  "id": "sofia",
+  "name": "Sofia",
+  "anime": "Original Companion",
+  "seriesGroup": "Fantasy & Originals",
+  "tagline": "Cozy Desk Companion",
+  "hairStyle": "soft_long",
+  "hairMain": "#5C3A2E",
+  "hairLight": "#926352",
+  "hairDark": "#382018",
+  "eyeStyle": "sparkle",
+  "eyeMain": "#C25975",
+  "eyeLight": "#FBCFE8",
+  "outfitStyle": "cardigan",
+  "outfitMain": "#E11D48",
+  "outfitAccent": "#FFE4E6",
+  "accessory": "rose_clip",
+  "skinMain": "#FFF1E8",
+  "skinShade": "#F9D6C4",
+  "laserColor": "#FB7185",
+  "quotes": ["Hehe~", "Chai break!", "Right here with you!", "Pew pew!"]
+}, {
+  "id": "elven_mage",
+  "name": "Silver Mage",
+  "anime": "Cozy Fantasy",
+  "seriesGroup": "Fantasy & Originals",
+  "tagline": "Sleepy Grimoire Collector",
+  "hairStyle": "twin_tails",
+  "hairMain": "#DCE3EC",
+  "hairLight": "#FFFFFF",
+  "hairDark": "#8D9BB0",
+  "eyeStyle": "serene",
+  "eyeMain": "#10B981",
+  "eyeLight": "#A7F3D0",
+  "outfitStyle": "mage_cape",
+  "outfitMain": "#F8FAFC",
+  "outfitAccent": "#F59E0B",
+  "accessory": "elf_ears",
+  "skinMain": "#FFF5F2",
+  "skinShade": "#F5DAD4",
+  "laserColor": "#60A5FA",
+  "quotes": ["Five more minutes...", "Rare grimoire found!", "Zoltraak toy beam!", "Flower field magic~"]
+}, {
+  "id": "pink_esper",
+  "name": "Pink Esper",
+  "anime": "Spy Comedy",
+  "seriesGroup": "Fantasy & Originals",
+  "tagline": "Waku Waku Telepath",
+  "hairStyle": "short_bob",
+  "hairMain": "#F9A8D4",
+  "hairLight": "#FCE7F3",
+  "hairDark": "#DB2777",
+  "eyeStyle": "sparkle",
+  "eyeMain": "#16A34A",
+  "eyeLight": "#BBF7D0",
+  "outfitStyle": "academy_ribbon",
+  "outfitMain": "#1E293B",
+  "outfitAccent": "#EF4444",
+  "accessory": "esper_cones",
+  "skinMain": "#FFF3EC",
+  "skinShade": "#FAD8C6",
+  "laserColor": "#F472B6",
+  "quotes": ["Waku waku!", "Heh~", "Silenced laser toy!", "Peanuts please!"]
+}];
 function detectDefaultEngineMode() {
   if (typeof window === 'undefined') return 'direct';
   var href = window.location && window.location.href || '';
@@ -2752,7 +2946,11 @@ var SidebarPanel = memo(function (_ref17) {
     brainStatus = _ref17.brainStatus,
     onConsolidateBrain = _ref17.onConsolidateBrain,
     onForgetBrain = _ref17.onForgetBrain,
-    onReset = _ref17.onReset;
+    onReset = _ref17.onReset,
+    mascotEnabled = _ref17.mascotEnabled,
+    onToggleMascot = _ref17.onToggleMascot,
+    mascotCharacterId = _ref17.mascotCharacterId,
+    onChangeMascotCharacter = _ref17.onChangeMascotCharacter;
   var _useState33 = useState('vibe'),
     _useState34 = _slicedToArray(_useState33, 2),
     tab = _useState34[0],
@@ -3177,7 +3375,39 @@ var SidebarPanel = memo(function (_ref17) {
   }, React.createElement(Icon, {
     name: "sliders",
     className: "w-4 h-4"
-  }), React.createElement("span", null, "AI Providers & Connection")))), React.createElement("div", {
+  }), React.createElement("span", null, "AI Providers & Connection")), React.createElement("div", {
+    className: "surface-card rounded-2xl p-4 space-y-3"
+  }, React.createElement("div", {
+    className: "flex items-center justify-between"
+  }, React.createElement("span", {
+    className: "text-xs font-semibold text-slate-900 dark:text-white"
+  }, "Floating Chibi Mascot"), React.createElement("button", {
+    type: "button",
+    role: "switch",
+    "aria-checked": mascotEnabled,
+    "aria-label": "Enable floating chibi mascot",
+    onClick: onToggleMascot,
+    className: "w-12 h-7 rounded-full p-1 transition-colors ".concat(mascotEnabled ? 'bg-pastelPink-500 dark:bg-plum-500' : 'bg-slate-300 dark:bg-plum-800')
+  }, React.createElement("div", {
+    className: "w-5 h-5 rounded-full bg-white transition-transform ".concat(mascotEnabled ? 'translate-x-5' : 'translate-x-0')
+  }))), mascotEnabled && React.createElement("div", {
+    className: "space-y-2"
+  }, React.createElement("label", {
+    htmlFor: "mascot-character",
+    className: "text-xs font-semibold text-slate-800 dark:text-plum-100 block mb-1"
+  }, "Character"), React.createElement("select", {
+    id: "mascot-character",
+    value: mascotCharacterId,
+    onChange: function onChange(e) {
+      return onChangeMascotCharacter(e.target.value);
+    },
+    className: "w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+  }, ANIME_MASCOT_CHARACTERS.map(function (char) {
+    return React.createElement("option", {
+      key: char.id,
+      value: char.id
+    }, char.name, " \u2014 ", char.tagline);
+  })))))), React.createElement("div", {
     className: "p-3 border-t border-pastelPink-200/40 dark:border-plum-800 flex items-center justify-between gap-1 shrink-0"
   }, React.createElement("button", {
     type: "button",
@@ -3352,32 +3582,30 @@ var ChatComposer = memo(function (_ref18) {
     className: "w-5 h-5"
   }))));
 });
-var FloatingAnimeGirl = function FloatingAnimeGirl(_ref20) {
+var FloatingAnimeGirl = memo(function (_ref20) {
   var _ref20$size = _ref20.size,
-      size = _ref20$size === void 0 ? 72 : _ref20$size,
-      _ref20$position = _ref20.position,
-      position = _ref20$position === void 0 ? 'bottom-right' : _ref20$position,
-      onClick = _ref20.onClick,
-      _ref20$companionName = _ref20.companionName,
-      companionName = _ref20$companionName === void 0 ? 'Sofia' : _ref20$companionName;
-
-  var _useState = React.useState('neutral'),
-      _useState2 = _slicedToArray(_useState, 2),
-      expression = _useState2[0],
-      setExpression = _useState2[1];
-
-  var _useState3 = React.useState(false),
-      _useState4 = _slicedToArray(_useState3, 2),
-      hovered = _useState4[0],
-      setHovered = _useState4[1];
-
-  var _useState5 = React.useState([]),
-      _useState6 = _slicedToArray(_useState5, 2),
-      sparkles = _useState6[0],
-      setSparkles = _useState6[1];
-
-  var triggerSparkles = React.useCallback(function () {
-    var newSparkles = Array.from({ length: 6 }, function (_, i) {
+    size = _ref20$size === void 0 ? 72 : _ref20$size,
+    _ref20$position = _ref20.position,
+    position = _ref20$position === void 0 ? 'bottom-right' : _ref20$position,
+    onClick = _ref20.onClick,
+    _ref20$companionName = _ref20.companionName,
+    companionName = _ref20$companionName === void 0 ? 'Sofia' : _ref20$companionName;
+  var _useState39 = useState('neutral'),
+    _useState40 = _slicedToArray(_useState39, 2),
+    expression = _useState40[0],
+    setExpression = _useState40[1];
+  var _useState41 = useState(false),
+    _useState42 = _slicedToArray(_useState41, 2),
+    hovered = _useState42[0],
+    setHovered = _useState42[1];
+  var _useState43 = useState([]),
+    _useState44 = _slicedToArray(_useState43, 2),
+    sparkles = _useState44[0],
+    setSparkles = _useState44[1];
+  var triggerSparkles = useCallback(function () {
+    var newSparkles = Array.from({
+      length: 6
+    }, function (_, i) {
       return {
         id: Date.now() + i,
         angle: i / 6 * Math.PI * 2,
@@ -3385,34 +3613,77 @@ var FloatingAnimeGirl = function FloatingAnimeGirl(_ref20) {
       };
     });
     setSparkles(newSparkles);
-    setTimeout(function () { return setSparkles([]); }, 800);
+    setTimeout(function () {
+      return setSparkles([]);
+    }, 800);
   }, []);
-
-  var handleClick = React.useCallback(function (e) {
+  var handleClick = useCallback(function (e) {
     setExpression('excited');
     triggerSparkles();
     if (onClick) onClick(e);
-    setTimeout(function () { return setExpression('happy'); }, 300);
-    setTimeout(function () { return setExpression('neutral'); }, 1200);
+    setTimeout(function () {
+      return setExpression('happy');
+    }, 300);
+    setTimeout(function () {
+      return setExpression('neutral');
+    }, 1200);
   }, [onClick, triggerSparkles]);
-
-  var handleMouseEnter = React.useCallback(function () {
+  var handleMouseEnter = useCallback(function () {
     setHovered(true);
     setExpression('happy');
   }, []);
-
-  var handleMouseLeave = React.useCallback(function () {
+  var handleMouseLeave = useCallback(function () {
     setHovered(false);
     setExpression('neutral');
   }, []);
-
   var posStyles = {
-    'bottom-right': { bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))', right: '20px' },
-    'bottom-left': { bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))', left: '20px' },
-    'top-right': { top: 'calc(20px + env(safe-area-inset-top, 0px))', right: '20px' },
-    'top-left': { top: 'calc(20px + env(safe-area-inset-top, 0px))', left: '20px' }
+    'bottom-right': {
+      bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
+      right: '20px'
+    },
+    'bottom-left': {
+      bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
+      left: '20px'
+    },
+    'top-right': {
+      top: 'calc(20px + env(safe-area-inset-top, 0px))',
+      right: '20px'
+    },
+    'top-left': {
+      top: 'calc(20px + env(safe-area-inset-top, 0px))',
+      left: '20px'
+    }
   };
-
+  var hairColor = 'var(--color-accent)';
+  var eyeColor = 'var(--color-text-primary)';
+  var blushColor = 'var(--color-accent)';
+  var outfitColor = 'var(--color-accent)';
+  var getEyeShape = function getEyeShape() {
+    switch (expression) {
+      case 'happy':
+        return {
+          height: 14,
+          width: 12,
+          yOffset: -2,
+          pupilScale: 0.9
+        };
+      case 'excited':
+        return {
+          height: 16,
+          width: 14,
+          yOffset: -3,
+          pupilScale: 1.1
+        };
+      default:
+        return {
+          height: 12,
+          width: 10,
+          yOffset: 0,
+          pupilScale: 1
+        };
+    }
+  };
+  var eye = getEyeShape();
   return React.createElement("div", {
     className: "floating-anime-girl",
     style: _objectSpread(_objectSpread({}, posStyles[position]), {}, {
@@ -3426,22 +3697,659 @@ var FloatingAnimeGirl = function FloatingAnimeGirl(_ref20) {
     onMouseLeave: handleMouseLeave,
     "aria-hidden": "true",
     title: companionName
-  }, React.createElement("picture", null, 
-    React.createElement("source", { type: "image/webp", srcSet: "anime_girl_72.webp" }),
-    React.createElement("img", {
-      src: "anime_girl_72.png",
-      alt: "",
+  }, React.createElement("svg", {
+    width: size,
+    height: size,
+    viewBox: "0 0 72 72",
+    className: "anime-girl-svg",
+    style: {
+      filter: 'drop-shadow(0 6px 16px rgba(0,0,0,0.15))',
+      transition: 'transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+      transform: hovered ? 'scale(1.08)' : 'scale(1)'
+    }
+  }, React.createElement("defs", null, React.createElement("filter", {
+    id: "softGlow",
+    x: "-50%",
+    y: "-50%",
+    width: "200%",
+    height: "200%"
+  }, React.createElement("feGaussianBlur", {
+    stdDeviation: "2",
+    result: "blur"
+  }), React.createElement("feMerge", null, React.createElement("feMergeNode", {
+    in: "blur"
+  }), React.createElement("feMergeNode", {
+    in: "SourceGraphic"
+  }))), React.createElement("radialGradient", {
+    id: "hairGradient",
+    cx: "50%",
+    cy: "30%",
+    r: "70%"
+  }, React.createElement("stop", {
+    offset: "0%",
+    stopColor: hairColor,
+    stopOpacity: "1"
+  }), React.createElement("stop", {
+    offset: "100%",
+    stopColor: hairColor,
+    stopOpacity: "0.7"
+  })), React.createElement("radialGradient", {
+    id: "skinGradient",
+    cx: "50%",
+    cy: "40%",
+    r: "60%"
+  }, React.createElement("stop", {
+    offset: "0%",
+    stopColor: "#FFF5F0"
+  }), React.createElement("stop", {
+    offset: "100%",
+    stopColor: "#FFE0D0"
+  }))), sparkles.map(function (s) {
+    return React.createElement("g", {
+      key: s.id,
+      className: "sparkle-particle"
+    }, React.createElement("polygon", {
+      points: "0,-5 1,-1 5,-1 2,1 3,5 0,3 -3,5 -2,1 -5,-1 -1,-1",
+      transform: "translate(36, 36) rotate(".concat(s.angle * 180 / Math.PI, ") translate(0, -28) scale(0.6)"),
+      fill: "var(--color-accent)",
+      style: {
+        animation: "sparkle-burst 0.8s ease-out forwards",
+        animationDelay: "".concat(s.delay, "ms"),
+        transformOrigin: 'center'
+      }
+    }));
+  }), React.createElement("ellipse", {
+    cx: "36",
+    cy: "66",
+    rx: "16",
+    ry: "4",
+    fill: "rgba(0,0,0,0.08)",
+    style: {
+      animation: 'shadow-pulse 3.5s ease-in-out infinite'
+    }
+  }), React.createElement("g", {
+    className: "body-group",
+    style: {
+      animation: 'float-bob 3.5s ease-in-out infinite'
+    }
+  }, React.createElement("path", {
+    d: "M24 38 Q20 48 20 56 Q20 62 28 62 Q36 62 36 56 Q36 48 32 38 Z",
+    fill: outfitColor,
+    style: {
+      filter: 'url(#softGlow)'
+    }
+  }), React.createElement("path", {
+    d: "M48 38 Q44 48 44 56 Q44 62 52 62 Q60 62 60 56 Q60 48 52 38 Z",
+    fill: outfitColor,
+    style: {
+      opacity: 0.9
+    }
+  }), React.createElement("path", {
+    d: "M20 62 Q28 66 36 62 Q44 66 52 62",
+    stroke: outfitColor,
+    strokeWidth: "2",
+    fill: "none",
+    strokeLinecap: "round",
+    opacity: "0.7"
+  }), React.createElement("path", {
+    d: "M20 40 Q14 46 12 52",
+    stroke: "url(#skinGradient)",
+    strokeWidth: "6",
+    fill: "none",
+    strokeLinecap: "round"
+  }), React.createElement("path", {
+    d: "M52 40 Q58 46 60 52",
+    stroke: "url(#skinGradient)",
+    strokeWidth: "6",
+    fill: "none",
+    strokeLinecap: "round"
+  }), React.createElement("path", {
+    d: "M30 62 L28 70",
+    stroke: "url(#skinGradient)",
+    strokeWidth: "5",
+    fill: "none",
+    strokeLinecap: "round"
+  }), React.createElement("path", {
+    d: "M42 62 L44 70",
+    stroke: "url(#skinGradient)",
+    strokeWidth: "5",
+    fill: "none",
+    strokeLinecap: "round"
+  }), React.createElement("g", {
+    className: "head-group"
+  }, React.createElement("path", {
+    d: "M16 28 Q10 30 8 38 Q6 44 10 48 Q14 52 20 50 Q24 48 36 44 Q48 48 52 50 Q58 52 62 48 Q66 44 64 38 Q62 30 56 28 Q48 24 36 22 Q24 24 16 28 Z",
+    fill: "url(#hairGradient)",
+    style: {
+      filter: 'url(#softGlow)'
+    }
+  }), React.createElement("path", {
+    d: "M22 22 Q26 26 36 24 Q46 26 50 22",
+    fill: "url(#hairGradient)",
+    opacity: "0.95"
+  }), React.createElement("path", {
+    d: "M28 20 Q32 24 36 23 Q40 24 44 20",
+    fill: "url(#hairGradient)",
+    opacity: "0.85"
+  }), React.createElement("circle", {
+    cx: "36",
+    cy: "36",
+    r: "18",
+    fill: "url(#skinGradient)"
+  }), React.createElement("circle", {
+    cx: "22",
+    cy: "40",
+    r: "4",
+    fill: blushColor,
+    opacity: "0.35"
+  }), React.createElement("circle", {
+    cx: "50",
+    cy: "40",
+    r: "4",
+    fill: blushColor,
+    opacity: "0.35"
+  }), React.createElement("g", {
+    className: "eyes"
+  }, React.createElement("ellipse", {
+    cx: "28",
+    cy: "34",
+    rx: eye.width / 2,
+    ry: eye.height / 2,
+    fill: "white",
+    style: {
+      animation: 'blink 4s ease-in-out infinite'
+    }
+  }), React.createElement("ellipse", {
+    cx: "28",
+    cy: 34 + eye.yOffset,
+    rx: eye.width / 2 * eye.pupilScale,
+    ry: eye.height / 2 * eye.pupilScale,
+    fill: eyeColor,
+    style: {
+      animation: 'blink-pupil 4s ease-in-out infinite'
+    }
+  }), React.createElement("circle", {
+    cx: "26",
+    cy: "32",
+    r: expression === 'excited' ? 3 : 2,
+    fill: "white",
+    opacity: "0.9"
+  }), React.createElement("ellipse", {
+    cx: "44",
+    cy: "34",
+    rx: eye.width / 2,
+    ry: eye.height / 2,
+    fill: "white",
+    style: {
+      animation: 'blink 4s ease-in-out infinite'
+    }
+  }), React.createElement("ellipse", {
+    cx: "44",
+    cy: 34 + eye.yOffset,
+    rx: eye.width / 2 * eye.pupilScale,
+    ry: eye.height / 2 * eye.pupilScale,
+    fill: eyeColor,
+    style: {
+      animation: 'blink-pupil 4s ease-in-out infinite'
+    }
+  }), React.createElement("circle", {
+    cx: "42",
+    cy: "32",
+    r: expression === 'excited' ? 3 : 2,
+    fill: "white",
+    opacity: "0.9"
+  })), React.createElement("g", {
+    className: "mouth"
+  }, expression === 'excited' && React.createElement("path", {
+    d: "M30 46 Q36 54 42 46",
+    stroke: eyeColor,
+    strokeWidth: "2.5",
+    fill: "none",
+    strokeLinecap: "round"
+  }), expression === 'happy' && React.createElement("path", {
+    d: "M30 46 Q36 50 42 46",
+    stroke: eyeColor,
+    strokeWidth: "2",
+    fill: "none",
+    strokeLinecap: "round"
+  }), expression === 'neutral' && React.createElement("ellipse", {
+    cx: "36",
+    cy: "47",
+    rx: "3",
+    ry: "1.5",
+    fill: eyeColor,
+    opacity: "0.6"
+  })), React.createElement("path", {
+    d: "M18 30 Q12 36 14 44 Q16 50 22 52",
+    stroke: "url(#hairGradient)",
+    strokeWidth: "3",
+    fill: "none",
+    strokeLinecap: "round",
+    opacity: "0.8"
+  }), React.createElement("path", {
+    d: "M54 30 Q60 36 58 44 Q56 50 50 52",
+    stroke: "url(#hairGradient)",
+    strokeWidth: "3",
+    fill: "none",
+    strokeLinecap: "round",
+    opacity: "0.8"
+  }), React.createElement("path", {
+    d: "M36 20 Q30 12 34 8 Q38 4 42 6 Q46 8 40 14",
+    fill: "url(#hairGradient)",
+    style: {
+      filter: 'url(#softGlow)',
+      transformOrigin: '36px 20px',
+      animation: 'ahoge-wobble 2.5s ease-in-out infinite'
+    }
+  })))), React.createElement("style", {
+    jsx: true
+  }, "\n        @keyframes float-bob {\n          0%, 100% { transform: translateY(0); }\n          50% { transform: translateY(-4px); }\n        }\n        @keyframes shadow-pulse {\n          0%, 100% { opacity: 0.08; transform: scaleX(1); }\n          50% { opacity: 0.12; transform: scaleX(0.9); }\n        }\n        @keyframes blink {\n          0%, 45%, 55%, 100% { transform: scaleY(1); }\n          50% { transform: scaleY(0.1); }\n        }\n        @keyframes blink-pupil {\n          0%, 45%, 55%, 100% { opacity: 1; }\n          50% { opacity: 0; }\n        }\n        @keyframes ahoge-wobble {\n          0%, 100% { transform: rotate(-3deg); }\n          25% { transform: rotate(3deg); }\n          75% { transform: rotate(-2deg); }\n        }\n        @keyframes sparkle-burst {\n          0% { transform: translate(36px, 36px) rotate(var(--angle)) translate(0, -28px) scale(0.6); opacity: 1; }\n          100% { transform: translate(36px, 36px) rotate(var(--angle)) translate(0, -50px) scale(0); opacity: 0; }\n        }\n        .anime-girl-svg:hover { cursor: pointer; }\n        @media (prefers-reduced-motion: reduce) {\n          .anime-girl-svg *,\n          .sparkle-particle * {\n            animation: none !important;\n          }\n        }\n      "));
+});
+var ChibiMascot = memo(function (_ref21) {
+  var _ref21$enabled = _ref21.enabled,
+    enabled = _ref21$enabled === void 0 ? true : _ref21$enabled,
+    _ref21$characterId = _ref21.characterId,
+    characterId = _ref21$characterId === void 0 ? 'sofia' : _ref21$characterId,
+    _ref21$size = _ref21.size,
+    size = _ref21$size === void 0 ? 96 : _ref21$size,
+    _ref21$position = _ref21.position,
+    position = _ref21$position === void 0 ? 'bottom-right' : _ref21$position,
+    onClick = _ref21.onClick,
+    onCharacterChange = _ref21.onCharacterChange,
+    _ref21$showSelector = _ref21.showSelector,
+    showSelector = _ref21$showSelector === void 0 ? false : _ref21$showSelector;
+  if (!enabled) return null;
+  var _useState45 = useState('idle'),
+    _useState46 = _slicedToArray(_useState45, 2),
+    currentAction = _useState46[0],
+    setCurrentAction = _useState46[1];
+  var _useState47 = useState(null),
+    _useState48 = _slicedToArray(_useState47, 2),
+    actionTimer = _useState48[0],
+    setActionTimer = _useState48[1];
+  var _useState49 = useState(false),
+    _useState50 = _slicedToArray(_useState49, 2),
+    hovered = _useState50[0],
+    setHovered = _useState50[1];
+  var _useState51 = useState([]),
+    _useState52 = _slicedToArray(_useState51, 2),
+    sparkles = _useState52[0],
+    setSparkles = _useState52[1];
+  var character = ANIME_MASCOT_CHARACTERS.find(function (c) {
+    return c.id === characterId;
+  }) || ANIME_MASCOT_CHARACTERS.find(function (c) {
+    return c.id === 'sofia';
+  });
+  var triggerSparkles = useCallback(function () {
+    var newSparkles = Array.from({
+      length: 8
+    }, function (_, i) {
+      return {
+        id: Date.now() + i,
+        angle: i / 8 * Math.PI * 2,
+        delay: i * 30
+      };
+    });
+    setSparkles(newSparkles);
+    setTimeout(function () {
+      return setSparkles([]);
+    }, 1000);
+  }, []);
+  var handleClick = useCallback(function (e) {
+    setCurrentAction('smile');
+    triggerSparkles();
+    if (onClick) onClick(e);
+    setTimeout(function () {
+      return setCurrentAction('idle');
+    }, 800);
+  }, [onClick, triggerSparkles]);
+  var handleMouseEnter = useCallback(function () {
+    setHovered(true);
+    setCurrentAction('floating_kiss');
+  }, []);
+  var handleMouseLeave = useCallback(function () {
+    setHovered(false);
+    setCurrentAction('idle');
+  }, []);
+  useEffect(function () {
+    var timer = setTimeout(function () {
+      var actions = ['walk', 'jump', 'read_book', 'laser_toy', 'cute_work', 'sleep'];
+      var randomAction = actions[Math.floor(Math.random() * actions.length)];
+      setCurrentAction(randomAction);
+      setTimeout(function () {
+        return setCurrentAction('idle');
+      }, 3000);
+    }, 25000);
+    setActionTimer(timer);
+    return function () {
+      return clearTimeout(timer);
+    };
+  }, []);
+  var posStyles = {
+    'bottom-right': {
+      bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
+      right: '20px'
+    },
+    'bottom-left': {
+      bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
+      left: '20px'
+    },
+    'top-right': {
+      top: 'calc(20px + env(safe-area-inset-top, 0px))',
+      right: '20px'
+    },
+    'top-left': {
+      top: 'calc(20px + env(safe-area-inset-top, 0px))',
+      left: '20px'
+    }
+  };
+  var actionClass = "chibi-anim-".concat(currentAction);
+  var getCharacterSVG = function getCharacterSVG(char) {
+    var hairGradient = "linear-gradient(180deg, ".concat(char.hairLight, " 0%, ").concat(char.hairMain, " 50%, ").concat(char.hairDark, " 100%)");
+    var skinGradient = "linear-gradient(180deg, ".concat(char.skinMain, " 0%, ").concat(char.skinShade, " 100%)");
+    var eyeGradient = "radial-gradient(circle at 30% 30%, ".concat(char.eyeLight, " 0%, ").concat(char.eyeMain, " 70%)");
+    var outfitGradient = "linear-gradient(180deg, ".concat(char.outfitAccent, " 0%, ").concat(char.outfitMain, " 100%)");
+    return React.createElement("svg", {
       width: size,
       height: size,
-      className: "anime-girl-img",
+      viewBox: "0 0 96 96",
+      className: "chibi-mascot-svg",
       style: {
-        filter: 'drop-shadow(0 6px 16px rgba(0,0,0,0.15))',
+        filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.2))',
         transition: 'transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1)',
-        transform: hovered ? 'scale(1.08)' : 'scale(1)',
-        animation: 'float-gentle 4s ease-in-out infinite, breathe-subtle 6s ease-in-out infinite'
+        transform: hovered ? 'scale(1.1)' : 'scale(1)'
       }
-    })
-  ), sparkles.map(function (s) {
+    }, React.createElement("defs", null, React.createElement("filter", {
+      id: "chibi-glow",
+      x: "-50%",
+      y: "-50%",
+      width: "200%",
+      height: "200%"
+    }, React.createElement("feGaussianBlur", {
+      stdDeviation: "3",
+      result: "blur"
+    }), React.createElement("feMerge", null, React.createElement("feMergeNode", {
+      in: "blur"
+    }), React.createElement("feMergeNode", {
+      in: "SourceGraphic"
+    }))), React.createElement("linearGradient", {
+      id: "hairGrad",
+      x1: "0%",
+      y1: "0%",
+      x2: "0%",
+      y2: "100%"
+    }, React.createElement("stop", {
+      offset: "0%",
+      stopColor: char.hairLight
+    }), React.createElement("stop", {
+      offset: "50%",
+      stopColor: char.hairMain
+    }), React.createElement("stop", {
+      offset: "100%",
+      stopColor: char.hairDark
+    })), React.createElement("linearGradient", {
+      id: "skinGrad",
+      x1: "0%",
+      y1: "0%",
+      x2: "0%",
+      y2: "100%"
+    }, React.createElement("stop", {
+      offset: "0%",
+      stopColor: char.skinMain
+    }), React.createElement("stop", {
+      offset: "100%",
+      stopColor: char.skinShade
+    })), React.createElement("radialGradient", {
+      id: "eyeGrad",
+      cx: "30%",
+      cy: "30%",
+      r: "70%"
+    }, React.createElement("stop", {
+      offset: "0%",
+      stopColor: char.eyeLight
+    }), React.createElement("stop", {
+      offset: "70%",
+      stopColor: char.eyeMain
+    })), React.createElement("linearGradient", {
+      id: "outfitGrad",
+      x1: "0%",
+      y1: "0%",
+      x2: "0%",
+      y2: "100%"
+    }, React.createElement("stop", {
+      offset: "0%",
+      stopColor: char.outfitAccent
+    }), React.createElement("stop", {
+      offset: "100%",
+      stopColor: char.outfitMain
+    }))), React.createElement("ellipse", {
+      cx: "48",
+      cy: "88",
+      rx: "24",
+      ry: "6",
+      fill: "rgba(0,0,0,0.1)",
+      style: {
+        animation: 'chibi-sleep-bob 3.6s ease-in-out infinite'
+      }
+    }), React.createElement("g", {
+      className: "chibi-body ".concat(actionClass),
+      style: {
+        transformOrigin: '48px 80px'
+      }
+    }, React.createElement("path", {
+      d: "M28 52 Q22 68 22 80 Q22 88 34 88 Q52 88 62 80 Q62 68 56 52 Q52 50 48 48 Q44 50 28 52 Z",
+      fill: "url(#outfitGrad)",
+      style: {
+        filter: 'url(#chibi-glow)'
+      }
+    }), React.createElement("path", {
+      d: "M18 52 Q10 58 8 66",
+      stroke: "url(#skinGrad)",
+      strokeWidth: "10",
+      fill: "none",
+      strokeLinecap: "round"
+    }), React.createElement("path", {
+      d: "M78 52 Q86 58 88 66",
+      stroke: "url(#skinGrad)",
+      strokeWidth: "10",
+      fill: "none",
+      strokeLinecap: "round"
+    }), React.createElement("path", {
+      d: "M36 80 L34 92",
+      stroke: "url(#skinGrad)",
+      strokeWidth: "10",
+      fill: "none",
+      strokeLinecap: "round"
+    }), React.createElement("path", {
+      d: "M62 80 L64 92",
+      stroke: "url(#skinGrad)",
+      strokeWidth: "10",
+      fill: "none",
+      strokeLinecap: "round"
+    }), React.createElement("g", {
+      className: "chibi-head"
+    }, React.createElement("path", {
+      d: "M12 30 Q4 32 0 42 Q-2 50 6 56 Q16 62 28 58 Q40 54 48 48 Q56 54 70 58 Q82 62 92 56 Q98 50 96 42 Q94 32 88 30 Q78 26 66 22 Q54 18 48 16 Q42 18 30 22 Q18 26 12 30 Z",
+      fill: "url(#hairGrad)",
+      style: {
+        filter: 'url(#chibi-glow)'
+      }
+    }), React.createElement("ellipse", {
+      cx: "48",
+      cy: "38",
+      rx: "26",
+      ry: "24",
+      fill: "url(#skinGrad)"
+    }), React.createElement("ellipse", {
+      cx: "24",
+      cy: "44",
+      rx: "8",
+      ry: "5",
+      fill: char.eyeMain,
+      opacity: "0.3"
+    }), React.createElement("ellipse", {
+      cx: "72",
+      cy: "44",
+      rx: "8",
+      ry: "5",
+      fill: char.eyeMain,
+      opacity: "0.3"
+    }), React.createElement("g", {
+      className: "chibi-eyes"
+    }, React.createElement("ellipse", {
+      cx: "34",
+      cy: "36",
+      rx: "14",
+      ry: "16",
+      fill: "white"
+    }), React.createElement("ellipse", {
+      cx: "34",
+      cy: "36",
+      rx: "10",
+      ry: "12",
+      fill: "url(#eyeGrad)"
+    }), React.createElement("ellipse", {
+      cx: "31",
+      cy: "32",
+      rx: "5",
+      ry: "6",
+      fill: "white"
+    }), React.createElement("ellipse", {
+      cx: "38",
+      cy: "38",
+      rx: "3",
+      ry: "4",
+      fill: "white",
+      opacity: "0.7"
+    }), React.createElement("ellipse", {
+      cx: "62",
+      cy: "36",
+      rx: "14",
+      ry: "16",
+      fill: "white"
+    }), React.createElement("ellipse", {
+      cx: "62",
+      cy: "36",
+      rx: "10",
+      ry: "12",
+      fill: "url(#eyeGrad)"
+    }), React.createElement("ellipse", {
+      cx: "59",
+      cy: "32",
+      rx: "5",
+      ry: "6",
+      fill: "white"
+    }), React.createElement("ellipse", {
+      cx: "66",
+      cy: "38",
+      rx: "3",
+      ry: "4",
+      fill: "white",
+      opacity: "0.7"
+    })), React.createElement("ellipse", {
+      cx: "48",
+      cy: "52",
+      rx: "6",
+      ry: "3",
+      fill: "#3D2B35",
+      opacity: "0.8"
+    }), React.createElement("path", {
+      d: "M28 22 Q34 28 48 26 Q62 28 68 22",
+      fill: "url(#hairGrad)",
+      opacity: "0.95"
+    }), React.createElement("path", {
+      d: "M36 18 Q42 24 48 23 Q54 24 60 18",
+      fill: "url(#hairGrad)",
+      opacity: "0.85"
+    }), char.accessory === 'dark_orb' && React.createElement("ellipse", {
+      cx: "78",
+      cy: "18",
+      rx: "8",
+      ry: "8",
+      fill: char.eyeMain,
+      opacity: "0.9",
+      style: {
+        filter: 'drop-shadow(0 0 8px ' + char.eyeMain + ')'
+      }
+    }), char.accessory === 'mini_crown' && React.createElement("path", {
+      d: "M72 16 L76 8 L80 16 L84 8 L88 16",
+      stroke: char.outfitAccent,
+      strokeWidth: "3",
+      fill: "none",
+      strokeLinecap: "round",
+      strokeLinejoin: "round"
+    }), char.accessory === 'knight_band' && React.createElement("rect", {
+      x: "66",
+      y: "14",
+      width: "24",
+      height: "6",
+      rx: "3",
+      fill: char.outfitAccent
+    }), char.accessory === 'ninja_neck' && React.createElement("path", {
+      d: "M60 42 Q70 38 80 42",
+      stroke: char.outfitMain,
+      strokeWidth: "4",
+      fill: "none",
+      strokeLinecap: "round"
+    }), char.accessory === 'hyuga_ribbon' && React.createElement("ellipse", {
+      cx: "76",
+      cy: "20",
+      rx: "10",
+      ry: "6",
+      fill: char.outfitMain,
+      transform: "rotate(-15 76 20)"
+    }), char.accessory === 'rose_clip' && React.createElement("g", null, React.createElement("ellipse", {
+      cx: "74",
+      cy: "22",
+      rx: "6",
+      ry: "4",
+      fill: "#E11D48",
+      transform: "rotate(-20 74 22)"
+    }), React.createElement("ellipse", {
+      cx: "70",
+      cy: "26",
+      rx: "4",
+      ry: "3",
+      fill: "#E11D48",
+      transform: "rotate(10 70 26)"
+    })), char.accessory === 'elf_ears' && React.createElement(React.Fragment, null, React.createElement("path", {
+      d: "M14 38 Q4 32 6 24 Q10 18 18 22",
+      fill: "url(#skinGrad)"
+    }), React.createElement("path", {
+      d: "M82 38 Q94 32 90 24 Q86 18 78 22",
+      fill: "url(#skinGrad)"
+    })), char.accessory === 'esper_cones' && React.createElement(React.Fragment, null, React.createElement("path", {
+      d: "M28 24 L24 8 L32 24 Z",
+      fill: char.outfitAccent
+    }), React.createElement("path", {
+      d: "M68 24 L64 8 L72 24 Z",
+      fill: char.outfitAccent
+    })), char.accessory === 'dark_orb' && React.createElement("ellipse", {
+      cx: "78",
+      cy: "18",
+      rx: "8",
+      ry: "8",
+      fill: char.eyeMain,
+      opacity: "0.9",
+      style: {
+        filter: 'drop-shadow(0 0 8px ' + char.eyeMain + ')'
+      }
+    }))));
+  };
+  return React.createElement("div", {
+    className: "chibi-widget-stage",
+    style: _objectSpread(_objectSpread({}, posStyles[position]), {}, {
+      position: 'fixed',
+      zIndex: 9999,
+      pointerEvents: 'auto',
+      transform: 'translateZ(0)'
+    }),
+    onClick: handleClick,
+    onMouseEnter: handleMouseEnter,
+    onMouseLeave: handleMouseLeave,
+    "aria-hidden": "true",
+    title: character.name
+  }, getCharacterSVG(character), sparkles.map(function (s) {
     return React.createElement("div", {
       key: s.id,
       className: "sparkle",
@@ -3449,22 +4357,68 @@ var FloatingAnimeGirl = function FloatingAnimeGirl(_ref20) {
         position: 'absolute',
         top: '50%',
         left: '50%',
-        width: '8px',
-        height: '8px',
-        background: 'var(--color-accent)',
+        width: '10px',
+        height: '10px',
+        background: character.laserColor || character.eyeMain,
         clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)',
         animation: 'sparkle-burst 0.8s ease-out forwards',
-        animationDelay: s.delay + 'ms',
+        animationDelay: "".concat(s.delay, "ms"),
         transformOrigin: 'center',
-        transform: "translate(-50%, -50%) rotate(" + (s.angle * 180 / Math.PI) + "deg) translate(0, -28px) scale(0.6)",
+        transform: "translate(-50%, -50%) rotate(".concat(s.angle * 180 / Math.PI, "deg) translate(0, -36px) scale(0.6)"),
         pointerEvents: 'none'
       }
     });
-  }));
-};
-var ToastBanner = function ToastBanner(_ref20) {
-  var toast = _ref20.toast,
-    onDismiss = _ref20.onDismiss;
+  }), showSelector && React.createElement("div", {
+    className: "chibi-selector",
+    style: {
+      position: 'absolute',
+      bottom: '100%',
+      right: 0,
+      marginBottom: '12px',
+      padding: '8px',
+      background: 'var(--color-bg-elevated)',
+      border: '1px solid var(--color-border)',
+      borderRadius: '16px',
+      boxShadow: 'var(--shadow-xl)',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '4px',
+      minWidth: '160px',
+      zIndex: 10000
+    }
+  }, ANIME_MASCOT_CHARACTERS.map(function (char) {
+    return React.createElement("button", {
+      key: char.id,
+      type: "button",
+      onClick: function onClick() {
+        return onCharacterChange === null || onCharacterChange === void 0 ? void 0 : onCharacterChange(char.id);
+      },
+      style: {
+        padding: '8px 12px',
+        background: characterId === char.id ? 'var(--color-accent)' : 'transparent',
+        color: characterId === char.id ? 'white' : 'var(--color-text-primary)',
+        border: 'none',
+        borderRadius: '8px',
+        textAlign: 'left',
+        fontSize: '12px',
+        cursor: 'pointer',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '8px'
+      }
+    }, React.createElement("span", {
+      style: {
+        width: '20px',
+        height: '20px',
+        borderRadius: '50%',
+        background: "linear-gradient(180deg, ".concat(char.hairLight, " 0%, ").concat(char.hairMain, " 50%, ").concat(char.hairDark, " 100%)")
+      }
+    }), React.createElement("span", null, char.name));
+  })));
+});
+var ToastBanner = function ToastBanner(_ref22) {
+  var toast = _ref22.toast,
+    onDismiss = _ref22.onDismiss;
   if (!toast) return null;
   return React.createElement("div", {
     role: "status",
@@ -3487,25 +4441,25 @@ var ToastBanner = function ToastBanner(_ref20) {
     className: "w-3.5 h-3.5"
   })));
 };
-var FerScannerModal = function FerScannerModal(_ref21) {
-  var isOpen = _ref21.isOpen,
-    onClose = _ref21.onClose,
-    companionName = _ref21.companionName,
-    cameraActive = _ref21.cameraActive,
-    cameraFacing = _ref21.cameraFacing,
-    liveScanActive = _ref21.liveScanActive,
-    onToggleLiveScan = _ref21.onToggleLiveScan,
-    onToggleFacing = _ref21.onToggleFacing,
-    ferBusy = _ref21.ferBusy,
-    ferPreviewUrl = _ref21.ferPreviewUrl,
-    ferError = _ref21.ferError,
-    ferResult = _ref21.ferResult,
-    videoRef = _ref21.videoRef,
-    onStartCamera = _ref21.onStartCamera,
-    onStopCamera = _ref21.onStopCamera,
-    onAnalyze = _ref21.onAnalyze,
-    onClearScan = _ref21.onClearScan,
-    onSyncChat = _ref21.onSyncChat;
+var FerScannerModal = function FerScannerModal(_ref23) {
+  var isOpen = _ref23.isOpen,
+    onClose = _ref23.onClose,
+    companionName = _ref23.companionName,
+    cameraActive = _ref23.cameraActive,
+    cameraFacing = _ref23.cameraFacing,
+    liveScanActive = _ref23.liveScanActive,
+    onToggleLiveScan = _ref23.onToggleLiveScan,
+    onToggleFacing = _ref23.onToggleFacing,
+    ferBusy = _ref23.ferBusy,
+    ferPreviewUrl = _ref23.ferPreviewUrl,
+    ferError = _ref23.ferError,
+    ferResult = _ref23.ferResult,
+    videoRef = _ref23.videoRef,
+    onStartCamera = _ref23.onStartCamera,
+    onStopCamera = _ref23.onStopCamera,
+    onAnalyze = _ref23.onAnalyze,
+    onClearScan = _ref23.onClearScan,
+    onSyncChat = _ref23.onSyncChat;
   var handleFilePick = function handleFilePick(e) {
     var file = e.target.files && e.target.files[0];
     e.target.value = '';
@@ -3677,10 +4631,10 @@ var FerScannerModal = function FerScannerModal(_ref21) {
     className: "space-y-1.5"
   }, Object.entries(ferResult.probabilities || {}).sort(function (a, b) {
     return b[1] - a[1];
-  }).map(function (_ref22) {
-    var _ref23 = _slicedToArray(_ref22, 2),
-      lbl = _ref23[0],
-      prob = _ref23[1];
+  }).map(function (_ref24) {
+    var _ref25 = _slicedToArray(_ref24, 2),
+      lbl = _ref25[0],
+      prob = _ref25[1];
     return React.createElement("div", {
       key: lbl,
       className: "flex items-center gap-2 text-xs"
@@ -3708,13 +4662,13 @@ var FerScannerModal = function FerScannerModal(_ref21) {
     className: "px-3.5 min-h-[44px] rounded-xl border border-pastelPink-300 dark:border-plum-600 text-xs font-bold text-slate-700 dark:text-plum-100 btn-press"
   }, "Clear")))));
 };
-var GiftTrayModal = function GiftTrayModal(_ref24) {
-  var isOpen = _ref24.isOpen,
-    onClose = _ref24.onClose,
-    companionName = _ref24.companionName,
-    giftNote = _ref24.giftNote,
-    onChangeGiftNote = _ref24.onChangeGiftNote,
-    onSendGift = _ref24.onSendGift;
+var GiftTrayModal = function GiftTrayModal(_ref26) {
+  var isOpen = _ref26.isOpen,
+    onClose = _ref26.onClose,
+    companionName = _ref26.companionName,
+    giftNote = _ref26.giftNote,
+    onChangeGiftNote = _ref26.onChangeGiftNote,
+    onSendGift = _ref26.onSendGift;
   return React.createElement(ModalDialog, {
     isOpen: isOpen,
     onClose: onClose,
@@ -3764,44 +4718,44 @@ var GiftTrayModal = function GiftTrayModal(_ref24) {
     }, "+", g.points, " pts"));
   }))));
 };
-var SettingsModal = function SettingsModal(_ref25) {
+var SettingsModal = function SettingsModal(_ref27) {
   var _backendProvidersInfo;
-  var isOpen = _ref25.isOpen,
-    onClose = _ref25.onClose,
-    tempTheme = _ref25.tempTheme,
-    setTempTheme = _ref25.setTempTheme,
-    tempMode = _ref25.tempMode,
-    setTempMode = _ref25.setTempMode,
-    tempBackendUrl = _ref25.tempBackendUrl,
-    setTempBackendUrl = _ref25.setTempBackendUrl,
-    tempAuthToken = _ref25.tempAuthToken,
-    setTempAuthToken = _ref25.setTempAuthToken,
-    tempApiProvider = _ref25.tempApiProvider,
-    setTempApiProvider = _ref25.setTempApiProvider,
-    tempPollinationsModel = _ref25.tempPollinationsModel,
-    setTempPollinationsModel = _ref25.setTempPollinationsModel,
-    tempGroqKey = _ref25.tempGroqKey,
-    setTempGroqKey = _ref25.setTempGroqKey,
-    tempGroqModel = _ref25.tempGroqModel,
-    setTempGroqModel = _ref25.setTempGroqModel,
-    tempOpenrouterKey = _ref25.tempOpenrouterKey,
-    setTempOpenrouterKey = _ref25.setTempOpenrouterKey,
-    tempOpenrouterModel = _ref25.tempOpenrouterModel,
-    setTempOpenrouterModel = _ref25.setTempOpenrouterModel,
-    tempOpencodeZenKey = _ref25.tempOpencodeZenKey,
-    setTempOpencodeZenKey = _ref25.setTempOpencodeZenKey,
-    tempOpencodeZenModel = _ref25.tempOpencodeZenModel,
-    setTempOpencodeZenModel = _ref25.setTempOpencodeZenModel,
-    tempThinkingMode = _ref25.tempThinkingMode,
-    setTempThinkingMode = _ref25.setTempThinkingMode,
-    backendProvidersInfo = _ref25.backendProvidersInfo,
-    apiTestStatus = _ref25.apiTestStatus,
-    onTestConnection = _ref25.onTestConnection,
-    onOpenTinyAi = _ref25.onOpenTinyAi,
-    tinyAiStatus = _ref25.tinyAiStatus,
-    onOpenTinyTts = _ref25.onOpenTinyTts,
-    tinyTtsStatus = _ref25.tinyTtsStatus,
-    onSave = _ref25.onSave;
+  var isOpen = _ref27.isOpen,
+    onClose = _ref27.onClose,
+    tempTheme = _ref27.tempTheme,
+    setTempTheme = _ref27.setTempTheme,
+    tempMode = _ref27.tempMode,
+    setTempMode = _ref27.setTempMode,
+    tempBackendUrl = _ref27.tempBackendUrl,
+    setTempBackendUrl = _ref27.setTempBackendUrl,
+    tempAuthToken = _ref27.tempAuthToken,
+    setTempAuthToken = _ref27.setTempAuthToken,
+    tempApiProvider = _ref27.tempApiProvider,
+    setTempApiProvider = _ref27.setTempApiProvider,
+    tempPollinationsModel = _ref27.tempPollinationsModel,
+    setTempPollinationsModel = _ref27.setTempPollinationsModel,
+    tempGroqKey = _ref27.tempGroqKey,
+    setTempGroqKey = _ref27.setTempGroqKey,
+    tempGroqModel = _ref27.tempGroqModel,
+    setTempGroqModel = _ref27.setTempGroqModel,
+    tempOpenrouterKey = _ref27.tempOpenrouterKey,
+    setTempOpenrouterKey = _ref27.setTempOpenrouterKey,
+    tempOpenrouterModel = _ref27.tempOpenrouterModel,
+    setTempOpenrouterModel = _ref27.setTempOpenrouterModel,
+    tempOpencodeZenKey = _ref27.tempOpencodeZenKey,
+    setTempOpencodeZenKey = _ref27.setTempOpencodeZenKey,
+    tempOpencodeZenModel = _ref27.tempOpencodeZenModel,
+    setTempOpencodeZenModel = _ref27.setTempOpencodeZenModel,
+    tempThinkingMode = _ref27.tempThinkingMode,
+    setTempThinkingMode = _ref27.setTempThinkingMode,
+    backendProvidersInfo = _ref27.backendProvidersInfo,
+    apiTestStatus = _ref27.apiTestStatus,
+    onTestConnection = _ref27.onTestConnection,
+    onOpenTinyAi = _ref27.onOpenTinyAi,
+    tinyAiStatus = _ref27.tinyAiStatus,
+    onOpenTinyTts = _ref27.onOpenTinyTts,
+    tinyTtsStatus = _ref27.tinyTtsStatus,
+    onSave = _ref27.onSave;
   return React.createElement(ModalDialog, {
     isOpen: isOpen,
     onClose: onClose,
@@ -4087,24 +5041,24 @@ var SettingsModal = function SettingsModal(_ref25) {
     className: "flex-1 min-h-[44px] rounded-xl bg-pastelPink-500 hover:bg-pastelPink-600 dark:bg-plum-500 text-white text-xs font-bold shadow-sm btn-press"
   }, "Save Settings")));
 };
-var EditProfileModal = function EditProfileModal(_ref26) {
-  var isOpen = _ref26.isOpen,
-    onClose = _ref26.onClose,
-    tempCompanionAvatar = _ref26.tempCompanionAvatar,
-    setTempCompanionAvatar = _ref26.setTempCompanionAvatar,
-    tempCompanionName = _ref26.tempCompanionName,
-    setTempCompanionName = _ref26.setTempCompanionName,
-    tempCompanionBio = _ref26.tempCompanionBio,
-    setTempCompanionBio = _ref26.setTempCompanionBio,
-    tempUserName = _ref26.tempUserName,
-    setTempUserName = _ref26.setTempUserName,
-    tempUserBio = _ref26.tempUserBio,
-    setTempUserBio = _ref26.setTempUserBio,
-    onSave = _ref26.onSave;
-  var _useState39 = useState(''),
-    _useState40 = _slicedToArray(_useState39, 2),
-    avatarError = _useState40[0],
-    setAvatarError = _useState40[1];
+var EditProfileModal = function EditProfileModal(_ref28) {
+  var isOpen = _ref28.isOpen,
+    onClose = _ref28.onClose,
+    tempCompanionAvatar = _ref28.tempCompanionAvatar,
+    setTempCompanionAvatar = _ref28.setTempCompanionAvatar,
+    tempCompanionName = _ref28.tempCompanionName,
+    setTempCompanionName = _ref28.setTempCompanionName,
+    tempCompanionBio = _ref28.tempCompanionBio,
+    setTempCompanionBio = _ref28.setTempCompanionBio,
+    tempUserName = _ref28.tempUserName,
+    setTempUserName = _ref28.setTempUserName,
+    tempUserBio = _ref28.tempUserBio,
+    setTempUserBio = _ref28.setTempUserBio,
+    onSave = _ref28.onSave;
+  var _useState53 = useState(''),
+    _useState54 = _slicedToArray(_useState53, 2),
+    avatarError = _useState54[0],
+    setAvatarError = _useState54[1];
   return React.createElement(ModalDialog, {
     isOpen: isOpen,
     onClose: onClose,
@@ -4143,7 +5097,7 @@ var EditProfileModal = function EditProfileModal(_ref26) {
     accept: "image/*",
     className: "hidden",
     onChange: function () {
-      var _ref27 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee5(e) {
+      var _ref29 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee5(e) {
         var _e$target$files;
         var f, compressed;
         return _regeneratorRuntime().wrap(function _callee5$(_context5) {
@@ -4186,7 +5140,7 @@ var EditProfileModal = function EditProfileModal(_ref26) {
         }, _callee5, null, [[4, 13, 16, 19]]);
       }));
       return function (_x4) {
-        return _ref27.apply(this, arguments);
+        return _ref29.apply(this, arguments);
       };
     }()
   })), React.createElement("span", {
@@ -4255,34 +5209,34 @@ var EditProfileModal = function EditProfileModal(_ref26) {
     className: "flex-1 min-h-[44px] rounded-xl bg-pastelPink-500 hover:bg-pastelPink-600 dark:bg-plum-500 text-white text-xs font-bold btn-press"
   }, "Save Profile")));
 };
-var CallOverlayModal = function CallOverlayModal(_ref28) {
-  var activeCall = _ref28.activeCall,
-    companionAvatar = _ref28.companionAvatar,
-    companionName = _ref28.companionName,
-    callStatus = _ref28.callStatus,
-    callPhase = _ref28.callPhase,
-    callTime = _ref28.callTime,
-    isMuted = _ref28.isMuted,
-    speakerOn = _ref28.speakerOn,
-    videoOn = _ref28.videoOn,
-    micLevel = _ref28.micLevel,
-    liveTranscript = _ref28.liveTranscript,
-    companionLine = _ref28.companionLine,
-    speechAvailable = _ref28.speechAvailable,
-    speechStatusMsg = _ref28.speechStatusMsg,
-    speechLang = _ref28.speechLang,
-    onChangeSpeechLang = _ref28.onChangeSpeechLang,
-    onTapOrb = _ref28.onTapOrb,
-    callVideoRef = _ref28.callVideoRef,
-    onToggleMute = _ref28.onToggleMute,
-    onToggleSpeaker = _ref28.onToggleSpeaker,
-    onToggleVideo = _ref28.onToggleVideo,
-    onSendCallText = _ref28.onSendCallText,
-    onEndCall = _ref28.onEndCall;
-  var _useState41 = useState(''),
-    _useState42 = _slicedToArray(_useState41, 2),
-    quickSay = _useState42[0],
-    setQuickSay = _useState42[1];
+var CallOverlayModal = function CallOverlayModal(_ref30) {
+  var activeCall = _ref30.activeCall,
+    companionAvatar = _ref30.companionAvatar,
+    companionName = _ref30.companionName,
+    callStatus = _ref30.callStatus,
+    callPhase = _ref30.callPhase,
+    callTime = _ref30.callTime,
+    isMuted = _ref30.isMuted,
+    speakerOn = _ref30.speakerOn,
+    videoOn = _ref30.videoOn,
+    micLevel = _ref30.micLevel,
+    liveTranscript = _ref30.liveTranscript,
+    companionLine = _ref30.companionLine,
+    speechAvailable = _ref30.speechAvailable,
+    speechStatusMsg = _ref30.speechStatusMsg,
+    speechLang = _ref30.speechLang,
+    onChangeSpeechLang = _ref30.onChangeSpeechLang,
+    onTapOrb = _ref30.onTapOrb,
+    callVideoRef = _ref30.callVideoRef,
+    onToggleMute = _ref30.onToggleMute,
+    onToggleSpeaker = _ref30.onToggleSpeaker,
+    onToggleVideo = _ref30.onToggleVideo,
+    onSendCallText = _ref30.onSendCallText,
+    onEndCall = _ref30.onEndCall;
+  var _useState55 = useState(''),
+    _useState56 = _slicedToArray(_useState55, 2),
+    quickSay = _useState56[0],
+    setQuickSay = _useState56[1];
   var callPanelRef = useRef(null);
   useFocusTrap(!!activeCall, callPanelRef, onEndCall);
   if (!activeCall) return null;
@@ -4457,9 +5411,9 @@ var CallOverlayModal = function CallOverlayModal(_ref28) {
     className: "w-6 h-6"
   }))));
 };
-var LightboxModal = function LightboxModal(_ref29) {
-  var imageUrl = _ref29.imageUrl,
-    onClose = _ref29.onClose;
+var LightboxModal = function LightboxModal(_ref31) {
+  var imageUrl = _ref31.imageUrl,
+    onClose = _ref31.onClose;
   return React.createElement(ModalDialog, {
     isOpen: !!imageUrl,
     onClose: onClose,
@@ -4484,22 +5438,22 @@ var LightboxModal = function LightboxModal(_ref29) {
     className: "w-full rounded-2xl object-contain lightbox-max-h"
   }));
 };
-var TinyAiModal = function TinyAiModal(_ref30) {
-  var isOpen = _ref30.isOpen,
-    onClose = _ref30.onClose,
-    tinyAiStatus = _ref30.tinyAiStatus,
-    cachedModels = _ref30.cachedModels,
-    downloadProgress = _ref30.downloadProgress,
-    downloadingId = _ref30.downloadingId,
-    tinyError = _ref30.tinyError,
-    onDownloadModel = _ref30.onDownloadModel,
-    onCancelDownload = _ref30.onCancelDownload,
-    onDeleteModel = _ref30.onDeleteModel,
-    onLoadLocalFile = _ref30.onLoadLocalFile;
-  var _useState43 = useState(''),
-    _useState44 = _slicedToArray(_useState43, 2),
-    customUrl = _useState44[0],
-    setCustomUrl = _useState44[1];
+var TinyAiModal = function TinyAiModal(_ref32) {
+  var isOpen = _ref32.isOpen,
+    onClose = _ref32.onClose,
+    tinyAiStatus = _ref32.tinyAiStatus,
+    cachedModels = _ref32.cachedModels,
+    downloadProgress = _ref32.downloadProgress,
+    downloadingId = _ref32.downloadingId,
+    tinyError = _ref32.tinyError,
+    onDownloadModel = _ref32.onDownloadModel,
+    onCancelDownload = _ref32.onCancelDownload,
+    onDeleteModel = _ref32.onDeleteModel,
+    onLoadLocalFile = _ref32.onLoadLocalFile;
+  var _useState57 = useState(''),
+    _useState58 = _slicedToArray(_useState57, 2),
+    customUrl = _useState58[0],
+    setCustomUrl = _useState58[1];
   var catalog = window.LocalTinyAI && window.LocalTinyAI.CATALOG || [];
   var cachedSet = new Set((cachedModels || []).map(function (c) {
     return c.url;
@@ -4685,20 +5639,20 @@ var TinyAiModal = function TinyAiModal(_ref30) {
     }));
   }())));
 };
-var TinyTtsModal = function TinyTtsModal(_ref31) {
-  var isOpen = _ref31.isOpen,
-    onClose = _ref31.onClose,
-    tinyTtsStatus = _ref31.tinyTtsStatus,
-    cachedVoices = _ref31.cachedVoices,
-    downloadProgress = _ref31.downloadProgress,
-    downloadingId = _ref31.downloadingId,
-    ttsError = _ref31.ttsError,
-    currentGenderMode = _ref31.currentGenderMode,
-    speechLang = _ref31.speechLang,
-    onDownloadVoice = _ref31.onDownloadVoice,
-    onCancelDownload = _ref31.onCancelDownload,
-    onDeleteVoice = _ref31.onDeleteVoice,
-    onTestVoice = _ref31.onTestVoice;
+var TinyTtsModal = function TinyTtsModal(_ref33) {
+  var isOpen = _ref33.isOpen,
+    onClose = _ref33.onClose,
+    tinyTtsStatus = _ref33.tinyTtsStatus,
+    cachedVoices = _ref33.cachedVoices,
+    downloadProgress = _ref33.downloadProgress,
+    downloadingId = _ref33.downloadingId,
+    ttsError = _ref33.ttsError,
+    currentGenderMode = _ref33.currentGenderMode,
+    speechLang = _ref33.speechLang,
+    onDownloadVoice = _ref33.onDownloadVoice,
+    onCancelDownload = _ref33.onCancelDownload,
+    onDeleteVoice = _ref33.onDeleteVoice,
+    onTestVoice = _ref33.onTestVoice;
   var rec = typeof window !== 'undefined' && window.LocalTinyTTS ? window.LocalTinyTTS.recommendVoices({
     genderMode: currentGenderMode,
     speechLang: speechLang
@@ -4838,31 +5792,31 @@ var TinyTtsModal = function TinyTtsModal(_ref31) {
   }))));
 };
 var App = function App() {
-  var _useState45 = useState(function () {
+  var _useState59 = useState(function () {
       return localStorage.getItem('theme') || 'light';
     }),
-    _useState46 = _slicedToArray(_useState45, 2),
-    theme = _useState46[0],
-    setTheme = _useState46[1];
-  var _useState47 = useState(function () {
+    _useState60 = _slicedToArray(_useState59, 2),
+    theme = _useState60[0],
+    setTheme = _useState60[1];
+  var _useState61 = useState(function () {
       return localStorage.getItem('mode') || detectDefaultEngineMode();
     }),
-    _useState48 = _slicedToArray(_useState47, 2),
-    mode = _useState48[0],
-    setMode = _useState48[1];
-  var _useState49 = useState(function () {
+    _useState62 = _slicedToArray(_useState61, 2),
+    mode = _useState62[0],
+    setMode = _useState62[1];
+  var _useState63 = useState(function () {
       return localStorage.getItem('currentMod') || 'friendly';
     }),
-    _useState50 = _slicedToArray(_useState49, 2),
-    currentMod = _useState50[0],
-    setCurrentMod = _useState50[1];
-  var _useState51 = useState(function () {
+    _useState64 = _slicedToArray(_useState63, 2),
+    currentMod = _useState64[0],
+    setCurrentMod = _useState64[1];
+  var _useState65 = useState(function () {
       return localStorage.getItem('genderMode') || 'girlfriend';
     }),
-    _useState52 = _slicedToArray(_useState51, 2),
-    currentGenderMode = _useState52[0],
-    setCurrentGenderMode = _useState52[1];
-  var _useState53 = useState(function () {
+    _useState66 = _slicedToArray(_useState65, 2),
+    currentGenderMode = _useState66[0],
+    setCurrentGenderMode = _useState66[1];
+  var _useState67 = useState(function () {
       try {
         var saved = localStorage.getItem('localChatHistory');
         if (saved) {
@@ -4872,66 +5826,66 @@ var App = function App() {
       } catch (e) {}
       return [];
     }),
-    _useState54 = _slicedToArray(_useState53, 2),
-    messages = _useState54[0],
-    setMessages = _useState54[1];
-  var _useState55 = useState(''),
-    _useState56 = _slicedToArray(_useState55, 2),
-    inputValue = _useState56[0],
-    setInputValue = _useState56[1];
-  var _useState57 = useState(false),
-    _useState58 = _slicedToArray(_useState57, 2),
-    isTyping = _useState58[0],
-    setIsTyping = _useState58[1];
-  var _useState59 = useState(false),
-    _useState60 = _slicedToArray(_useState59, 2),
-    sidebarOpen = _useState60[0],
-    setSidebarOpen = _useState60[1];
-  var _useState61 = useState('Ready'),
-    _useState62 = _slicedToArray(_useState61, 2),
-    lastActiveModeLabel = _useState62[0],
-    setLastActiveModeLabel = _useState62[1];
-  var _useState63 = useState(false),
-    _useState64 = _slicedToArray(_useState63, 2),
-    showScrollBottom = _useState64[0],
-    setShowScrollBottom = _useState64[1];
-  var _useState65 = useState(''),
-    _useState66 = _slicedToArray(_useState65, 2),
-    toastMsg = _useState66[0],
-    setToastMsg = _useState66[1];
-  var _useState67 = useState(false),
     _useState68 = _slicedToArray(_useState67, 2),
-    showSettingsModal = _useState68[0],
-    setShowSettingsModal = _useState68[1];
-  var _useState69 = useState(false),
+    messages = _useState68[0],
+    setMessages = _useState68[1];
+  var _useState69 = useState(''),
     _useState70 = _slicedToArray(_useState69, 2),
-    showEditProfile = _useState70[0],
-    setShowEditProfile = _useState70[1];
+    inputValue = _useState70[0],
+    setInputValue = _useState70[1];
   var _useState71 = useState(false),
     _useState72 = _slicedToArray(_useState71, 2),
-    showGiftModal = _useState72[0],
-    setShowGiftModal = _useState72[1];
+    isTyping = _useState72[0],
+    setIsTyping = _useState72[1];
   var _useState73 = useState(false),
     _useState74 = _slicedToArray(_useState73, 2),
-    showFerModal = _useState74[0],
-    setShowFerModal = _useState74[1];
-  var _useState75 = useState(false),
+    sidebarOpen = _useState74[0],
+    setSidebarOpen = _useState74[1];
+  var _useState75 = useState('Ready'),
     _useState76 = _slicedToArray(_useState75, 2),
-    showTinyAiModal = _useState76[0],
-    setShowTinyAiModal = _useState76[1];
+    lastActiveModeLabel = _useState76[0],
+    setLastActiveModeLabel = _useState76[1];
   var _useState77 = useState(false),
     _useState78 = _slicedToArray(_useState77, 2),
-    showTinyTtsModal = _useState78[0],
-    setShowTinyTtsModal = _useState78[1];
-  var _useState79 = useState(null),
+    showScrollBottom = _useState78[0],
+    setShowScrollBottom = _useState78[1];
+  var _useState79 = useState(''),
     _useState80 = _slicedToArray(_useState79, 2),
-    activeLightboxImage = _useState80[0],
-    setActiveLightboxImage = _useState80[1];
+    toastMsg = _useState80[0],
+    setToastMsg = _useState80[1];
   var _useState81 = useState(false),
     _useState82 = _slicedToArray(_useState81, 2),
-    showEmojiPicker = _useState82[0],
-    setShowEmojiPicker = _useState82[1];
-  var _useState83 = useState(function () {
+    showSettingsModal = _useState82[0],
+    setShowSettingsModal = _useState82[1];
+  var _useState83 = useState(false),
+    _useState84 = _slicedToArray(_useState83, 2),
+    showEditProfile = _useState84[0],
+    setShowEditProfile = _useState84[1];
+  var _useState85 = useState(false),
+    _useState86 = _slicedToArray(_useState85, 2),
+    showGiftModal = _useState86[0],
+    setShowGiftModal = _useState86[1];
+  var _useState87 = useState(false),
+    _useState88 = _slicedToArray(_useState87, 2),
+    showFerModal = _useState88[0],
+    setShowFerModal = _useState88[1];
+  var _useState89 = useState(false),
+    _useState90 = _slicedToArray(_useState89, 2),
+    showTinyAiModal = _useState90[0],
+    setShowTinyAiModal = _useState90[1];
+  var _useState91 = useState(false),
+    _useState92 = _slicedToArray(_useState91, 2),
+    showTinyTtsModal = _useState92[0],
+    setShowTinyTtsModal = _useState92[1];
+  var _useState93 = useState(null),
+    _useState94 = _slicedToArray(_useState93, 2),
+    activeLightboxImage = _useState94[0],
+    setActiveLightboxImage = _useState94[1];
+  var _useState95 = useState(false),
+    _useState96 = _slicedToArray(_useState95, 2),
+    showEmojiPicker = _useState96[0],
+    setShowEmojiPicker = _useState96[1];
+  var _useState97 = useState(function () {
       return window.LocalTinyAI ? window.LocalTinyAI.getStatus() : {
         loaded: false,
         url: '',
@@ -4939,26 +5893,26 @@ var App = function App() {
         savedUrl: ''
       };
     }),
-    _useState84 = _slicedToArray(_useState83, 2),
-    tinyAiStatus = _useState84[0],
-    setTinyAiStatus = _useState84[1];
-  var _useState85 = useState([]),
-    _useState86 = _slicedToArray(_useState85, 2),
-    cachedTinyModels = _useState86[0],
-    setCachedTinyModels = _useState86[1];
-  var _useState87 = useState(null),
-    _useState88 = _slicedToArray(_useState87, 2),
-    tinyDownloadProgress = _useState88[0],
-    setTinyDownloadProgress = _useState88[1];
-  var _useState89 = useState(''),
-    _useState90 = _slicedToArray(_useState89, 2),
-    tinyDownloadingId = _useState90[0],
-    setTinyDownloadingId = _useState90[1];
-  var _useState91 = useState(''),
-    _useState92 = _slicedToArray(_useState91, 2),
-    tinyError = _useState92[0],
-    setTinyError = _useState92[1];
-  var _useState93 = useState(function () {
+    _useState98 = _slicedToArray(_useState97, 2),
+    tinyAiStatus = _useState98[0],
+    setTinyAiStatus = _useState98[1];
+  var _useState99 = useState([]),
+    _useState100 = _slicedToArray(_useState99, 2),
+    cachedTinyModels = _useState100[0],
+    setCachedTinyModels = _useState100[1];
+  var _useState101 = useState(null),
+    _useState102 = _slicedToArray(_useState101, 2),
+    tinyDownloadProgress = _useState102[0],
+    setTinyDownloadProgress = _useState102[1];
+  var _useState103 = useState(''),
+    _useState104 = _slicedToArray(_useState103, 2),
+    tinyDownloadingId = _useState104[0],
+    setTinyDownloadingId = _useState104[1];
+  var _useState105 = useState(''),
+    _useState106 = _slicedToArray(_useState105, 2),
+    tinyError = _useState106[0],
+    setTinyError = _useState106[1];
+  var _useState107 = useState(function () {
       return window.LocalTinyTTS ? window.LocalTinyTTS.getStatus() : {
         loaded: false,
         voiceId: '',
@@ -4966,273 +5920,273 @@ var App = function App() {
         savedId: ''
       };
     }),
-    _useState94 = _slicedToArray(_useState93, 2),
-    tinyTtsStatus = _useState94[0],
-    setTinyTtsStatus = _useState94[1];
-  var _useState95 = useState([]),
-    _useState96 = _slicedToArray(_useState95, 2),
-    cachedTtsVoices = _useState96[0],
-    setCachedTtsVoices = _useState96[1];
-  var _useState97 = useState(null),
-    _useState98 = _slicedToArray(_useState97, 2),
-    ttsDownloadProgress = _useState98[0],
-    setTtsDownloadProgress = _useState98[1];
-  var _useState99 = useState(''),
-    _useState100 = _slicedToArray(_useState99, 2),
-    ttsDownloadingId = _useState100[0],
-    setTtsDownloadingId = _useState100[1];
-  var _useState101 = useState(''),
-    _useState102 = _slicedToArray(_useState101, 2),
-    ttsError = _useState102[0],
-    setTtsError = _useState102[1];
-  var _useState103 = useState(function () {
+    _useState108 = _slicedToArray(_useState107, 2),
+    tinyTtsStatus = _useState108[0],
+    setTinyTtsStatus = _useState108[1];
+  var _useState109 = useState([]),
+    _useState110 = _slicedToArray(_useState109, 2),
+    cachedTtsVoices = _useState110[0],
+    setCachedTtsVoices = _useState110[1];
+  var _useState111 = useState(null),
+    _useState112 = _slicedToArray(_useState111, 2),
+    ttsDownloadProgress = _useState112[0],
+    setTtsDownloadProgress = _useState112[1];
+  var _useState113 = useState(''),
+    _useState114 = _slicedToArray(_useState113, 2),
+    ttsDownloadingId = _useState114[0],
+    setTtsDownloadingId = _useState114[1];
+  var _useState115 = useState(''),
+    _useState116 = _slicedToArray(_useState115, 2),
+    ttsError = _useState116[0],
+    setTtsError = _useState116[1];
+  var _useState117 = useState(function () {
       return typeof IdleBrainEngine !== 'undefined' ? IdleBrainEngine.getStatus() : null;
     }),
-    _useState104 = _slicedToArray(_useState103, 2),
-    brainStatus = _useState104[0],
-    setBrainStatus = _useState104[1];
-  var _useState105 = useState(function () {
+    _useState118 = _slicedToArray(_useState117, 2),
+    brainStatus = _useState118[0],
+    setBrainStatus = _useState118[1];
+  var _useState119 = useState(function () {
       return localStorage.getItem('backendUrl') || window.location.origin;
     }),
-    _useState106 = _slicedToArray(_useState105, 2),
-    backendUrl = _useState106[0],
-    setBackendUrl = _useState106[1];
-  var _useState107 = useState(function () {
+    _useState120 = _slicedToArray(_useState119, 2),
+    backendUrl = _useState120[0],
+    setBackendUrl = _useState120[1];
+  var _useState121 = useState(function () {
       return localStorage.getItem('appAuthToken') || '';
     }),
-    _useState108 = _slicedToArray(_useState107, 2),
-    authToken = _useState108[0],
-    setAuthToken = _useState108[1];
-  var _useState109 = useState(function () {
+    _useState122 = _slicedToArray(_useState121, 2),
+    authToken = _useState122[0],
+    setAuthToken = _useState122[1];
+  var _useState123 = useState(function () {
       return localStorage.getItem('apiProvider') || 'pollinations';
     }),
-    _useState110 = _slicedToArray(_useState109, 2),
-    apiProvider = _useState110[0],
-    setApiProvider = _useState110[1];
-  var _useState111 = useState(function () {
+    _useState124 = _slicedToArray(_useState123, 2),
+    apiProvider = _useState124[0],
+    setApiProvider = _useState124[1];
+  var _useState125 = useState(function () {
       return localStorage.getItem('thinkingMode') === 'true';
     }),
-    _useState112 = _slicedToArray(_useState111, 2),
-    thinkingMode = _useState112[0],
-    setThinkingMode = _useState112[1];
-  var _useState113 = useState(function () {
+    _useState126 = _slicedToArray(_useState125, 2),
+    thinkingMode = _useState126[0],
+    setThinkingMode = _useState126[1];
+  var _useState127 = useState(function () {
       return localStorage.getItem('pollinationsModel') || 'openai-fast';
     }),
-    _useState114 = _slicedToArray(_useState113, 2),
-    pollinationsModel = _useState114[0],
-    setPollinationsModel = _useState114[1];
-  var _useState115 = useState(function () {
+    _useState128 = _slicedToArray(_useState127, 2),
+    pollinationsModel = _useState128[0],
+    setPollinationsModel = _useState128[1];
+  var _useState129 = useState(function () {
       return localStorage.getItem('groqKey') || '';
     }),
-    _useState116 = _slicedToArray(_useState115, 2),
-    groqKey = _useState116[0],
-    setGroqKey = _useState116[1];
-  var _useState117 = useState(function () {
+    _useState130 = _slicedToArray(_useState129, 2),
+    groqKey = _useState130[0],
+    setGroqKey = _useState130[1];
+  var _useState131 = useState(function () {
       return localStorage.getItem('groqModel') || 'qwen/qwen3.8-27b';
     }),
-    _useState118 = _slicedToArray(_useState117, 2),
-    groqModel = _useState118[0],
-    setGroqModel = _useState118[1];
-  var _useState119 = useState(function () {
+    _useState132 = _slicedToArray(_useState131, 2),
+    groqModel = _useState132[0],
+    setGroqModel = _useState132[1];
+  var _useState133 = useState(function () {
       return localStorage.getItem('openrouterKey') || '';
     }),
-    _useState120 = _slicedToArray(_useState119, 2),
-    openrouterKey = _useState120[0],
-    setOpenrouterKey = _useState120[1];
-  var _useState121 = useState(function () {
+    _useState134 = _slicedToArray(_useState133, 2),
+    openrouterKey = _useState134[0],
+    setOpenrouterKey = _useState134[1];
+  var _useState135 = useState(function () {
       return localStorage.getItem('openrouterModel') || 'google/gemma-4-31b-it:free';
     }),
-    _useState122 = _slicedToArray(_useState121, 2),
-    openrouterModel = _useState122[0],
-    setOpenrouterModel = _useState122[1];
-  var _useState123 = useState(function () {
+    _useState136 = _slicedToArray(_useState135, 2),
+    openrouterModel = _useState136[0],
+    setOpenrouterModel = _useState136[1];
+  var _useState137 = useState(function () {
       return localStorage.getItem('opencodeZenKey') || '';
     }),
-    _useState124 = _slicedToArray(_useState123, 2),
-    opencodeZenKey = _useState124[0],
-    setOpencodeZenKey = _useState124[1];
-  var _useState125 = useState(function () {
+    _useState138 = _slicedToArray(_useState137, 2),
+    opencodeZenKey = _useState138[0],
+    setOpencodeZenKey = _useState138[1];
+  var _useState139 = useState(function () {
       return localStorage.getItem('opencodeZenModel') || 'deepseek-v4.1-flash-free';
     }),
-    _useState126 = _slicedToArray(_useState125, 2),
-    opencodeZenModel = _useState126[0],
-    setOpencodeZenModel = _useState126[1];
-  var _useState127 = useState(null),
-    _useState128 = _slicedToArray(_useState127, 2),
-    backendProvidersInfo = _useState128[0],
-    setBackendProvidersInfo = _useState128[1];
-  var _useState129 = useState(null),
-    _useState130 = _slicedToArray(_useState129, 2),
-    apiTestStatus = _useState130[0],
-    setApiTestStatus = _useState130[1];
-  var _useState131 = useState(backendUrl),
-    _useState132 = _slicedToArray(_useState131, 2),
-    tempBackendUrl = _useState132[0],
-    setTempBackendUrl = _useState132[1];
-  var _useState133 = useState(authToken),
-    _useState134 = _slicedToArray(_useState133, 2),
-    tempAuthToken = _useState134[0],
-    setTempAuthToken = _useState134[1];
-  var _useState135 = useState(apiProvider),
-    _useState136 = _slicedToArray(_useState135, 2),
-    tempApiProvider = _useState136[0],
-    setTempApiProvider = _useState136[1];
-  var _useState137 = useState(thinkingMode),
-    _useState138 = _slicedToArray(_useState137, 2),
-    tempThinkingMode = _useState138[0],
-    setTempThinkingMode = _useState138[1];
-  var _useState139 = useState(pollinationsModel),
     _useState140 = _slicedToArray(_useState139, 2),
-    tempPollinationsModel = _useState140[0],
-    setTempPollinationsModel = _useState140[1];
-  var _useState141 = useState(groqKey),
+    opencodeZenModel = _useState140[0],
+    setOpencodeZenModel = _useState140[1];
+  var _useState141 = useState(null),
     _useState142 = _slicedToArray(_useState141, 2),
-    tempGroqKey = _useState142[0],
-    setTempGroqKey = _useState142[1];
-  var _useState143 = useState(groqModel),
+    backendProvidersInfo = _useState142[0],
+    setBackendProvidersInfo = _useState142[1];
+  var _useState143 = useState(null),
     _useState144 = _slicedToArray(_useState143, 2),
-    tempGroqModel = _useState144[0],
-    setTempGroqModel = _useState144[1];
-  var _useState145 = useState(openrouterKey),
+    apiTestStatus = _useState144[0],
+    setApiTestStatus = _useState144[1];
+  var _useState145 = useState(backendUrl),
     _useState146 = _slicedToArray(_useState145, 2),
-    tempOpenrouterKey = _useState146[0],
-    setTempOpenrouterKey = _useState146[1];
-  var _useState147 = useState(openrouterModel),
+    tempBackendUrl = _useState146[0],
+    setTempBackendUrl = _useState146[1];
+  var _useState147 = useState(authToken),
     _useState148 = _slicedToArray(_useState147, 2),
-    tempOpenrouterModel = _useState148[0],
-    setTempOpenrouterModel = _useState148[1];
-  var _useState149 = useState(opencodeZenKey),
+    tempAuthToken = _useState148[0],
+    setTempAuthToken = _useState148[1];
+  var _useState149 = useState(apiProvider),
     _useState150 = _slicedToArray(_useState149, 2),
-    tempOpencodeZenKey = _useState150[0],
-    setTempOpencodeZenKey = _useState150[1];
-  var _useState151 = useState(opencodeZenModel),
+    tempApiProvider = _useState150[0],
+    setTempApiProvider = _useState150[1];
+  var _useState151 = useState(thinkingMode),
     _useState152 = _slicedToArray(_useState151, 2),
-    tempOpencodeZenModel = _useState152[0],
-    setTempOpencodeZenModel = _useState152[1];
-  var _useState153 = useState(mode),
+    tempThinkingMode = _useState152[0],
+    setTempThinkingMode = _useState152[1];
+  var _useState153 = useState(pollinationsModel),
     _useState154 = _slicedToArray(_useState153, 2),
-    tempMode = _useState154[0],
-    setTempMode = _useState154[1];
-  var _useState155 = useState(theme),
+    tempPollinationsModel = _useState154[0],
+    setTempPollinationsModel = _useState154[1];
+  var _useState155 = useState(groqKey),
     _useState156 = _slicedToArray(_useState155, 2),
-    tempTheme = _useState156[0],
-    setTempTheme = _useState156[1];
-  var _useState157 = useState(function () {
+    tempGroqKey = _useState156[0],
+    setTempGroqKey = _useState156[1];
+  var _useState157 = useState(groqModel),
+    _useState158 = _slicedToArray(_useState157, 2),
+    tempGroqModel = _useState158[0],
+    setTempGroqModel = _useState158[1];
+  var _useState159 = useState(openrouterKey),
+    _useState160 = _slicedToArray(_useState159, 2),
+    tempOpenrouterKey = _useState160[0],
+    setTempOpenrouterKey = _useState160[1];
+  var _useState161 = useState(openrouterModel),
+    _useState162 = _slicedToArray(_useState161, 2),
+    tempOpenrouterModel = _useState162[0],
+    setTempOpenrouterModel = _useState162[1];
+  var _useState163 = useState(opencodeZenKey),
+    _useState164 = _slicedToArray(_useState163, 2),
+    tempOpencodeZenKey = _useState164[0],
+    setTempOpencodeZenKey = _useState164[1];
+  var _useState165 = useState(opencodeZenModel),
+    _useState166 = _slicedToArray(_useState165, 2),
+    tempOpencodeZenModel = _useState166[0],
+    setTempOpencodeZenModel = _useState166[1];
+  var _useState167 = useState(mode),
+    _useState168 = _slicedToArray(_useState167, 2),
+    tempMode = _useState168[0],
+    setTempMode = _useState168[1];
+  var _useState169 = useState(theme),
+    _useState170 = _slicedToArray(_useState169, 2),
+    tempTheme = _useState170[0],
+    setTempTheme = _useState170[1];
+  var _useState171 = useState(function () {
       try {
         var saved = localStorage.getItem('userMemories');
         if (saved) return JSON.parse(saved);
       } catch (e) {}
       return ['Masala chai', 'Late-night drives'];
     }),
-    _useState158 = _slicedToArray(_useState157, 2),
-    memories = _useState158[0],
-    setMemories = _useState158[1];
-  var _useState159 = useState(function () {
+    _useState172 = _slicedToArray(_useState171, 2),
+    memories = _useState172[0],
+    setMemories = _useState172[1];
+  var _useState173 = useState(function () {
       return localStorage.getItem('responseStyle') || 'cozy';
     }),
-    _useState160 = _slicedToArray(_useState159, 2),
-    responseStyle = _useState160[0],
-    setResponseStyle = _useState160[1];
-  var _useState161 = useState(function () {
+    _useState174 = _slicedToArray(_useState173, 2),
+    responseStyle = _useState174[0],
+    setResponseStyle = _useState174[1];
+  var _useState175 = useState(function () {
       return localStorage.getItem('ttsEnabled') === 'true';
     }),
-    _useState162 = _slicedToArray(_useState161, 2),
-    ttsEnabled = _useState162[0],
-    setTtsEnabled = _useState162[1];
-  var _useState163 = useState(function () {
+    _useState176 = _slicedToArray(_useState175, 2),
+    ttsEnabled = _useState176[0],
+    setTtsEnabled = _useState176[1];
+  var _useState177 = useState(function () {
       return localStorage.getItem('userName') || '';
     }),
-    _useState164 = _slicedToArray(_useState163, 2),
-    userName = _useState164[0],
-    setUserName = _useState164[1];
-  var _useState165 = useState(function () {
+    _useState178 = _slicedToArray(_useState177, 2),
+    userName = _useState178[0],
+    setUserName = _useState178[1];
+  var _useState179 = useState(function () {
       return localStorage.getItem('userBio') || '';
     }),
-    _useState166 = _slicedToArray(_useState165, 2),
-    userBio = _useState166[0],
-    setUserBio = _useState166[1];
-  var _useState167 = useState(function () {
+    _useState180 = _slicedToArray(_useState179, 2),
+    userBio = _useState180[0],
+    setUserBio = _useState180[1];
+  var _useState181 = useState(function () {
       return localStorage.getItem('companionName') || 'Sofia';
     }),
-    _useState168 = _slicedToArray(_useState167, 2),
-    companionName = _useState168[0],
-    setCompanionName = _useState168[1];
-  var _useState169 = useState(function () {
+    _useState182 = _slicedToArray(_useState181, 2),
+    companionName = _useState182[0],
+    setCompanionName = _useState182[1];
+  var _useState183 = useState(function () {
       return localStorage.getItem('companionBio') || '22 · Design student, masala chai & late-night banter ✨';
     }),
-    _useState170 = _slicedToArray(_useState169, 2),
-    companionBio = _useState170[0],
-    setCompanionBio = _useState170[1];
-  var _useState171 = useState(function () {
+    _useState184 = _slicedToArray(_useState183, 2),
+    companionBio = _useState184[0],
+    setCompanionBio = _useState184[1];
+  var _useState185 = useState(function () {
       return localStorage.getItem('companionGreeting') || '';
     }),
-    _useState172 = _slicedToArray(_useState171, 2),
-    companionGreeting = _useState172[0],
-    setCompanionGreeting = _useState172[1];
-  var _useState173 = useState(function () {
+    _useState186 = _slicedToArray(_useState185, 2),
+    companionGreeting = _useState186[0],
+    setCompanionGreeting = _useState186[1];
+  var _useState187 = useState(function () {
       return localStorage.getItem('companionAvatar') || 'sofia_avatar.jpg';
     }),
-    _useState174 = _slicedToArray(_useState173, 2),
-    companionAvatar = _useState174[0],
-    setCompanionAvatar = _useState174[1];
-  var _useState175 = useState(userName),
-    _useState176 = _slicedToArray(_useState175, 2),
-    tempUserName = _useState176[0],
-    setTempUserName = _useState176[1];
-  var _useState177 = useState(userBio),
-    _useState178 = _slicedToArray(_useState177, 2),
-    tempUserBio = _useState178[0],
-    setTempUserBio = _useState178[1];
-  var _useState179 = useState(companionName),
-    _useState180 = _slicedToArray(_useState179, 2),
-    tempCompanionName = _useState180[0],
-    setTempCompanionName = _useState180[1];
-  var _useState181 = useState(companionBio),
-    _useState182 = _slicedToArray(_useState181, 2),
-    tempCompanionBio = _useState182[0],
-    setTempCompanionBio = _useState182[1];
-  var _useState183 = useState(companionAvatar),
-    _useState184 = _slicedToArray(_useState183, 2),
-    tempCompanionAvatar = _useState184[0],
-    setTempCompanionAvatar = _useState184[1];
-  var _useState185 = useState(0),
-    _useState186 = _slicedToArray(_useState185, 2),
-    moodVal = _useState186[0],
-    setMoodVal = _useState186[1];
-  var _useState187 = useState(null),
     _useState188 = _slicedToArray(_useState187, 2),
-    ferResult = _useState188[0],
-    setFerResult = _useState188[1];
-  var _useState189 = useState(false),
+    companionAvatar = _useState188[0],
+    setCompanionAvatar = _useState188[1];
+  var _useState189 = useState(userName),
     _useState190 = _slicedToArray(_useState189, 2),
-    ferBusy = _useState190[0],
-    setFerBusy = _useState190[1];
-  var _useState191 = useState(''),
+    tempUserName = _useState190[0],
+    setTempUserName = _useState190[1];
+  var _useState191 = useState(userBio),
     _useState192 = _slicedToArray(_useState191, 2),
-    ferError = _useState192[0],
-    setFerError = _useState192[1];
-  var _useState193 = useState(''),
+    tempUserBio = _useState192[0],
+    setTempUserBio = _useState192[1];
+  var _useState193 = useState(companionName),
     _useState194 = _slicedToArray(_useState193, 2),
-    ferPreviewUrl = _useState194[0],
-    setFerPreviewUrl = _useState194[1];
-  var _useState195 = useState(false),
+    tempCompanionName = _useState194[0],
+    setTempCompanionName = _useState194[1];
+  var _useState195 = useState(companionBio),
     _useState196 = _slicedToArray(_useState195, 2),
-    cameraActive = _useState196[0],
-    setCameraActive = _useState196[1];
-  var _useState197 = useState('user'),
+    tempCompanionBio = _useState196[0],
+    setTempCompanionBio = _useState196[1];
+  var _useState197 = useState(companionAvatar),
     _useState198 = _slicedToArray(_useState197, 2),
-    cameraFacing = _useState198[0],
-    setCameraFacing = _useState198[1];
-  var _useState199 = useState(false),
+    tempCompanionAvatar = _useState198[0],
+    setTempCompanionAvatar = _useState198[1];
+  var _useState199 = useState(0),
     _useState200 = _slicedToArray(_useState199, 2),
-    liveScanActive = _useState200[0],
-    setLiveScanActive = _useState200[1];
-  var ferEmaRef = useRef(null);
-  var _useState201 = useState(''),
+    moodVal = _useState200[0],
+    setMoodVal = _useState200[1];
+  var _useState201 = useState(null),
     _useState202 = _slicedToArray(_useState201, 2),
-    giftNote = _useState202[0],
-    setGiftNote = _useState202[1];
-  var _useState203 = useState(function () {
+    ferResult = _useState202[0],
+    setFerResult = _useState202[1];
+  var _useState203 = useState(false),
+    _useState204 = _slicedToArray(_useState203, 2),
+    ferBusy = _useState204[0],
+    setFerBusy = _useState204[1];
+  var _useState205 = useState(''),
+    _useState206 = _slicedToArray(_useState205, 2),
+    ferError = _useState206[0],
+    setFerError = _useState206[1];
+  var _useState207 = useState(''),
+    _useState208 = _slicedToArray(_useState207, 2),
+    ferPreviewUrl = _useState208[0],
+    setFerPreviewUrl = _useState208[1];
+  var _useState209 = useState(false),
+    _useState210 = _slicedToArray(_useState209, 2),
+    cameraActive = _useState210[0],
+    setCameraActive = _useState210[1];
+  var _useState211 = useState('user'),
+    _useState212 = _slicedToArray(_useState211, 2),
+    cameraFacing = _useState212[0],
+    setCameraFacing = _useState212[1];
+  var _useState213 = useState(false),
+    _useState214 = _slicedToArray(_useState213, 2),
+    liveScanActive = _useState214[0],
+    setLiveScanActive = _useState214[1];
+  var ferEmaRef = useRef(null);
+  var _useState215 = useState(''),
+    _useState216 = _slicedToArray(_useState215, 2),
+    giftNote = _useState216[0],
+    setGiftNote = _useState216[1];
+  var _useState217 = useState(function () {
       try {
         var saved = localStorage.getItem('localState');
         if (saved) return JSON.parse(saved);
@@ -5246,9 +6200,9 @@ var App = function App() {
         achievements: []
       };
     }),
-    _useState204 = _slicedToArray(_useState203, 2),
-    localState = _useState204[0],
-    setLocalState = _useState204[1];
+    _useState218 = _slicedToArray(_useState217, 2),
+    localState = _useState218[0],
+    setLocalState = _useState218[1];
   var chatContainerRef = useRef(null);
   var textareaRef = useRef(null);
   var videoRef = useRef(null);
@@ -5443,7 +6397,7 @@ var App = function App() {
     }
   }, [showEditProfile]);
   var fetchBackendState = useCallback(function () {
-    var _ref34 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee8(url) {
+    var _ref36 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee8(url) {
       var res, data;
       return _regeneratorRuntime().wrap(function _callee8$(_context8) {
         while (1) switch (_context8.prev = _context8.next) {
@@ -5488,11 +6442,11 @@ var App = function App() {
       }, _callee8, null, [[0, 13]]);
     }));
     return function (_x5) {
-      return _ref34.apply(this, arguments);
+      return _ref36.apply(this, arguments);
     };
   }(), [getAuthHeaders]);
   var fetchBackendProviders = useCallback(function () {
-    var _ref35 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee9(url) {
+    var _ref37 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee9(url) {
       var res, data;
       return _regeneratorRuntime().wrap(function _callee9$(_context9) {
         while (1) switch (_context9.prev = _context9.next) {
@@ -5535,11 +6489,11 @@ var App = function App() {
       }, _callee9, null, [[0, 13]]);
     }));
     return function (_x6) {
-      return _ref35.apply(this, arguments);
+      return _ref37.apply(this, arguments);
     };
   }(), [getAuthHeaders]);
   var loadChatHistory = useCallback(function () {
-    var _ref36 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee10(url) {
+    var _ref38 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee10(url) {
       var res, data;
       return _regeneratorRuntime().wrap(function _callee10$(_context10) {
         while (1) switch (_context10.prev = _context10.next) {
@@ -5588,11 +6542,11 @@ var App = function App() {
       }, _callee10, null, [[0, 13]]);
     }));
     return function (_x7) {
-      return _ref36.apply(this, arguments);
+      return _ref38.apply(this, arguments);
     };
   }(), [getAuthHeaders]);
   var fetchProfile = useCallback(function () {
-    var _ref37 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee11(url) {
+    var _ref39 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee11(url) {
       var res, data;
       return _regeneratorRuntime().wrap(function _callee11$(_context11) {
         while (1) switch (_context11.prev = _context11.next) {
@@ -5635,11 +6589,11 @@ var App = function App() {
       }, _callee11, null, [[0, 12]]);
     }));
     return function (_x8) {
-      return _ref37.apply(this, arguments);
+      return _ref39.apply(this, arguments);
     };
   }(), [getAuthHeaders]);
   var fetchBrainStatus = useCallback(function () {
-    var _ref38 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee12(url) {
+    var _ref40 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee12(url) {
       var res;
       return _regeneratorRuntime().wrap(function _callee12$(_context12) {
         while (1) switch (_context12.prev = _context12.next) {
@@ -5681,7 +6635,7 @@ var App = function App() {
       }, _callee12, null, [[1, 14]]);
     }));
     return function (_x9) {
-      return _ref38.apply(this, arguments);
+      return _ref40.apply(this, arguments);
     };
   }(), [mode, getAuthHeaders]);
   var handleConsolidateBrain = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee13() {
@@ -5982,7 +6936,7 @@ var App = function App() {
     });
   }, []);
   var callDirectCloudProvider = useCallback(function () {
-    var _ref41 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee16(userText, historySnapshot) {
+    var _ref43 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee16(userText, historySnapshot) {
       var callOpts,
         forceNoThink,
         cfg,
@@ -6044,7 +6998,7 @@ var App = function App() {
             };
             effectiveThinking = forceNoThink ? false : thinkingMode;
             runRequest = function () {
-              var _ref42 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee15(sysPrompt) {
+              var _ref44 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee15(sysPrompt) {
                 var _data$choices, _data$choices$;
                 var payload, res, data, msg, content, reasoning, inlineThink;
                 return _regeneratorRuntime().wrap(function _callee15$(_context15) {
@@ -6106,7 +7060,7 @@ var App = function App() {
                 }, _callee15);
               }));
               return function runRequest(_x12) {
-                return _ref42.apply(this, arguments);
+                return _ref44.apply(this, arguments);
               };
             }();
             _context16.next = 16;
@@ -6142,11 +7096,11 @@ var App = function App() {
       }, _callee16);
     }));
     return function (_x10, _x11) {
-      return _ref41.apply(this, arguments);
+      return _ref43.apply(this, arguments);
     };
   }(), [getActiveProviderConfig, currentGenderMode, companionName, companionBio, currentMod, responseStyle, moodVal, localState.affection, memories, ferResult, userName, userBio, thinkingMode, computeLocalResponse]);
   var callTinyLocalAI = useCallback(function () {
-    var _ref43 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee17(userText, historySnapshot) {
+    var _ref45 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee17(userText, historySnapshot) {
       var sys, recentMsgs, rawReply, guard;
       return _regeneratorRuntime().wrap(function _callee17$(_context17) {
         while (1) switch (_context17.prev = _context17.next) {
@@ -6209,11 +7163,11 @@ var App = function App() {
       }, _callee17);
     }));
     return function (_x13, _x14) {
-      return _ref43.apply(this, arguments);
+      return _ref45.apply(this, arguments);
     };
   }(), [companionName, companionBio, currentMod, currentGenderMode, responseStyle, moodVal, localState.affection, memories, ferResult, userName, userBio, computeLocalResponse]);
   var generateCallReply = useCallback(function () {
-    var _ref44 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee18(spokenText) {
+    var _ref46 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee18(spokenText) {
       var callCue, cfg, res, data;
       return _regeneratorRuntime().wrap(function _callee18$(_context18) {
         while (1) switch (_context18.prev = _context18.next) {
@@ -6305,7 +7259,7 @@ var App = function App() {
       }, _callee18, null, [[2, 17], [20, 26], [29, 35]]);
     }));
     return function (_x15) {
-      return _ref44.apply(this, arguments);
+      return _ref46.apply(this, arguments);
     };
   }(), [mode, backendUrl, currentMod, currentGenderMode, apiProvider, responseStyle, moodVal, userName, getActiveProviderConfig, fetchBackendState, callTinyLocalAI, callDirectCloudProvider, messages, computeLocalResponse]);
   var callSession = useCallSession({
@@ -6338,7 +7292,7 @@ var App = function App() {
     onErrorToast: showToast
   });
   var handleDownloadTinyModel = useCallback(function () {
-    var _ref45 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee19(modelEntryOrUrl) {
+    var _ref47 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee19(modelEntryOrUrl) {
       var isStr, busyKey, res;
       return _regeneratorRuntime().wrap(function _callee19$(_context19) {
         while (1) switch (_context19.prev = _context19.next) {
@@ -6396,11 +7350,11 @@ var App = function App() {
       }, _callee19, null, [[7, 20, 23, 27]]);
     }));
     return function (_x16) {
-      return _ref45.apply(this, arguments);
+      return _ref47.apply(this, arguments);
     };
   }(), [refreshTinyCache, showToast]);
   var handleLoadLocalTinyFile = useCallback(function () {
-    var _ref46 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee20(file) {
+    var _ref48 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee20(file) {
       var res;
       return _regeneratorRuntime().wrap(function _callee20$(_context20) {
         while (1) switch (_context20.prev = _context20.next) {
@@ -6452,11 +7406,11 @@ var App = function App() {
       }, _callee20, null, [[5, 18, 21, 25]]);
     }));
     return function (_x17) {
-      return _ref46.apply(this, arguments);
+      return _ref48.apply(this, arguments);
     };
   }(), [refreshTinyCache, showToast]);
   var handleDeleteTinyModel = useCallback(function () {
-    var _ref47 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee21(url) {
+    var _ref49 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee21(url) {
       return _regeneratorRuntime().wrap(function _callee21$(_context21) {
         while (1) switch (_context21.prev = _context21.next) {
           case 0:
@@ -6487,11 +7441,11 @@ var App = function App() {
       }, _callee21, null, [[2, 10]]);
     }));
     return function (_x18) {
-      return _ref47.apply(this, arguments);
+      return _ref49.apply(this, arguments);
     };
   }(), [refreshTinyCache, showToast]);
   var handleDownloadTinyTtsVoice = useCallback(function () {
-    var _ref48 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee22(voiceEntry) {
+    var _ref50 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee22(voiceEntry) {
       var res;
       return _regeneratorRuntime().wrap(function _callee22$(_context22) {
         while (1) switch (_context22.prev = _context22.next) {
@@ -6544,11 +7498,11 @@ var App = function App() {
       }, _callee22, null, [[5, 15, 18, 22]]);
     }));
     return function (_x19) {
-      return _ref48.apply(this, arguments);
+      return _ref50.apply(this, arguments);
     };
   }(), [refreshTinyTtsCache, showToast]);
   var handleDeleteTinyTtsVoice = useCallback(function () {
-    var _ref49 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee23(voiceId) {
+    var _ref51 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee23(voiceId) {
       return _regeneratorRuntime().wrap(function _callee23$(_context23) {
         while (1) switch (_context23.prev = _context23.next) {
           case 0:
@@ -6579,7 +7533,7 @@ var App = function App() {
       }, _callee23, null, [[2, 10]]);
     }));
     return function (_x20) {
-      return _ref49.apply(this, arguments);
+      return _ref51.apply(this, arguments);
     };
   }(), [refreshTinyTtsCache, showToast]);
   var handleTestTinyTtsVoice = useCallback(function () {
@@ -6593,7 +7547,7 @@ var App = function App() {
     });
   }, [currentGenderMode, companionName]);
   var handleSendMessage = useCallback(function () {
-    var _ref50 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee24(textToSend) {
+    var _ref52 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee24(textToSend) {
       var customType,
         customMedia,
         text,
@@ -6836,7 +7790,7 @@ var App = function App() {
       }, _callee24, null, [[14, 105, 109, 112], [24, 40], [42, 50], [59, 68], [78, 86]]);
     }));
     return function (_x21) {
-      return _ref50.apply(this, arguments);
+      return _ref52.apply(this, arguments);
     };
   }(), [inputValue, messages, mode, backendUrl, currentMod, currentGenderMode, apiProvider, thinkingMode, userName, ferResult, tinyAiStatus, responseStyle, moodVal, getAuthHeaders, getActiveProviderConfig, fetchBackendState, fetchBrainStatus, callDirectCloudProvider, callTinyLocalAI, updateLocalMetrics, computeLocalResponse, simulateTypewriter, speakText, showToast]);
   var chatDictation = useChatDictation({
@@ -6851,7 +7805,7 @@ var App = function App() {
     if (callSession.activeCall) chatDictation.stopDictation();
   }, [callSession.activeCall, chatDictation.stopDictation]);
   var handleSendGift = useCallback(function () {
-    var _ref51 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee25(gift) {
+    var _ref53 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee25(gift) {
       var reply, res, data;
       return _regeneratorRuntime().wrap(function _callee25$(_context25) {
         while (1) switch (_context25.prev = _context25.next) {
@@ -6925,7 +7879,7 @@ var App = function App() {
       }, _callee25, null, [[4, 17]]);
     }));
     return function (_x22) {
-      return _ref51.apply(this, arguments);
+      return _ref53.apply(this, arguments);
     };
   }(), [giftNote, mode, backendUrl, fetchBackendState, updateLocalMetrics, speakText]);
   var stopCamera = useCallback(function () {
@@ -6948,7 +7902,7 @@ var App = function App() {
     setCameraActive(false);
   }, []);
   var startCamera = useCallback(function () {
-    var _ref52 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee26(facingOverride) {
+    var _ref54 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee26(facingOverride) {
       var seq, facing, attempts, stream, lastErr, _i3, _attempts2, constraints, msg;
       return _regeneratorRuntime().wrap(function _callee26$(_context26) {
         while (1) switch (_context26.prev = _context26.next) {
@@ -7065,7 +8019,7 @@ var App = function App() {
       }, _callee26, null, [[3, 38], [14, 22]]);
     }));
     return function (_x23) {
-      return _ref52.apply(this, arguments);
+      return _ref54.apply(this, arguments);
     };
   }(), [cameraFacing]);
   useEffect(function () {
@@ -7087,7 +8041,7 @@ var App = function App() {
     if (cameraActive) startCamera(next);
   }, [cameraFacing, cameraActive, startCamera]);
   var analyzeFerFromSource = useCallback(function () {
-    var _ref53 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee27(dataUrlOrVideo) {
+    var _ref55 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee27(dataUrlOrVideo) {
       var isVideo,
         options,
         silent,
@@ -7285,7 +8239,7 @@ var App = function App() {
       }, _callee27, null, [[5, 51, 54, 57]]);
     }));
     return function (_x24) {
-      return _ref53.apply(this, arguments);
+      return _ref55.apply(this, arguments);
     };
   }(), [mode, backendUrl, cameraFacing]);
   useEffect(function () {
@@ -7293,7 +8247,7 @@ var App = function App() {
     var cancelled = false;
     var timerId = null;
     var tick = function () {
-      var _ref54 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee28() {
+      var _ref56 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee28() {
         return _regeneratorRuntime().wrap(function _callee28$(_context28) {
           while (1) switch (_context28.prev = _context28.next) {
             case 0:
@@ -7316,7 +8270,7 @@ var App = function App() {
         }, _callee28);
       }));
       return function tick() {
-        return _ref54.apply(this, arguments);
+        return _ref56.apply(this, arguments);
       };
     }();
     tick();
@@ -8160,13 +9114,6 @@ var App = function App() {
     imageUrl: activeLightboxImage,
     onClose: function onClose() {
       return setActiveLightboxImage(null);
-    }
-  }), React.createElement(FloatingAnimeGirl, {
-    size: 72,
-    position: "bottom-right",
-    companionName: companionName,
-    onClick: function onClick() {
-      showToast("".concat(companionName, " giggles \u201CHehe~ \u2764\uFE0F\u201D"));
     }
   }));
 };

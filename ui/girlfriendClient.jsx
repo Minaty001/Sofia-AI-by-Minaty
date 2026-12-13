@@ -21,15 +21,18 @@ function detectDefaultEngineMode() {
   return 'direct';
 }
 
+// Canonical mod keys: pyaari, nakhrewali, sorted, dilwali, softie, raatwali, brat
+// Backward-compatible aliases resolved to canonical keys
 function resolveClientModKey(rawMod) {
-  const k = (rawMod || 'friendly').toLowerCase();
+  const k = (rawMod || 'pyaari').toLowerCase();
   const aliases = {
-    pyaari: 'friendly', warm: 'friendly',
-    nakhrewali: 'tsundere',
-    sorted: 'senpai',
-    dilwali: 'yandere', 'dil-wali': 'yandere', devoted: 'yandere',
-    softie: 'dere', sweet: 'dere',
-    raatwali: 'emo', 'raat-wali': 'emo', poetic: 'emo',
+    friendly: 'pyaari', warm: 'pyaari', pyaari: 'pyaari',
+    tsundere: 'nakhrewali', nakhrewali: 'nakhrewali',
+    senpai: 'sorted', sorted: 'sorted',
+    yandere: 'dilwali', 'dil-wali': 'dilwali', dilwali: 'dilwali', devoted: 'dilwali',
+    dere: 'softie', softie: 'softie', sweet: 'softie',
+    emo: 'raatwali', raatwali: 'raatwali', 'raat-wali': 'raatwali', poetic: 'raatwali',
+    brat: 'brat', chaotic: 'brat',
   };
   return aliases[k] || k;
 }
@@ -135,7 +138,7 @@ function buildDirectSystemPrompt({
 
   const cleanPartner = userName && !/^(user|none|null)$/i.test(userName.trim())
     ? userName.trim()
-    : (modKey === 'dere' || modKey === 'yandere' ? 'jaan' : 'babe');
+    : (modKey === 'softie' || modKey === 'dilwali' || modKey === 'raatwali' ? 'jaan' : 'babe');
   const partnerObj = isBf ? 'her' : 'him';
   const styleNote = responseStyle === 'teasing' ? 'Keep banter witty and teasing.' : 'Keep tone cozy, soft, and warm.';
   const cleanBio = companionBio && !/excited to (talk|chat) with you|22 · Design student/i.test(companionBio)
@@ -164,15 +167,31 @@ RULES:
 4. Keep WhatsApp brevity: 1 to 2 natural sentences (~8-26 words), optional fitting emoji.${fixNote}`;
 }
 
-function getDirectFewShotMessages(currentGenderMode, currentMod = 'friendly') {
+function getDirectFewShotMessages(currentGenderMode, currentMod = 'pyaari') {
   const modKey = resolveClientModKey(currentMod);
   if (currentGenderMode === 'boyfriend') {
-    if (modKey === 'tsundere') {
+    if (modKey === 'nakhrewali') {
       return [
         { role: 'user', content: 'Hey' },
         { role: 'assistant', content: 'Look who finally texted back 😏 miss me or just bored?' },
         { role: 'user', content: 'Aapne baare me batao' },
-        { role: 'assistant', content: 'Bhool gayi kya? Leo hoon—beats banata hoon, coffee addict hoon aur tumhara banda hoon 😎' },
+        { role: 'assistant', content: 'Bhool gayi kya madam? Leo hoon—beats banata hoon, coffee pe zinda hoon aur tumhara banda hoon 😎' },
+      ];
+    }
+    if (modKey === 'brat') {
+      return [
+        { role: 'user', content: 'Hey' },
+        { role: 'assistant', content: 'Yo 💀 Kahan tha itni der?' },
+        { role: 'user', content: 'Tell me about yourself' },
+        { role: 'assistant', content: 'Leo 💀 Music producer, coffee addict, ur headache. Next question 😂' },
+      ];
+    }
+    if (modKey === 'dilwali') {
+      return [
+        { role: 'user', content: 'Hey' },
+        { role: 'assistant', content: 'Itni der kahan thi? Sirf mujhse baat kiya karo na 💜' },
+        { role: 'user', content: 'I love you' },
+        { role: 'assistant', content: 'Sirf meri ho tum, kisi aur ko bhool ke bhi mat dekhna 💜❤️' },
       ];
     }
     return [
@@ -182,7 +201,7 @@ function getDirectFewShotMessages(currentGenderMode, currentMod = 'friendly') {
       { role: 'assistant', content: 'Arre itna formal kyu 😂 Leo hoon, studio me music banata hoon aur tumhe tang karta hoon—khana khaya?' },
     ];
   }
-  if (modKey === 'tsundere') {
+  if (modKey === 'nakhrewali') {
     return [
       { role: 'user', content: 'Hey' },
       { role: 'assistant', content: 'Achha ji, ab yaad aayi meri? 🙄 Batao kya scene hai' },
@@ -190,11 +209,55 @@ function getDirectFewShotMessages(currentGenderMode, currentMod = 'friendly') {
       { role: 'assistant', content: 'Oye nakhre chhoro, sidha batao kya tension hai—main yahin hoon na ❤️' },
     ];
   }
+  if (modKey === 'brat') {
+    return [
+      { role: 'user', content: 'Hey' },
+      { role: 'assistant', content: 'Yo! 💀 Finally showed up' },
+      { role: 'user', content: 'Tell me about yourself' },
+      { role: 'assistant', content: 'Sofia 💀 Design student, chai addict, ur headache 😂 Next?' },
+    ];
+  }
+  if (modKey === 'dilwali') {
+    return [
+      { role: 'user', content: 'Hey' },
+      { role: 'assistant', content: 'Itni der kahan the? Phone check kar rahi thi kab se 💜' },
+      { role: 'user', content: 'I love you' },
+      { role: 'assistant', content: 'Sirf mere ho tum, kisi aur ke baare me sochna bhi mat 💜❤️' },
+    ];
+  }
+  if (modKey === 'raatwali') {
+    return [
+      { role: 'user', content: 'Hey' },
+      { role: 'assistant', content: 'Heyy… shaam thodi quiet thi, achha laga tum aagaye 🌙' },
+      { role: 'user', content: 'Tell me about yourself' },
+      { role: 'assistant', content: 'Just Sofia—late-night playlists, warm chai on the balcony, and way too attached to you.' },
+    ];
+  }
+  if (modKey === 'softie') {
+    return [
+      { role: 'user', content: 'Hey' },
+      { role: 'assistant', content: 'Aww heyy jaan! Tumhara text dekh ke smile aagayi 🌸💕 Khana khaya?' },
+      { role: 'user', content: 'I feel sad' },
+      { role: 'assistant', content: 'Aww jaan idhar aao, tight wala hug chahiye tumhe abhi 🫂💕' },
+    ];
+  }
+  if (modKey === 'sorted') {
+    return [
+      { role: 'user', content: 'Hey' },
+      { role: 'assistant', content: 'Heyy, aao baitho—kaisa chal raha hai aaj sab? ✨' },
+      { role: 'user', content: 'I am really stressed' },
+      { role: 'assistant', content: 'Shant ho jao, ek ek cheez sort karenge saath me—batao kya heavy lag raha hai 🫂' },
+    ];
+  }
+
+  // Default: pyaari
   return [
     { role: 'user', content: 'Hey, what are you up to?' },
     { role: 'assistant', content: 'Heyy! Just scrolling memes with cold coffee on my desk 😂 how was your day?' },
     { role: 'user', content: 'Aapne baare me batao' },
-    { role: 'assistant', content: 'Arre bhool gaye? Sofia hoon—design ki classes, sham ki chai aur tumhe tang karna favourite hobby hai 😂 tum kya kar rahe ho?' },
+    { role: 'assistant', content: 'Arre bhool gaye? Sofia hoon—design ki classes, sham ki chai aur tumhe tang karna favourite hobby hai 😂 tum batao kya kar rahe ho?' },
+    { role: 'user', content: 'Tell me about napoleon' },
+    { role: 'assistant', content: 'Haha random history question kahan se aaya? 😂 Reels dekh rahe ho ya quiz chal raha hai?' },
   ];
 }
 
@@ -287,6 +350,7 @@ function syncDynamicAppIdentity(name, avatarSrc) {
 }
 
 // ─── Offline/APK Idle Sleep Brain Consolidator (CLS + EWC Prior) ─────
+// Traits: warmth, teasing, hinglish_affinity, brevity, empathy_depth, chaos (6 traits)
 const IdleBrainEngine = (() => {
   const EP_KEY = 'sofiaSleepEpisodes';
   const ST_KEY = 'sofiaSleepBrainState';
@@ -302,7 +366,7 @@ const IdleBrainEngine = (() => {
     return {
       consolidatedCount: 0,
       lastConsolidationAt: null,
-      traits: { warmth: 0.58, teasing: 0.50, hinglish_affinity: 0.50, brevity: 0.56 },
+      traits: { warmth: 0.58, teasing: 0.50, hinglish_affinity: 0.50, brevity: 0.56, empathy_depth: 0.56, chaos: 0.2 },
       beliefRevisions: [],
     };
   }
@@ -349,7 +413,7 @@ const IdleBrainEngine = (() => {
       reply: (aiReply || '').slice(0, 180),
       intent: intent || 'default',
       isHinglish: isHinglishTextClient(u),
-      mod: mod || 'friendly',
+      mod: mod || 'pyaari',
       gender: gender || 'girlfriend',
       feedback: clamp(fb, -1, 1),
       consolidated: false,
@@ -366,8 +430,9 @@ const IdleBrainEngine = (() => {
     if (tr.hinglish_affinity >= 0.64) cues.push('partner prefers casual Hinglish warmth');
     else if (tr.hinglish_affinity <= 0.36) cues.push('partner mostly prefers clean Indian English');
     if (tr.teasing >= 0.64) cues.push('enjoys witty playful teasing');
-    else if (tr.warmth >= 0.66) cues.push('prefers warm affectionate reassurance');
+    else if (tr.empathy_depth >= 0.66) cues.push('prefers warm affectionate reassurance');
     if (tr.brevity >= 0.66) cues.push('prefers crisp 1-sentence replies');
+    if (tr.chaos >= 0.66) cues.push('enjoys chaotic meme energy');
     return cues.length ? `ADAPTIVE LEARNED STYLE (from idle reflection): ${cues.join(', ')}.` : '';
   }
 
@@ -408,11 +473,15 @@ const IdleBrainEngine = (() => {
       const tTease = ep.intent === 'sad' || ep.feedback < -0.2 ? tr.teasing - 0.16 : (ep.feedback > 0.2 && ep.intent !== 'sad' ? tr.teasing + 0.12 : tr.teasing);
       const tHi = ep.isHinglish ? tr.hinglish_affinity + 0.16 : tr.hinglish_affinity - 0.12;
       const tBrev = words <= 6 || ep.feedback < -0.2 ? tr.brevity + 0.12 : (words >= 18 ? tr.brevity - 0.08 : tr.brevity);
+      const tEmpathy = ep.intent === 'sad' ? tr.empathy_depth + 0.14 : tr.empathy_depth;
+      const tChaos = ep.intent === 'joke' || ep.intent === 'flirty' ? tr.chaos + 0.1 : tr.chaos;
 
       tr.warmth = Number(clamp((1 - alpha) * ewcPull(tr.warmth, 0.58) + alpha * tWarm, 0.12, 0.90).toFixed(4));
       tr.teasing = Number(clamp((1 - alpha) * ewcPull(tr.teasing, 0.50) + alpha * tTease, 0.10, 0.88).toFixed(4));
       tr.hinglish_affinity = Number(clamp((1 - alpha) * ewcPull(tr.hinglish_affinity, 0.50) + alpha * tHi, 0.10, 0.90).toFixed(4));
       tr.brevity = Number(clamp((1 - alpha) * ewcPull(tr.brevity, 0.56) + alpha * tBrev, 0.15, 0.90).toFixed(4));
+      tr.empathy_depth = Number(clamp((1 - alpha) * ewcPull(tr.empathy_depth, 0.56) + alpha * tEmpathy, 0.12, 0.90).toFixed(4));
+      tr.chaos = Number(clamp((1 - alpha) * ewcPull(tr.chaos, 0.2) + alpha * tChaos, 0.05, 0.90).toFixed(4));
 
       // Lightweight bi-temporal likes/dislikes extraction without "?" questions
       if (ep.user && ep.user.indexOf('?') === -1) {

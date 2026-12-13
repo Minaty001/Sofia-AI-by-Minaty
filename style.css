@@ -278,6 +278,61 @@ a:focus-visible,
   pointer-events: none;
 }
 
+/* ChibiDesk Mascot Animations */
+@keyframes chibi-walk-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  25% { transform: translateY(-5px) rotate(1deg); }
+  50% { transform: translateY(0) rotate(1.5deg); }
+  75% { transform: translateY(-5px) rotate(-1deg); }
+}
+@keyframes chibi-jump-arc {
+  0%, 100% { transform: translateY(0) scale(1.04, 0.94); }
+  50% { transform: translateY(-30px) scale(0.95, 1.06); }
+}
+@keyframes chibi-sleep-bob {
+  0%, 100% { transform: translateY(4px) rotate(-4deg); }
+  50% { transform: translateY(6px) rotate(-1.5deg); }
+}
+@keyframes chibi-laser-pulse {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.45; }
+}
+@keyframes chibi-floating-kiss {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-12px) scale(1.1); }
+}
+@keyframes chibi-read-book {
+  0%, 100% { transform: translateX(0) rotate(-2deg); }
+  50% { transform: translateX(3px) rotate(2deg); }
+}
+@keyframes chibi-cute-work {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes chibi-smile-bounce {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+.chibi-anim-walk { animation: chibi-walk-bob 0.44s ease-in-out infinite; }
+.chibi-anim-jump { animation: chibi-jump-arc 0.85s ease-in-out infinite; }
+.chibi-anim-sleep { animation: chibi-sleep-bob 3.6s ease-in-out infinite; }
+.chibi-anim-floating-kiss { animation: chibi-floating-kiss 1.2s ease-in-out infinite; }
+.chibi-anim-read-book { animation: chibi-read-book 2s ease-in-out infinite; }
+.chibi-anim-cute-work { animation: chibi-cute-work 1.5s ease-in-out infinite; }
+.chibi-anim-smile { animation: chibi-smile-bounce 0.6s ease-in-out infinite; }
+.chibi-laser-beam { animation: chibi-laser-pulse 0.2s linear infinite; }
+
+/* Chibi mascot stage container */
+.chibi-widget-stage {
+  position: fixed;
+  z-index: 9999;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
 /* Respect Reduced Motion Preference */
 @media (prefers-reduced-motion: reduce) {
   .ring-pulse,
@@ -291,6 +346,16 @@ a:focus-visible,
   }
   .floating-anime-girl *,
   .sparkle {
+    animation: none !important;
+  }
+  .chibi-anim-walk,
+  .chibi-anim-jump,
+  .chibi-anim-sleep,
+  .chibi-anim-floating-kiss,
+  .chibi-anim-read-book,
+  .chibi-anim-cute-work,
+  .chibi-anim-smile,
+  .chibi-laser-beam {
     animation: none !important;
   }
   *,

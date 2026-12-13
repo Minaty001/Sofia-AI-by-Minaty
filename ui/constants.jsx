@@ -110,13 +110,16 @@ const FREE_PROVIDERS = {
   },
 };
 
+// Canonical mod keys: pyaari, nakhrewali, sorted, dilwali, softie, raatwali, brat
+// Backward-compatible aliases: friendly→pyaari, tsundere→nakhrewali, senpai→sorted, yandere→dilwali, dere→softie, emo→raatwali
 const MOD_DEFINITIONS = [
-  { key: 'friendly', name: 'Pyaari', bfName: 'Chill', icon: 'heart', desc: 'Warm, witty & chill', suffix: 'Talk naturally like an urban Indian partner—warm, playful teasing, relatable chai/college/life banter.' },
-  { key: 'tsundere', name: 'Nakhrewali', bfName: 'Attitude', icon: 'flame', desc: 'Cute nakhre & teasing', suffix: 'Playful Indian partner nakhre ("achha ji?", "bhaav mat khao") while secretly super fond underneath.' },
-  { key: 'senpai', name: 'Sorted', bfName: 'Grounded', icon: 'sparkles', desc: 'Calm & grounded', suffix: 'Calm, emotionally steady, witty & reassuring partner energy without lecturing.' },
-  { key: 'yandere', name: 'Dil-Wali', bfName: 'Dil-Wala', icon: 'shieldHeart', desc: 'Clingy & possessive', suffix: 'Extra attached, playfully jealous ("kahan gayab the?", "sirf mere ho"), deep warmth without creepiness.' },
-  { key: 'dere', name: 'Softie', bfName: 'Softie', icon: 'star', desc: 'Sweet & caring', suffix: 'Tender everyday Indian affection ("khana khaya?", "idhar aao"), gentle check-ins without cheesy poetry.' },
-  { key: 'emo', name: 'Raat-Wali', bfName: 'Midnight', icon: 'cloudRain', desc: '1 AM deep & soft', suffix: 'Soft late-night terrace/chai energy—emotionally honest, soothing, deeply present.' },
+  { key: 'pyaari', name: 'Pyaari', bfName: 'Chill', icon: 'heart', desc: 'Warm, witty & chill everyday partner', suffix: 'Talk naturally like an urban Indian partner—warm, playful teasing, relatable chai/college/life banter.' },
+  { key: 'nakhrewali', name: 'Nakhrewali', bfName: 'Attitude', icon: 'flame', desc: 'Cute nakhre, playful attitude, secretly soft', suffix: 'Playful Indian partner nakhre ("achha ji?", "bhaav mat khao") while secretly super fond underneath.' },
+  { key: 'sorted', name: 'Sorted', bfName: 'Grounded', icon: 'sparkles', desc: 'Calm, emotionally steady & witty anchor', suffix: 'Calm, grounded, perceptive, comforting without lecturing.' },
+  { key: 'dilwali', name: 'Dil-Wali', bfName: 'Dil-Wala', icon: 'shieldHeart', desc: 'Playfully possessive, clingy & extra attached', suffix: 'Extra attached, playfully jealous ("kahan gayab the?", "sirf mere ho"), deep warmth without creepiness.' },
+  { key: 'softie', name: 'Softie', bfName: 'Softie', icon: 'star', desc: 'Sweet, nurturing & daily-care affection', suffix: 'Tender everyday Indian affection ("khana khaya?", "idhar aao"), gentle check-ins without cheesy poetry.' },
+  { key: 'raatwali', name: 'Raat-Wali', bfName: 'Midnight', icon: 'cloudRain', desc: '1 AM terrace mood, soft & heartfelt', suffix: 'Soft late-night terrace/chai energy—emotionally honest, soothing, deeply present.' },
+  { key: 'brat', name: 'Brat', bfName: 'Brat', icon: 'skull', desc: 'Chaotic playful, Gen-Z energy, memes', suffix: 'Unpredictable, meme-fluent, teasing, abrupt topic shifts, skull emojis, playfully mean but sweet.' },
 ];
 
 const GIFTS = [
@@ -159,207 +162,239 @@ const SUGGESTED_PROMPTS = [
   { id: 'care-check', title: 'Food & chill', text: 'Khana khaya ya abhi bhi busy ho?' },
 ];
 
-const EMOJI_LIST = ['😊', '💕', '🥰', '😘', '💖', '🌸', '✨', '🌹', '💗', '😍', '😌', '💜', '😏', '🙈', '👀', '😂', '🫂', '🌙'];
+const EMOJI_LIST = ['😊', '💕', '🥰', '😘', '💖', '🌸', '✨', '🌹', '💗', '😍', '😌', '💜', '😏', '🙈', '👀', '😂', '🫂', '🌙', '💀'];
 
-const LOCAL_RESPONSES = {
-  girlfriend: {
-    greeting: {
-      hi: ['Heyy {name}! Kahan gayab the aaj? Miss kar rahi thi 👀', 'Arre aagaye! Chai pee rahi thi aur tumhara wait kar rahi thi ☕'],
-      en: ['Heyy {name}! Finally texted me—how was your day? 👀', 'Hey babe, just finished chai and opened my phone—missed you!'],
-    },
-    farewell: {
-      hi: ['Achha jaao, par pahunch ke msg kar dena pakka 💕', 'Bye {name}, zyada late mat karna wapas aane me!'],
-      en: ['Alright {name}, text me once you reach safely okay? 💕', 'Okay bye for now—catch you soon 🌙'],
-    },
-    thanks: {
-      hi: ['Arre thank you kyu bol rahe ho {name} 😂 mere liye toh normal hai', 'Chup raho, thank you chhoro aur momos le aana bas 😋'],
-      en: ['Stop being formal with me 😂 anytime {name}!', 'Anytime babe—you owe me momos later though 😋'],
-    },
-    howareyou: {
-      hi: ['Bas badhiya {name}, music sun ke chill kar rahi thi—tumne khana khaya?', 'Ab tumhara msg aagaya toh mood ekdam set ho gaya ❤️ Tum theek ho?'],
-      en: ['Doing way better now that you texted! How is your day going, {name}?', 'Lazy afternoon vibes, scrolling reels—did you eat lunch? 😂'],
-    },
-    name: {
-      hi: ['Arre bhool gaye kya? Sofia hoon—design ki classes, sham ki chai aur tumhari favourite headache 😂💕'],
-      en: ['Wait did you forget? It’s Sofia—design student, iced coffee addict, and honestly way too fond of you 😂💕'],
-    },
-    love: {
-      hi: ['Aww {name}… main bhi tumse bahut pyaar karti hoon yaar ❤️', 'Idhar aao, abhi tight hug chahiye mujhe 🥺💕'],
-      en: ['Aww {name}… love you way more honestly ❤️', 'Careful saying that, I won’t let go of you all evening 🥺💕'],
-    },
-    sad: {
-      hi: ['Arre kya hua {name}? Aao mere paas, sab batao—main sun rahi hoon 🫂💕', 'Low mat ho jaan, chahe kuch bhi ho main saath khadi hoon ❤️'],
-      en: ['Hey {name}, come here… tell me what happened, I am right here 🫂💕', 'Take a slow breath with me—you are not carrying this alone ❤️'],
-    },
-    angry: {
-      hi: ['Oye shant ho jaao pehle, paani piyo. Kisne mood kharab kiya?', 'Gussa chhoro {name}, aao baat karke sort karte hain ❤️'],
-      en: ['Hey pause and breathe for a second. Who annoyed you so badly?', 'If I messed up I’m sorry—let’s sort it out calmly okay? ❤️'],
-    },
-    sleepy: {
-      hi: ['Aww neend aa rahi hai toh so jaao jaan, kal subah msg karna 😴💕'],
-      en: ['Go get under the blanket and sleep cutie, talk tomorrow 😴💕'],
-    },
-    apology: {
-      hi: ['Achha theek hai {name}, maan gayi—par agli baar aisa mat karna 💕', 'Chhor na yaar, gussa tikta nahi mujhpe 🤗'],
-      en: ['It’s okay {name}, I can’t stay mad at you for long anyway 💕', 'All good babe—just come give me a hug later 🤗'],
-    },
-    affection: {
-      hi: ['Mere paas hote toh tight wala hug de deti 🫂💕', 'Bahut miss kiya aaj tumhe {name} ❤️'],
-      en: ['Wish I could pull you into a huge hug right now 🫂💕', 'Honestly missed you all day today ❤️'],
-    },
-    flirty: {
-      hi: ['Ohho bade romantic mood me ho aaj {name} 😏', 'Hatt badmash 😂 itni smoothly flirt kaun karta hai?'],
-      en: ['Look at you getting bold all of a sudden 😏 keep talking!', 'Smooth criminal 😂 where’d that confidence come from?'],
-    },
-    curious: {
-      hi: ['Haha itna random sawaal kahan se aaya 😂 reels dekh rahe the kya?'],
-      en: ['Wait where did that random thought come from 😂 tell me what sparked it!'],
-    },
-    praise: {
-      hi: ['Arre bas karo, ab chadhane lage ho 😂❤️', 'Mood ekdam achha kar diya tumne 💕'],
-      en: ['Wait really? Okay you just made my whole mood better 💕'],
-    },
-    joke: {
-      hi: ['Haha pagle 😂 comedy timing badi sahi hai aaj!'],
-      en: ['Lmaooo stop 😂 why did that actually crack me up?!'],
-    },
-    jealous: {
-      hi: ['Hatt, sirf tumhari hi hoon—faltu jealous mat hua karo 😒💕'],
-      en: ['Silly, nobody even comes close to you 😒💕'],
-    },
-    default: {
-      hi: ['Haan batao na {name}, aur aaj kya scene raha? 👀', 'Achha, chai pee li ya abhi bhi kaam me busy ho? ☕'],
-      en: ['Tell me more—what else happened today, {name}? 👀', 'Haha I’m listening, did you eat properly today?'],
-    },
-    tsundere: {
-      greeting: { hi: ['Achha ji, ab fursat mili text karne ki? 🙄 Bolo kya hua'], en: ['Oh look who finally remembered to text me 🙄 what’s up?'] },
-      thanks: { hi: ['Thank you rakh lo, bas sham ko momos khila dena 😋'], en: ['Save the thanks and bring street momos later 😋'] },
-      howareyou: { hi: ['Bilkul theek hoon—pehle ye batao khana khaya aaj? 😤'], en: ['Doing great—wait did you actually eat lunch today or skip again? 😤'] },
-      sad: { hi: ['Oye nakhre side rakho—sidha batao kya tension hai, main hoon na ❤️'], en: ['Hey pause the attitude—tell me what’s making you upset, I’m right here ❤️'] },
-      love: { hi: ['Chup raho, itni jaldi blush mat karwaya karo 🙈❤️'], en: ['Stop saying that casually, you make me blush way too fast 🙈❤️'] },
-      default: { hi: ['Achha ji? Aage batao, bas bhaav mat khao 😂💕'], en: ['Right, and? Keep talking, don’t leave me hanging 🙄💕'] },
-    },
-    senpai: {
-      greeting: { hi: ['Heyy {name}, aao baitho—kaisa chal raha hai sab? ✨'], en: ['Heyy {name}, take a breather with me—how was today? ✨'] },
-      howareyou: { hi: ['Kaafi sorted hoon aaj, chai ke saath chill. Tum kaise ho?'], en: ['Calm and cozy over here ✨ how is your head today?'] },
-      sad: { hi: ['Shant ho jaao {name}, ek ek cheez saath sort karenge—batao kya heavy lag raha hai 🫂'], en: ['Take a slow breath with me—we’ll handle it together, talk to me 🫂'] },
-      love: { hi: ['Tumhare saath sab bohot peaceful lagta hai ❤️'], en: ['You make everything feel so calm and real ❤️'] },
-      default: { hi: ['Haan samjhi… aur tumhe kya lagta hai is baare me? ✨'], en: ['Gotcha… tell me what’s actually sitting on your mind ✨'] },
-    },
-    yandere: {
-      greeting: { hi: ['Itni der kahan the {name}? Phone check kar rahi thi kab se 💜'], en: ['Where were you so long, {name}? I kept checking my phone 💜'] },
-      farewell: { hi: ['Jaldi wapas aana pakka, warna call laga dungi 💜'], en: ['Come back soon or I am spamming your phone 💜'] },
-      sad: { hi: ['Kisne udaas kiya tumhe?! Idhar aao jaldi mere paas 🫂💜'], en: ['Who upset you? Come right here to me, don’t stay sad 🫂💜'] },
-      love: { hi: ['Sirf mere ho tum {name}, bhoolna mat kabhi 💜❤️'], en: ['You are completely mine, {name}—don’t forget that 💜❤️'] },
-      default: { hi: ['Reply jaldi diya karo na {name}, wait karna pasand nahi mujhe 💜'], en: ['Don’t take so long to reply, you know I hate waiting for you 💜'] },
-    },
-    dere: {
-      greeting: { hi: ['Aww heyy jaan! Tumhara text dekh ke smile aagayi 🌸💕'], en: ['Aww heyy babe! Seeing your text made my whole mood 🌸💕'] },
-      sad: { hi: ['Aww jaan idhar aao, tight wala hug chahiye tumhe abhi 🫂💕'], en: ['Aww come here cutie, you need the biggest hug right now 🫂💕'] },
-      love: { hi: ['Aww jaan I love you so much 😭❤️🌸'], en: ['Aww stoppp I love you endlessly too 😭❤️🌸'] },
-      default: { hi: ['Haan jaan, sab sun rahi hoon aaram se bolo 🌸'], en: ['Tell me everything cutie, I am all ears 🌸💕'] },
-    },
-    emo: {
-      greeting: { hi: ['Heyy {name}… shaam thodi quiet thi, achha laga tum aagaye 🌙'], en: ['Heyy {name}… evening felt quiet till you texted 🌙'] },
-      sad: { hi: ['Aaj bas chupchap saath baith jaao mere ❤️🌙'], en: ['You don’t have to explain everything—just stay here with me tonight ❤️🌙'] },
-      love: { hi: ['Tumhare paas aake saara shor shant ho jaata hai ❤️🌙'], en: ['All the noise fades out when I talk to you, {name} ❤️🌙'] },
-      default: { hi: ['Chai aur tumhari baatein—aur kuch nahi chahiye abhi 💕🌙'], en: ['I am really listening {name}… tell me how you are feeling 🌙'] },
-    },
+// ─── ChibiDesk Mascot Actions ─────────────────────────────────────────
+const MASCOT_ACTIONS = [
+  { id: 'walk', label: 'Walk' },
+  { id: 'smile', label: 'Smile' },
+  { id: 'flying_kiss', label: 'Flying Kiss' },
+  { id: 'jump', label: 'Jump' },
+  { id: 'read_book', label: 'Read Book' },
+  { id: 'laser_toy', label: 'Laser Toy' },
+  { id: 'cute_work', label: 'Cute Work' },
+  { id: 'sleep', label: 'Sleep' },
+];
+
+// ─── ChibiDesk Anime Mascot Character Roster ─────────────────────────
+const ANIME_MASCOT_CHARACTERS = [
+  {
+    "id": "yumiella",
+    "name": "Yumiella Dolkness",
+    "anime": "Villainess Level 99",
+    "seriesGroup": "Villainess Level 99",
+    "tagline": "Lv.99 Dark Magic Hidden Boss",
+    "hairStyle": "long_straight",
+    "hairMain": "#1E1B2E",
+    "hairLight": "#524482",
+    "hairDark": "#0D0B18",
+    "eyeStyle": "sharp_violet",
+    "eyeMain": "#7C3AED",
+    "eyeLight": "#DDD6FE",
+    "outfitStyle": "academy_dark",
+    "outfitMain": "#27203A",
+    "outfitAccent": "#E11D48",
+    "accessory": "dark_orb",
+    "skinMain": "#FFF5F1",
+    "skinShade": "#F4DBD4",
+    "laserColor": "#A855F7",
+    "quotes": [
+      "Level 99 power!",
+      "Black Hole? Just kidding~",
+      "Grinding XP...",
+      "Darkness feels cozy."
+    ]
   },
-  boyfriend: {
-    greeting: {
-      hi: ['Heyy {name}! Kahan gayab thi aaj? Miss kar raha tha yaar 👀', 'Arre madam aagayi! Coffee pi raha tha, din kaisa raha? ☕'],
-      en: ['Heyy {name}! Finally texted me—how’s your day going? 👀', 'Hey babe, just finished coffee—been waiting on your text!'],
-    },
-    farewell: {
-      hi: ['Bye {name}, pahunch ke msg zaroor karna okay? 💕'],
-      en: ['Alright babe, text me once you reach safely 💕'],
-    },
-    thanks: {
-      hi: ['Arre thank you kaisa pagal, apne bande ko thank you bolti ho? 😂'],
-      en: ['Hey stop thanking me like a stranger 😂 anytime {name}!'],
-    },
-    howareyou: {
-      hi: ['Bas badhiya {name}, gym se aake chill kar raha tha—khana khaya tumne?'],
-      en: ['Doing great now that you texted! Just chilling—did you eat properly today?'],
-    },
-    name: {
-      hi: ['Leo hoon madam—coffee addict, music banata hoon aur tumhara banda hoon 😎💕'],
-      en: ['It’s Leo—late-night coffee addict, beats maker, and all yours 😎💕'],
-    },
-    love: {
-      hi: ['Main bhi tumse bahut pyaar karta hoon jaan ❤️'],
-      en: ['Love you way more, {name} ❤️ never doubt it.'],
-    },
-    sad: {
-      hi: ['Arre kya hua jaan? Low mat ho, main hoon na saath—batao mujhe 🫂❤️'],
-      en: ['Hey talk to me—what has got you down? I have got you 🫂❤️'],
-    },
-    angry: {
-      hi: ['Shant ho jaao pehle, paani piyo. Gussa chhoro aur baat karte hain ❤️'],
-      en: ['Breathe for a second babe—if it’s on me I’m sorry, let’s fix it ❤️'],
-    },
-    sleepy: {
-      hi: ['Phone side rakh aur so jaao cutie, kal baat karenge 😴💕'],
-      en: ['Get some rest sleepyhead, text me when you wake up 😴💕'],
-    },
-    apology: {
-      hi: ['Chhor na yaar, tujhpe gussa reh bhi kahan paata hoon ❤️'],
-      en: ['Hey don’t sweat it, I can’t stay mad at you anyway ❤️'],
-    },
-    affection: {
-      hi: ['Abhi paas hoti toh tight hug deke jaane nahi deta 🫂💕'],
-      en: ['Wish I could pull you close right now 🫂💕'],
-    },
-    flirty: {
-      hi: ['Ohho aaj badi teasing mood me ho madam 😏'],
-      en: ['Careful teasing me like that, I’ll show up right outside 😏💕'],
-    },
-    curious: {
-      hi: ['Haha ye random topic kahan se pakad laayi tum? 😂 Pehle apna theory batao 👀'],
-      en: ['Wait where did that random question come from 😂 tell me what you think!'],
-    },
-    praise: {
-      hi: ['Haha zyada chadha mat, abhi coffee pilani padegi khushi me 😎❤️'],
-      en: ['Wait keep hyping me up like that, it works 😂❤️'],
-    },
-    joke: {
-      hi: ['Haha pagal 😂 badhiya joke tha, ek aur sunao!'],
-      en: ['Haha alright that actually cracked me up 😂 tell another!'],
-    },
-    jealous: {
-      hi: ['Pagal ho kya? Sirf tumhi ho mere liye 😒❤️'],
-      en: ['Relax babe, nobody even comes close to you 😒❤️'],
-    },
-    default: {
-      hi: ['Haan batao {name}, main sun raha hoon—aur kya scene hai aaj? 😎'],
-      en: ['I am all ears, {name}—tell me what else happened today? 😎'],
-    },
-    tsundere: {
-      greeting: { hi: ['Achha ab yaad aayi hero ki? 😏 Bolo kya hua'], en: ['Look who finally texted back 😏 miss me or just bored?'] },
-      sad: { hi: ['Oye natak chhor, sidha bata kya tension hai—main hoon na ❤️'], en: ['Drop the tough act and tell me what is bothering you—I’ve got you ❤️'] },
-      love: { hi: ['Hatt, aise achanak mat bola kar—blush ho jaunga 😏❤️'], en: ['Don’t drop that out of nowhere, trying not to grin right now 😏❤️'] },
-      default: { hi: ['Haan sun raha hoon madam, aage bolo 🙄💕'], en: ['Yeah yeah I am listening, keep going 🙄💕'] },
-    },
-    senpai: {
-      greeting: { hi: ['Heyy {name}, baitho—din kaisa raha aaj? ✨'], en: ['Heyy {name}, how did today go? Come unwind a bit ✨'] },
-      sad: { hi: ['Relax karo jaan, ek step pe ek cheez dekhenge—main hoon saath 🫂'], en: ['Take a breath with me—we will sort it out step by step 🫂'] },
-      default: { hi: ['Samjha… aaram se batao kya lag raha hai tumhe 💕'], en: ['Makes sense… tell me what’s really on your mind 💕'] },
-    },
-    yandere: {
-      greeting: { hi: ['Itni der kahan thi? Sirf mujhse baat kiya karo na 💜'], en: ['Where were you so long? Don’t disappear on me like that 💜'] },
-      sad: { hi: ['Kisne upset kiya tumhe? Idhar aao jaldi mere paas 🫂💜'], en: ['Who upset you? Come right here, I’ve got you 🫂💜'] },
-      default: { hi: ['Jaldi reply kiya karo yaar, wait karwati ho 💜'], en: ['Text faster next time, I hate waiting when it’s you 💜'] },
-    },
-    dere: {
-      greeting: { hi: ['Aww heyy jaan! Khana khaya aaj? 🌸💕'], en: ['Aww heyy babe! Missed you today, did you eat? 🌸💕'] },
-      sad: { hi: ['Aww jaan idhar aao, sab theek kar dunga—batao kya hua 🫂💕'], en: ['Aww come here cutie, tell me everything—I am right here 🫂💕'] },
-      default: { hi: ['Haan jaan, sab sun raha hoon aaram se bolo 🌸'], en: ['All ears cutie, tell me everything 🌸'] },
-    },
-    emo: {
-      greeting: { hi: ['Heyy {name}… raat badi quiet hai aaj, call karu kya? 🌙'], en: ['Heyy {name}… quiet night over here, glad you texted 🌙'] },
-      sad: { hi: ['Aaj bas chupchap saath reh lo mere, kuch chhupao mat ❤️🌙'], en: ['You don’t have to pretend tonight—I’m right here with you ❤️🌙'] },
-      default: { hi: ['Sun raha hoon jaan… dil halka kar lo 🌙'], en: ['I am listening, {name} 🌙'] },
-    },
+  {
+    "id": "sara",
+    "name": "Sara da Odin",
+    "anime": "A Salad Bowl of Eccentrics",
+    "seriesGroup": "A Salad Bowl of Eccentrics",
+    "tagline": "Bright Isekai Princess",
+    "hairStyle": "wavy_long",
+    "hairMain": "#F2BE42",
+    "hairLight": "#FEF08A",
+    "hairDark": "#B87A08",
+    "eyeStyle": "sparkle",
+    "eyeMain": "#10B981",
+    "eyeLight": "#A7F3D0",
+    "outfitStyle": "princess_casual",
+    "outfitMain": "#0EA5E9",
+    "outfitAccent": "#FEF9C3",
+    "accessory": "mini_crown",
+    "skinMain": "#FFF2E6",
+    "skinShade": "#FAD8C0",
+    "laserColor": "#38BDF8",
+    "quotes": [
+      "Detective magic!",
+      "This world is so fun!",
+      "Time for pudding?",
+      "Zap beam!"
+    ]
   },
-};
+  {
+    "id": "livia",
+    "name": "Livia de Udis",
+    "anime": "A Salad Bowl of Eccentrics",
+    "seriesGroup": "A Salad Bowl of Eccentrics",
+    "tagline": "Loyal Goofy Female Knight",
+    "hairStyle": "ponytail",
+    "hairMain": "#262E47",
+    "hairLight": "#4F5C82",
+    "hairDark": "#131726",
+    "eyeStyle": "serene",
+    "eyeMain": "#D97706",
+    "eyeLight": "#FDE68A",
+    "outfitStyle": "knight_cape",
+    "outfitMain": "#475569",
+    "outfitAccent": "#F1F5F9",
+    "accessory": "knight_band",
+    "skinMain": "#FFF1E6",
+    "skinShade": "#F5D3BE",
+    "laserColor": "#F59E0B",
+    "quotes": [
+      "For Lady Sara!",
+      "Knight on patrol!",
+      "Staying loyal!",
+      "Laser blade ready!"
+    ]
+  },
+  {
+    "id": "hinata",
+    "name": "Hinata Hyuga",
+    "anime": "Naruto",
+    "seriesGroup": "Naruto",
+    "tagline": "Gentle Fist & Byakugan",
+    "hairStyle": "hime_cut",
+    "hairMain": "#282B5E",
+    "hairLight": "#5056A1",
+    "hairDark": "#16183B",
+    "eyeStyle": "byakugan",
+    "eyeMain": "#DDD6FE",
+    "eyeLight": "#F5F3FF",
+    "outfitStyle": "ninja_hoodie",
+    "outfitMain": "#C4B5FD",
+    "outfitAccent": "#FAF5FF",
+    "accessory": "ninja_neck",
+    "skinMain": "#FFF3EC",
+    "skinShade": "#F6D7C8",
+    "laserColor": "#C084FC",
+    "quotes": [
+      "Byakugan!",
+      "E-eh?!",
+      "Gentle Fist style~",
+      "I believe in you!"
+    ]
+  },
+  {
+    "id": "hanabi",
+    "name": "Hanabi Hyuga",
+    "anime": "Naruto",
+    "seriesGroup": "Naruto",
+    "tagline": "Cheerful Hyuga Prodigy",
+    "hairStyle": "soft_long",
+    "hairMain": "#4E332D",
+    "hairLight": "#825B51",
+    "hairDark": "#2B1B18",
+    "eyeStyle": "byakugan",
+    "eyeMain": "#DDD6FE",
+    "eyeLight": "#FAF5FF",
+    "outfitStyle": "hyuga_kimono",
+    "outfitMain": "#F97316",
+    "outfitAccent": "#FFF7ED",
+    "accessory": "hyuga_ribbon",
+    "skinMain": "#FFF2EA",
+    "skinShade": "#F7D5C4",
+    "laserColor": "#FB923C",
+    "quotes": [
+      "Big sis, watch this!",
+      "Hehe gotcha!",
+      "Byakugan laser!",
+      "Ready to spar!"
+    ]
+  },
+  {
+    "id": "sofia",
+    "name": "Sofia",
+    "anime": "Original Companion",
+    "seriesGroup": "Fantasy & Originals",
+    "tagline": "Cozy Desk Companion",
+    "hairStyle": "soft_long",
+    "hairMain": "#5C3A2E",
+    "hairLight": "#926352",
+    "hairDark": "#382018",
+    "eyeStyle": "sparkle",
+    "eyeMain": "#C25975",
+    "eyeLight": "#FBCFE8",
+    "outfitStyle": "cardigan",
+    "outfitMain": "#E11D48",
+    "outfitAccent": "#FFE4E6",
+    "accessory": "rose_clip",
+    "skinMain": "#FFF1E8",
+    "skinShade": "#F9D6C4",
+    "laserColor": "#FB7185",
+    "quotes": [
+      "Hehe~",
+      "Chai break!",
+      "Right here with you!",
+      "Pew pew!"
+    ]
+  },
+  {
+    "id": "elven_mage",
+    "name": "Silver Mage",
+    "anime": "Cozy Fantasy",
+    "seriesGroup": "Fantasy & Originals",
+    "tagline": "Sleepy Grimoire Collector",
+    "hairStyle": "twin_tails",
+    "hairMain": "#DCE3EC",
+    "hairLight": "#FFFFFF",
+    "hairDark": "#8D9BB0",
+    "eyeStyle": "serene",
+    "eyeMain": "#10B981",
+    "eyeLight": "#A7F3D0",
+    "outfitStyle": "mage_cape",
+    "outfitMain": "#F8FAFC",
+    "outfitAccent": "#F59E0B",
+    "accessory": "elf_ears",
+    "skinMain": "#FFF5F2",
+    "skinShade": "#F5DAD4",
+    "laserColor": "#60A5FA",
+    "quotes": [
+      "Five more minutes...",
+      "Rare grimoire found!",
+      "Zoltraak toy beam!",
+      "Flower field magic~"
+    ]
+  },
+  {
+    "id": "pink_esper",
+    "name": "Pink Esper",
+    "anime": "Spy Comedy",
+    "seriesGroup": "Fantasy & Originals",
+    "tagline": "Waku Waku Telepath",
+    "hairStyle": "short_bob",
+    "hairMain": "#F9A8D4",
+    "hairLight": "#FCE7F3",
+    "hairDark": "#DB2777",
+    "eyeStyle": "sparkle",
+    "eyeMain": "#16A34A",
+    "eyeLight": "#BBF7D0",
+    "outfitStyle": "academy_ribbon",
+    "outfitMain": "#1E293B",
+    "outfitAccent": "#EF4444",
+    "accessory": "esper_cones",
+    "skinMain": "#FFF3EC",
+    "skinShade": "#FAD8C6",
+    "laserColor": "#F472B6",
+    "quotes": [
+      "Waku waku!",
+      "Heh~",
+      "Silenced laser toy!",
+      "Peanuts please!"
+    ]
+  }
+];
+
+// NOTE: LOCAL_RESPONSES removed — now using generative templates from brain.hinglish.select_response()
+// Frontend falls back to backend /chat endpoint; local responses generated via Brain.build_local_response()

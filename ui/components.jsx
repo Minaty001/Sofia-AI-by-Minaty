@@ -637,6 +637,10 @@ const SidebarPanel = memo(({
   onConsolidateBrain,
   onForgetBrain,
   onReset,
+  mascotEnabled,
+  onToggleMascot,
+  mascotCharacterId,
+  onChangeMascotCharacter,
 }) => {
   const [tab, setTab] = useState('vibe');
   const [memInput, setMemInput] = useState('');
@@ -1072,6 +1076,40 @@ const SidebarPanel = memo(({
               <Icon name="sliders" className="w-4 h-4" />
               <span>AI Providers & Connection</span>
             </button>
+
+            {/* Floating Chibi Mascot */}
+            <div className="surface-card rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-900 dark:text-white">Floating Chibi Mascot</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={mascotEnabled}
+                  aria-label="Enable floating chibi mascot"
+                  onClick={onToggleMascot}
+                  className={`w-12 h-7 rounded-full p-1 transition-colors ${mascotEnabled ? 'bg-pastelPink-500 dark:bg-plum-500' : 'bg-slate-300 dark:bg-plum-800'}`}
+                >
+                  <div className={`w-5 h-5 rounded-full bg-white transition-transform ${mascotEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                </button>
+              </div>
+              {mascotEnabled && (
+                <div className="space-y-2">
+                  <label htmlFor="mascot-character" className="text-xs font-semibold text-slate-800 dark:text-plum-100 block mb-1">Character</label>
+                  <select
+                    id="mascot-character"
+                    value={mascotCharacterId}
+                    onChange={(e) => onChangeMascotCharacter(e.target.value)}
+                    className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+                  >
+                    {ANIME_MASCOT_CHARACTERS.map((char) => (
+                      <option key={char.id} value={char.id}>
+                        {char.name} — {char.tagline}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -1594,6 +1632,290 @@ const FloatingAnimeGirl = memo(({
           }
         }
       `}</style>
+    </div>
+  );
+});
+
+// ─── ChibiDesk Floating Anime Mascot ────────────────────────────────
+const ChibiMascot = memo(({
+  enabled = true,
+  characterId = 'sofia',
+  size = 96,
+  position = 'bottom-right',
+  onClick,
+  onCharacterChange,
+  showSelector = false,
+}) => {
+  if (!enabled) return null;
+
+  const [currentAction, setCurrentAction] = useState('idle');
+  const [actionTimer, setActionTimer] = useState(null);
+  const [hovered, setHovered] = useState(false);
+  const [sparkles, setSparkles] = useState([]);
+
+  const character = ANIME_MASCOT_CHARACTERS.find(c => c.id === characterId) || ANIME_MASCOT_CHARACTERS.find(c => c.id === 'sofia');
+
+  const triggerSparkles = useCallback(() => {
+    const newSparkles = Array.from({ length: 8 }, (_, i) => ({
+      id: Date.now() + i,
+      angle: (i / 8) * Math.PI * 2,
+      delay: i * 30,
+    }));
+    setSparkles(newSparkles);
+    setTimeout(() => setSparkles([]), 1000);
+  }, []);
+
+  const handleClick = useCallback((e) => {
+    setCurrentAction('smile');
+    triggerSparkles();
+    if (onClick) onClick(e);
+    setTimeout(() => setCurrentAction('idle'), 800);
+  }, [onClick, triggerSparkles]);
+
+  const handleMouseEnter = useCallback(() => {
+    setHovered(true);
+    setCurrentAction('floating_kiss');
+  }, []);
+
+  const handleMouseLeave = useCallback(() => {
+    setHovered(false);
+    setCurrentAction('idle');
+  }, []);
+
+  // Autonomous action timer
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const actions = ['walk', 'jump', 'read_book', 'laser_toy', 'cute_work', 'sleep'];
+      const randomAction = actions[Math.floor(Math.random() * actions.length)];
+      setCurrentAction(randomAction);
+      setTimeout(() => setCurrentAction('idle'), 3000);
+    }, 25000);
+    setActionTimer(timer);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const posStyles = {
+    'bottom-right': { bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))', right: '20px' },
+    'bottom-left': { bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))', left: '20px' },
+    'top-right': { top: 'calc(20px + env(safe-area-inset-top, 0px))', right: '20px' },
+    'top-left': { top: 'calc(20px + env(safe-area-inset-top, 0px))', left: '20px' },
+  };
+
+  const actionClass = `chibi-anim-${currentAction}`;
+
+  const getCharacterSVG = (char) => {
+    const hairGradient = `linear-gradient(180deg, ${char.hairLight} 0%, ${char.hairMain} 50%, ${char.hairDark} 100%)`;
+    const skinGradient = `linear-gradient(180deg, ${char.skinMain} 0%, ${char.skinShade} 100%)`;
+    const eyeGradient = `radial-gradient(circle at 30% 30%, ${char.eyeLight} 0%, ${char.eyeMain} 70%)`;
+    const outfitGradient = `linear-gradient(180deg, ${char.outfitAccent} 0%, ${char.outfitMain} 100%)`;
+
+    return (
+      <svg width={size} height={size} viewBox="0 0 96 96" className="chibi-mascot-svg" style={{ filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.2))', transition: 'transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1)', transform: hovered ? 'scale(1.1)' : 'scale(1)' }}>
+        <defs>
+          <filter id="chibi-glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+          </filter>
+          <linearGradient id="hairGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor={char.hairLight} />
+            <stop offset="50%" stopColor={char.hairMain} />
+            <stop offset="100%" stopColor={char.hairDark} />
+          </linearGradient>
+          <linearGradient id="skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor={char.skinMain} />
+            <stop offset="100%" stopColor={char.skinShade} />
+          </linearGradient>
+          <radialGradient id="eyeGrad" cx="30%" cy="30%" r="70%">
+            <stop offset="0%" stopColor={char.eyeLight} />
+            <stop offset="70%" stopColor={char.eyeMain} />
+          </radialGradient>
+          <linearGradient id="outfitGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor={char.outfitAccent} />
+            <stop offset="100%" stopColor={char.outfitMain} />
+          </linearGradient>
+        </defs>
+
+        {/* Shadow */}
+        <ellipse cx="48" cy="88" rx="24" ry="6" fill="rgba(0,0,0,0.1)" style={{ animation: 'chibi-sleep-bob 3.6s ease-in-out infinite' }} />
+
+        {/* Body */}
+        <g className={`chibi-body ${actionClass}`} style={{ transformOrigin: '48px 80px' }}>
+          {/* Outfit */}
+          <path d="M28 52 Q22 68 22 80 Q22 88 34 88 Q52 88 62 80 Q62 68 56 52 Q52 50 48 48 Q44 50 28 52 Z" fill="url(#outfitGrad)" style={{ filter: 'url(#chibi-glow)' }} />
+          
+          {/* Arms */}
+          <path d="M18 52 Q10 58 8 66" stroke="url(#skinGrad)" strokeWidth="10" fill="none" strokeLinecap="round" />
+          <path d="M78 52 Q86 58 88 66" stroke="url(#skinGrad)" strokeWidth="10" fill="none" strokeLinecap="round" />
+          
+          {/* Legs */}
+          <path d="M36 80 L34 92" stroke="url(#skinGrad)" strokeWidth="10" fill="none" strokeLinecap="round" />
+          <path d="M62 80 L64 92" stroke="url(#skinGrad)" strokeWidth="10" fill="none" strokeLinecap="round" />
+
+          {/* Head */}
+          <g className="chibi-head">
+            {/* Hair - back */}
+            <path d="M12 30 Q4 32 0 42 Q-2 50 6 56 Q16 62 28 58 Q40 54 48 48 Q56 54 70 58 Q82 62 92 56 Q98 50 96 42 Q94 32 88 30 Q78 26 66 22 Q54 18 48 16 Q42 18 30 22 Q18 26 12 30 Z" fill="url(#hairGrad)" style={{ filter: 'url(#chibi-glow)' }} />
+            
+            {/* Face */}
+            <ellipse cx="48" cy="38" rx="26" ry="24" fill="url(#skinGrad)" />
+            
+            {/* Blush */}
+            <ellipse cx="24" cy="44" rx="8" ry="5" fill={char.eyeMain} opacity="0.3" />
+            <ellipse cx="72" cy="44" rx="8" ry="5" fill={char.eyeMain} opacity="0.3" />
+            
+            {/* Eyes - large anime style */}
+            <g className="chibi-eyes">
+              {/* Left eye */}
+              <ellipse cx="34" cy="36" rx="14" ry="16" fill="white" />
+              <ellipse cx="34" cy="36" rx="10" ry="12" fill="url(#eyeGrad)" />
+              <ellipse cx="31" cy="32" rx="5" ry="6" fill="white" />
+              <ellipse cx="38" cy="38" rx="3" ry="4" fill="white" opacity="0.7" />
+              
+              {/* Right eye */}
+              <ellipse cx="62" cy="36" rx="14" ry="16" fill="white" />
+              <ellipse cx="62" cy="36" rx="10" ry="12" fill="url(#eyeGrad)" />
+              <ellipse cx="59" cy="32" rx="5" ry="6" fill="white" />
+              <ellipse cx="66" cy="38" rx="3" ry="4" fill="white" opacity="0.7" />
+            </g>
+            
+            {/* Mouth */}
+            <ellipse cx="48" cy="52" rx="6" ry="3" fill="#3D2B35" opacity="0.8" />
+            
+            {/* Hair - front bangs */}
+            <path d="M28 22 Q34 28 48 26 Q62 28 68 22" fill="url(#hairGrad)" opacity="0.95" />
+            <path d="M36 18 Q42 24 48 23 Q54 24 60 18" fill="url(#hairGrad)" opacity="0.85" />
+            
+            {/* Accessory based on character */}
+            {char.accessory === 'dark_orb' && (
+              <ellipse cx="78" cy="18" rx="8" ry="8" fill={char.eyeMain} opacity="0.9" style={{ filter: 'drop-shadow(0 0 8px ' + char.eyeMain + ')' }} />
+            )}
+            {char.accessory === 'mini_crown' && (
+              <path d="M72 16 L76 8 L80 16 L84 8 L88 16" stroke={char.outfitAccent} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            )}
+            {char.accessory === 'knight_band' && (
+              <rect x="66" y="14" width="24" height="6" rx="3" fill={char.outfitAccent} />
+            )}
+            {char.accessory === 'ninja_neck' && (
+              <path d="M60 42 Q70 38 80 42" stroke={char.outfitMain} strokeWidth="4" fill="none" strokeLinecap="round" />
+            )}
+            {char.accessory === 'hyuga_ribbon' && (
+              <ellipse cx="76" cy="20" rx="10" ry="6" fill={char.outfitMain} transform="rotate(-15 76 20)" />
+            )}
+            {char.accessory === 'rose_clip' && (
+              <g>
+                <ellipse cx="74" cy="22" rx="6" ry="4" fill="#E11D48" transform="rotate(-20 74 22)" />
+                <ellipse cx="70" cy="26" rx="4" ry="3" fill="#E11D48" transform="rotate(10 70 26)" />
+              </g>
+            )}
+            {char.accessory === 'elf_ears' && (
+              <>
+                <path d="M14 38 Q4 32 6 24 Q10 18 18 22" fill="url(#skinGrad)" />
+                <path d="M82 38 Q94 32 90 24 Q86 18 78 22" fill="url(#skinGrad)" />
+              </>
+            )}
+            {char.accessory === 'esper_cones' && (
+              <>
+                <path d="M28 24 L24 8 L32 24 Z" fill={char.outfitAccent} />
+                <path d="M68 24 L64 8 L72 24 Z" fill={char.outfitAccent} />
+              </>
+            )}
+            {char.accessory === 'dark_orb' && (
+              <ellipse cx="78" cy="18" rx="8" ry="8" fill={char.eyeMain} opacity="0.9" style={{ filter: 'drop-shadow(0 0 8px ' + char.eyeMain + ')' }} />
+            )}
+          </g>
+        </g>
+      </svg>
+    );
+  };
+
+  return (
+    <div
+      className="chibi-widget-stage"
+      style={{
+        ...posStyles[position],
+        position: 'fixed',
+        zIndex: 9999,
+        pointerEvents: 'auto',
+        transform: 'translateZ(0)',
+      }}
+      onClick={handleClick}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      aria-hidden="true"
+      title={character.name}
+    >
+      {getCharacterSVG(character)}
+      
+      {/* Sparkle particles on click */}
+      {sparkles.map((s) => (
+        <div
+          key={s.id}
+          className="sparkle"
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            width: '10px',
+            height: '10px',
+            background: character.laserColor || character.eyeMain,
+            clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)',
+            animation: 'sparkle-burst 0.8s ease-out forwards',
+            animationDelay: `${s.delay}ms`,
+            transformOrigin: 'center',
+            transform: `translate(-50%, -50%) rotate(${s.angle * 180 / Math.PI}deg) translate(0, -36px) scale(0.6)`,
+            pointerEvents: 'none'
+          }}
+        />
+      ))}
+
+      {/* Character selector UI */}
+      {showSelector && (
+        <div className="chibi-selector" style={{
+          position: 'absolute',
+          bottom: '100%',
+          right: 0,
+          marginBottom: '12px',
+          padding: '8px',
+          background: 'var(--color-bg-elevated)',
+          border: '1px solid var(--color-border)',
+          borderRadius: '16px',
+          boxShadow: 'var(--shadow-xl)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '4px',
+          minWidth: '160px',
+          zIndex: 10000,
+        }}>
+          {ANIME_MASCOT_CHARACTERS.map((char) => (
+            <button
+              key={char.id}
+              type="button"
+              onClick={() => onCharacterChange?.(char.id)}
+              style={{
+                padding: '8px 12px',
+                background: characterId === char.id ? 'var(--color-accent)' : 'transparent',
+                color: characterId === char.id ? 'white' : 'var(--color-text-primary)',
+                border: 'none',
+                borderRadius: '8px',
+                textAlign: 'left',
+                fontSize: '12px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <span style={{
+                width: '20px',
+                height: '20px',
+                borderRadius: '50%',
+                background: `linear-gradient(180deg, ${char.hairLight} 0%, ${char.hairMain} 50%, ${char.hairDark} 100%)`,
+              }} />
+              <span>{char.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 });
