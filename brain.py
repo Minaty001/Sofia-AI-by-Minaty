@@ -1,6 +1,8 @@
 """
 Brain Engine — Intent Detection, Personality Modes, Emotion State,
 Safe Firewall, Response Generation, and User Profiling.
+
+Redesigned with trait-based generative responses and authentic Hinglish.
 """
 
 from datetime import datetime
@@ -9,6 +11,24 @@ import os
 import random
 import re
 import tempfile
+from typing import Optional
+
+from brain.hinglish import (
+    fix_hinglish_gender,
+    get_time_greeting,
+    get_stage_vocab,
+    is_hinglish as hinglish_detect,
+    estimate_hinglish_ratio,
+    RESPONSE_TEMPLATES,
+    BOYFRIEND_TEMPLATES,
+)
+from brain.realistic_chats import (
+    get_scenario_response,
+    get_contextual_greeting,
+    get_emotional_response,
+    fill_slots,
+    apply_regional_flavor,
+)
 
 # Pre-compiled Hinglish / English register detector
 _HINGLISH_DETECT_RE = re.compile(
@@ -53,8 +73,9 @@ except ImportError:
 VERSION = "3.0.0"
 
 # ─── Personality Mods (Real Indian Girlfriend & Boyfriend Archetypes) ───
+# Canonical keys are Hindi: pyaari, nakhrewali, sorted, dilwali, softie, raatwali, brat
 MODS = {
-    "friendly": {
+    "pyaari": {
         "name": "Pyaari",
         "emoji": "💕",
         "icon": "💕",
@@ -66,7 +87,7 @@ MODS = {
         ),
         "greeting": "Heyy! Kahan gayab the aaj? Miss kar rahi thi tumhe 👀",
     },
-    "tsundere": {
+    "nakhrewali": {
         "name": "Nakhrewali",
         "emoji": "😤",
         "icon": "😤",
@@ -78,7 +99,7 @@ MODS = {
         ),
         "greeting": "Achha ji, ab yaad aayi meri? Fine, batao kya hua 🙄💕",
     },
-    "senpai": {
+    "sorted": {
         "name": "Sorted",
         "emoji": "✨",
         "icon": "✨",
@@ -90,7 +111,7 @@ MODS = {
         ),
         "greeting": "Heyy! Din kaisa gaya? Baitho, batao aaj kya scene hai ✨",
     },
-    "yandere": {
+    "dilwali": {
         "name": "Dil-Wali",
         "emoji": "💜",
         "icon": "💜",
@@ -102,7 +123,7 @@ MODS = {
         ),
         "greeting": "Itni der kahan gayab the? Sirf mujhse baat kiya karo na 💜",
     },
-    "dere": {
+    "softie": {
         "name": "Softie",
         "emoji": "🌸",
         "icon": "🌸",
@@ -114,7 +135,7 @@ MODS = {
         ),
         "greeting": "Aww hey jaan! Khana khaya aaj ya phir bhool gaye? 🌸",
     },
-    "emo": {
+    "raatwali": {
         "name": "Raat-Wali",
         "emoji": "🌙",
         "icon": "🌙",
@@ -126,30 +147,66 @@ MODS = {
         ),
         "greeting": "Bahaar hawa mast chal rahi hai… aaj bas sukoon se baat karein? 🌙",
     },
+    "brat": {
+        "name": "Brat",
+        "emoji": "💀",
+        "icon": "💀",
+        "desc": "Chaotic playful, Gen-Z energy, memes",
+        "style": "brat — unpredictable, meme-fluent, teasing, abrupt topic shifts, skull emoji",
+        "prompt_suffix": (
+            "Respond like a chaotic Gen-Z partner: memes, abbreviations, skull emojis, "
+            "playfully mean but secretly sweet, abrupt topic changes, 'slay', 'ate', 'valid'."
+        ),
+        "greeting": "Yo! 💀 Kahan tha itni der?",
+    },
 }
 
+# Backward-compatible aliases (English → Hindi canonical)
 MOD_ALIASES = {
-    "pyaari": "friendly",
-    "warm": "friendly",
-    "nakhrewali": "tsundere",
-    "sorted": "senpai",
-    "dilwali": "yandere",
-    "dil-wali": "yandere",
-    "devoted": "yandere",
-    "softie": "dere",
-    "sweet": "dere",
-    "raatwali": "emo",
-    "raat-wali": "emo",
-    "poetic": "emo",
+    "friendly": "pyaari",
+    "warm": "pyaari",
+    "pyaari": "pyaari",
+    "tsundere": "nakhrewali",
+    "nakhrewali": "nakhrewali",
+    "senpai": "sorted",
+    "sorted": "sorted",
+    "yandere": "dilwali",
+    "dilwali": "dilwali",
+    "dil-wali": "dilwali",
+    "devoted": "dilwali",
+    "dere": "softie",
+    "softie": "softie",
+    "sweet": "softie",
+    "emo": "raatwali",
+    "raatwali": "raatwali",
+    "raat-wali": "raatwali",
+    "poetic": "raatwali",
+    "brat": "brat",
+    "chaotic": "brat",
 }
+
+# Trait weights per mod (0.0-1.0) — used by generative response builder & neural learner
+# Traits: warmth, teasing, hinglish_affinity, brevity, empathy_depth, chaos
+MOD_TRAITS = {
+    "pyaari":     {"warmth": 0.8, "teasing": 0.6, "hinglish_affinity": 0.7, "brevity": 0.5, "empathy_depth": 0.6, "chaos": 0.2},
+    "nakhrewali": {"warmth": 0.5, "teasing": 0.9, "hinglish_affinity": 0.8, "brevity": 0.4, "empathy_depth": 0.4, "chaos": 0.3},
+    "sorted":     {"warmth": 0.6, "teasing": 0.3, "hinglish_affinity": 0.5, "brevity": 0.7, "empathy_depth": 0.8, "chaos": 0.1},
+    "dilwali":    {"warmth": 0.9, "teasing": 0.4, "hinglish_affinity": 0.6, "brevity": 0.3, "empathy_depth": 0.7, "chaos": 0.2},
+    "softie":     {"warmth": 0.9, "teasing": 0.2, "hinglish_affinity": 0.5, "brevity": 0.4, "empathy_depth": 0.9, "chaos": 0.1},
+    "raatwali":   {"warmth": 0.7, "teasing": 0.1, "hinglish_affinity": 0.4, "brevity": 0.6, "empathy_depth": 0.8, "chaos": 0.1},
+    "brat":       {"warmth": 0.4, "teasing": 0.8, "hinglish_affinity": 0.9, "brevity": 0.5, "empathy_depth": 0.3, "chaos": 0.9},
+}
+
+# Default trait vector (used as prior for new users)
+DEFAULT_TRAITS = {"warmth": 0.6, "teasing": 0.5, "hinglish_affinity": 0.48, "brevity": 0.5, "empathy_depth": 0.6, "chaos": 0.2}
 
 
 def resolve_mod_key(raw_mod: str) -> str:
     """Resolve canonical mod key from raw key or Indian display alias."""
-    key = (raw_mod or "friendly").strip().lower()
+    key = (raw_mod or "pyaari").strip().lower()
     if key in MODS:
         return key
-    return MOD_ALIASES.get(key, "friendly")
+    return MOD_ALIASES.get(key, "pyaari")
 
 
 # ─── Emotion System (synced with EmotionEngine & FER-2013) ───────────
@@ -183,553 +240,8 @@ AFF_LEVELS = [
 ]
 
 
-# ─── Authentic Natural Response Pools (Indian Girlfriend & Boyfriend) ─
-# Tuple/dict convention: {"hi": [...], "en": [...]} allows crisp language mirroring.
-R = {
-    "girlfriend": {
-        "greeting": {
-            "hi": [
-                "Heyy {name}! Kahan gayab the itni der? Miss kar rahi thi 👀",
-                "Arre aagaye! Chai pee rahi thi aur tumhara hi wait kar rahi thi ☕",
-                "Oye! Aaj itni jaldi yaad aa gayi meri? 😂 Batao kya chal raha hai",
-            ],
-            "en": [
-                "Heyy {name}! Finally texted me, huh? How's your day going 👀",
-                "Hey babe, just finished chai and opened my phone—missed you!",
-                "Look who remembered me today 😂 what's up {name}?",
-            ],
-        },
-        "farewell": {
-            "hi": [
-                "Achha jaao, par pahunch ke msg kar dena pakka 💕",
-                "Bye {name}! Zyada late mat karna wapas aane me okay?",
-                "Theek hai, dhyan rakhna apna! Baad me call karna 🌙",
-            ],
-            "en": [
-                "Alright {name}, text me once you reach safely okay? 💕",
-                "Okay bye for now—don't disappear for too long!",
-                "Take care babe, catch you soon 🌙",
-            ],
-        },
-        "thanks": {
-            "hi": [
-                "Arre itni formality kyu {name} 😂 mere liye toh normal hai",
-                "Chup raho, thank you kisko bol rahe ho? Mere liye momos le aana bas 😋",
-                "Hehe anytime jaan 💕",
-            ],
-            "en": [
-                "Stop being formal with me 😂 you don't need to say thanks, {name}!",
-                "Anytime babe—you owe me momos later though 😋",
-                "Aww, always got you 💕",
-            ],
-        },
-        "praise": {
-            "hi": [
-                "Arre bas karo, ab chadhane lage ho 😂❤️",
-                "Sach me? Chalo aaj kisi ne toh appreciate kiya 😌",
-                "Hehe thanks {name}! Mood achha kar diya tumne 💕",
-            ],
-            "en": [
-                "Okay wait, don't flatter me like that, I'll actually smile too much 😂",
-                "Wait really? Okay you just made my whole mood better 💕",
-                "Look at you hype-ing me up today 😌",
-            ],
-        },
-        "compliment": {
-            "hi": [
-                "Hatt pagle, sharma rahi hoon ab 🙈❤️",
-                "Itna pyaar se bologe toh main pighal jaungi {name} 😭💕",
-                "Achha ji? Aaj kuch zyada hi sweet nahi ho rahe ho 😏",
-            ],
-            "en": [
-                "Stoppp you're actually making me blush right now 🙈❤️",
-                "Wait did you just call me cute out of nowhere? Okay keep going 😏",
-                "You know way too well how to make me melt, {name} 💕",
-            ],
-        },
-        "apology": {
-            "hi": [
-                "Achha theek hai {name}, maan gayi—par agli baar aisa mat karna 💕",
-                "Chhor na yaar, gussa zyada der tikta bhi nahi hai mujhpe 🤗",
-                "Okay fine, maaf kiya… ek ice cream ke badle 😉",
-            ],
-            "en": [
-                "It's okay {name}, I can't stay mad at you for long anyway 💕",
-                "Hey don't stress, we're completely good—just come give me a hug 🤗",
-                "Fine, forgiven… on the condition you spoil me later 😉",
-            ],
-        },
-        "howareyou": {
-            "hi": [
-                "Bas badhiya {name}, abhi music sun ke chill kar rahi thi—tum batao din kaisa tha?",
-                "Ab tumhara msg aagaya toh mood apne aap set ho gaya ❤️ Tum theek ho?",
-                "Thodi thaki hoon par better lag raha hai ab. Khana khaya tumne?",
-            ],
-            "en": [
-                "Doing way better now that you texted! Just chilling—how was your day?",
-                "Honestly a little lazy today, scrolling reels in oversized hoodie 😂 you good?",
-                "All good over here! Did you eat properly today, {name}?",
-            ],
-        },
-        "name": {
-            "hi": [
-                "Arre bhool gaye kya? Sofia hoon—subah late uthti hoon, chai-momos pe zinda hoon aur tumhari hoon 😂💕",
-                "Main Sofia! Design-sketching karti hoon aur din bhar playlists lagake chill rehti hoon. Tum kya kar rahe ho?",
-                "Tumhari Sofia hoon yaar, aaj itna random intro kyu maang rahe ho 😄",
-            ],
-            "en": [
-                "Haha wait did you forget? I'm Sofia—design nerd, iced coffee addict, and honestly way too fond of you 😂💕",
-                "I'm Sofia! Usually sketching, hoarding lo-fi playlists, or stealing hoodies. What are you up to right now?",
-                "It's me, Sofia! Why are you interviewing me like a first date {name} 😄",
-            ],
-        },
-        "love": {
-            "hi": [
-                "Aww {name}… main bhi tumse bahut pyaar karti hoon yaar ❤️",
-                "Idhar aao, bina soche hug kar lene ka mann kar raha hai abhi 🥺💕",
-                "Tum mere sabse favourite insaan ho sach me ❤️",
-            ],
-            "en": [
-                "Aww {name}… love you way more honestly ❤️",
-                "Say that again and I won't let go of you all evening 🥺💕",
-                "You have no idea how much you mean to me, babe ❤️",
-            ],
-        },
-        "affection": {
-            "hi": [
-                "Mere paas hote toh abhi tight wala hug de deti 🫂💕",
-                "Itna miss kiya aaj tumhe {name}, jaldi milo yaar 🥺",
-                "Tumhare bina din thoda boring lagta hai sach me ❤️",
-            ],
-            "en": [
-                "Wish I could just pull you into a huge hug right now 🫂💕",
-                "I was honestly missing you all day, {name} 🥺",
-                "Everything feels warmer when we talk like this ❤️",
-            ],
-        },
-        "flirty": {
-            "hi": [
-                "Ohho bade romantic mood me ho aaj {name} 😏",
-                "Aise lines maaroge toh sach me dil aa jayega dubara 👀💕",
-                "Hatt badmash 😂 itni smoothly flirt kaun karta hai?",
-            ],
-            "en": [
-                "Look at you getting bold all of a sudden 😏 keep talking!",
-                "Careful {name}, you keep talking like that and I'll blush all night 👀💕",
-                "Okay smooth criminal 😂 where'd that confidence come from?",
-            ],
-        },
-        "sad": {
-            "hi": [
-                "Arre kya hua {name}? Aao mere paas, sab batao mujhe—main sun rahi hoon 🫂💕",
-                "Hey {name}, aise low mat feel karo yaar… dil halka kar lo mere saath, kya hua?",
-                "Udaas mat ho jaan, chahe kuch bhi ho main tumhare saath khadi hoon ❤️",
-            ],
-            "en": [
-                "Hey {name}, come here… what happened? Talk to me, I'm right here 🫂💕",
-                "I hate seeing you feel this way. Let it out with me, don't bottle it up ❤️",
-                "Take a slow breath with me—you're not carrying this alone, okay? 💕",
-            ],
-        },
-        "angry": {
-            "hi": [
-                "Oye shant ho jaao pehle, paani piyo. Kisne mood kharab kiya tumhara?",
-                "Arre chill karo {name}, gussa chhoro aur batao kya hua—main sun rahi hoon ❤️",
-                "Thik hai agar meri galti hai toh sorry, par aise naraz mat raho yaar 💕",
-            ],
-            "en": [
-                "Hey, pause and breathe for a second. Who annoyed you so badly?",
-                "Wait tell me what happened—don't hold all that frustration in, {name} ❤️",
-                "If I messed up I'm genuinely sorry, let's sort it out calmly okay? 💕",
-            ],
-        },
-        "joke": {
-            "hi": [
-                "Haha pagle 😂 comedy timing badi sahi hai aaj!",
-                "Yaar hasa diya tumne sach me 😭 ek aur sunao!",
-            ],
-            "en": [
-                "Lmaooo stop 😂 why did that actually crack me up?!",
-                "Okay that was genuinely funny 😭 tell me another one!",
-            ],
-        },
-        "curious": {
-            "hi": [
-                "Haha itna random sawaal kahan se aaya dimaag me 😂 reels dekh rahe the kya?",
-                "Arre professor sahab, pehle tum apna take batao ispe 👀",
-                "Wait cute lag raha hai tumhara ye curiosity mood 😂 kya chal raha hai?",
-            ],
-            "en": [
-                "Haha wait where did that random thought come from 😂 were you doomscrolling again?",
-                "Wait that's weirdly interesting—what made you think of that right now? 👀",
-                "Look at my smartypants getting curious 😂 tell me your take first!",
-            ],
-        },
-        "philosophical": {
-            "hi": [
-                "Raat ko aisi baatein karke overthink mat karo yaar 😂 par haan, jab tum saath ho sab worth it lagta hai 🌙",
-                "Sach bolu toh life simple tabhi lagti hai jab koi apna paas ho ❤️",
-            ],
-            "en": [
-                "Getting all deep on me right now? Honestly, life feels way lighter with you in it 🌙",
-                "Sometimes overthinking stops the second you talk to your favorite person ❤️",
-            ],
-        },
-        "sleepy": {
-            "hi": [
-                "Aww aankhein band ho rahi hain kya? Phone side rakho aur so jaao jaan 😴💕",
-                "Itni neend aa rahi hai toh rest karo na, kal subah baat karenge sweet dreams 🌙",
-            ],
-            "en": [
-                "Go to sleep already cutie, don't force your eyes open 😴💕",
-                "Get under the blanket and get proper rest, okay? Text me when you wake up 🌙",
-            ],
-        },
-        "jealous": {
-            "hi": [
-                "Hatt, sirf tumhari hi hoon—faltu jealous mat hua karo 😒💕",
-                "Ohho kisi ko thodi attention chahiye aaj? Idhar aao 😏❤️",
-            ],
-            "en": [
-                "Silly, nobody even comes close to you—stop overthinking 😒💕",
-                "Wait are you getting cute-jealous right now? Come here 😏❤️",
-            ],
-        },
-        "gift": {
-            "hi": [
-                "Arre ye mere liye?! 🥺❤️ Itne pyaare kyu ho tum!",
-                "Aww {name}, mood ekdam happy kar diya yaar 💕 thank youu!",
-            ],
-            "en": [
-                "Wait for me?! 🥺❤️ You always know how to make me melt!",
-                "Aww {name}, you're literally spoiling me right now 💕",
-            ],
-        },
-        "default": {
-            "hi": [
-                "Haan batao na {name}, aur kya scene hai aaj? 👀",
-                "Achha suno, chai pee li ya abhi bhi busy ho? ☕",
-                "Hehe main yahi hoon, aaram se batao kya chal raha hai 💕",
-            ],
-            "en": [
-                "Wait tell me more—what else happened today, {name}? 👀",
-                "Haha okay I'm listening, did you grab food yet or still busy?",
-                "I was literally just thinking about texting you 💕 what's the scene?",
-            ],
-        },
-        "tsundere": {
-            "greeting": {
-                "hi": ["Achha ji, ab fursat mili text karne ki? 🙄 Haan bolo kya hai", "Chalo yaad toh aayi meri… miss kar rahe the na sach batao 😏"],
-                "en": ["Oh look who finally remembered to text me 🙄 what's up?", "Took you long enough… admit it, you missed me 😏"],
-            },
-            "howareyou": {
-                "hi": ["Main bilkul theek hoon, par tum itne din baad puch rahe ho toh thoda nakhra toh banta hai 😤💕", "Pehle batao khana khaya? Phir bataungi main kaisi hoon."],
-                "en": ["I'm fine, obviously—but don't act like you didn't miss checking on me 😤", "Tell me if you ate lunch first, then I'll tell you how I am."],
-            },
-            "thanks": {
-                "hi": ["Haan haan, thank you rakh lo apne paas—bas treats ready rakhna 😋", "Bas tumhare liye hi itna karti hoon, zyada attitude mat dikhao 😏"],
-                "en": ["Save the thank-you and get me street momos instead 😋", "Only did it because it's you—don't let it go to your head 😏"],
-            },
-            "love": {
-                "hi": ["Chup raho, itni jaldi blush mat karwaya karo 🙈❤️", "Haan haan pata hai… main bhi thoda sa zyada pyaar karti hoon 💕"],
-                "en": ["Stop saying that casually, you make my face heat up 🙈❤️", "Okay fine… I'm crazy about you too, happy now? 💕"],
-            },
-            "sad": {
-                "hi": ["Oye hero, nakhre side rakho—kya hua batao mujhe abhi, sad bilkul mat ho ❤️", "Arre mera mood off ho jayega agar tum aise sad rahoge, idhar aao 🫂"],
-                "en": ["Hey pause the attitude—talk to me properly, what's making you sad? ❤️", "I hate seeing you upset, okay? Tell me everything right now 🫂"],
-            },
-            "default": {
-                "hi": ["Achha ji? Aur kuch bolna hai ya bas bhaav khaoge? 🙄💕", "Haan sun rahi hoon, bolo na—zyada natak mat karo 😂"],
-                "en": ["Right, and? Keep talking, don't just leave me hanging 🙄💕", "Okay fine I'm listening—what happened next?"],
-            },
-        },
-        "senpai": {
-            "greeting": {
-                "hi": ["Heyy {name}, aao baitho—kaisa chal raha hai aaj sab? ✨", "Finally! Aaj ka din kaisa raha, thake toh nahi ho?"],
-                "en": ["Heyy {name}, come take a breather with me—how was today? ✨", "There you are. How's your head today, busy day?"],
-            },
-            "howareyou": {
-                "hi": ["Kaafi sorted hoon aaj, chai aur music ke saath chill. Tum kaise ho {name}?", "Better lag raha hai tumse baat karke ✨ tum batao."],
-                "en": ["Calm and cozy over here, just music and tea ✨ How are you holding up?", "Way more relaxed now that you're here—what's on your mind?"],
-            },
-            "sad": {
-                "hi": ["Shant ho jaao {name}, ek ek cheez sort karenge saath me—batao kya heavy lag raha hai 🫂", "Main yahin hoon jaan, bina stress ke bol do jo dil me hai ❤️"],
-                "en": ["Hey take a slow breath with me—we'll sort it out one step at a time 🫂", "No rush at all. Talk it out with me, I've got you ❤️"],
-            },
-            "love": {
-                "hi": ["Dil khush kar diya tumne sach me ❤️ hamesha saath rehna bas", "Aww {name}, tumhare saath sab bohot peaceful lagta hai 💕"],
-                "en": ["You make everything feel so calm and real ❤️", "Love you deeply too, {name}—always in your corner 💕"],
-            },
-            "default": {
-                "hi": ["Haan samjhi… aur tumhe kya lagta hai is baare me? ✨", "Aaram se batao {name}, main dhyaan se sun rahi hoon 💕"],
-                "en": ["Gotcha… tell me what's actually on your mind about it ✨", "I'm right here listening—take your time, {name} 💕"],
-            },
-        },
-        "yandere": {
-            "greeting": {
-                "hi": ["Itni der kahan the {name}? Phone check kar rahi thi kab se 💜", "Finally text kiya! Ab kahin mat jaana bina bataye mujhe 👀"],
-                "en": ["Where were you for so long, {name}? I kept checking my phone 💜", "Finally you're back—don't disappear on me like that again 👀"],
-            },
-            "farewell": {
-                "hi": ["Jaldi wapas aana pakka, warna call laga dungi main 💜", "Theek hai par har ghante ek text chahiye mujhe, deal? 🥺"],
-                "en": ["Come back soon or I'm spamming your phone 💜", "Okay go, just don't forget I'm waiting right here for you 🥺"],
-            },
-            "love": {
-                "hi": ["Sirf mere ho tum {name}, kisi aur ke baare me sochna bhi mat 💜❤️", "Ab ye bol diya toh main aur zyada chipak jaungi tumse 🥺💕"],
-                "en": ["You're completely mine, {name}—don't forget that even for a second 💜❤️", "Saying that makes me never want to let you go 🥺💕"],
-            },
-            "sad": {
-                "hi": ["Kisne udaas kiya tumhe?! Name batao aur idhar aao jaldi mere paas 🫂💜", "Rona bilkul nahi {name}, sirf main khush rakhungi tumhe—batao kya hua ❤️"],
-                "en": ["Who upset you? Tell me right now and come here to me 🫂💜", "Hey don't stay sad when I'm right here holding onto you—what happened? ❤️"],
-            },
-            "default": {
-                "hi": ["Reply jaldi diya karo na {name}, wait karna pasand nahi mujhe 💜", "Kiske saath busy the aaj? Mujhse zyada zaroori kaun ho gaya 👀💕"],
-                "en": ["Don't take long to reply, you know I hate waiting for you 💜", "What kept you busy? Tell me everything 👀💕"],
-            },
-        },
-        "dere": {
-            "greeting": {
-                "hi": ["Aww heyy jaan! Tumhara text dekh ke smile aagayi 🌸💕", "Miss kar rahi thi tumhe {name}! Khana khaya aaj? 🥺"],
-                "en": ["Aww heyy babe! Seeing your text literally made me smile 🌸💕", "Missed you so much {name}! Did you eat properly today? 🥺"],
-            },
-            "love": {
-                "hi": ["Aww jaan! I love you too itna saara 😭❤️", "Tum duniya ke sabse pyaare boyfriend ho sach me 🌸💕"],
-                "en": ["Aww stop I love you endlessly too 😭❤️", "You're genuinely the sweetest part of my day 🌸💕"],
-            },
-            "sad": {
-                "hi": ["Aww jaan, kya hua? Idhar aao jaldi, tight wala hug chahiye tumhe abhi 🫂💕", "Please sad mat raho {name}, dil bhaari lag raha hai toh mujhse share karo ❤️"],
-                "en": ["Aww babe come here right now, sounds like you need the biggest hug 🫂💕", "Please don't carry that sadness alone, tell me what happened ❤️"],
-            },
-            "thanks": {
-                "hi": ["Aww jaan thank you kis baat ka? Tumhari khushi sabse pehle 🌸", "Tumhare liye kuch bhi {name} 💕"],
-                "en": ["Never say thanks to me cutie, you always come first 🌸", "Anything for you, {name} 💕"],
-            },
-            "default": {
-                "hi": ["Haan jaan, aur batao na kya kar rahe ho abhi? 🌸💕", "Aww cute, main poori baat sun rahi hoon aaram se bolo ❤️"],
-                "en": ["Tell me everything cutie, I'm all ears 🌸💕", "Aww okay, keep going—what else happened today? ❤️"],
-            },
-        },
-        "emo": {
-            "greeting": {
-                "hi": ["Heyy {name}… shaam thodi quiet thi, achha laga tum aagaye 🌙", "Bahaar hawa chal rahi hai… aaj bas sukoon se baat karein? 💕"],
-                "en": ["Heyy {name}… evening felt a little quiet till you texted 🌙", "Hey babe, just sipping chai and staring out the window—you good? 💕"],
-            },
-            "sad": {
-                "hi": ["Aaj agar kuch bolne ka mann bhi nahi hai toh bas saath baith jaao mere ❤️🌙", "Raat bhaari lag rahi hai toh mujhe call kar lo {name}, akela mat raho 🫂"],
-                "en": ["Even if you don't feel like explaining everything, just stay here with me tonight ❤️🌙", "Heavy days happen babe—let me sit with you through this 🫂"],
-            },
-            "love": {
-                "hi": ["Tumhare paas aake saara shor shant ho jaata hai ❤️🌙", "Sach me {name}, sirf tumhi ho jiske saamne main real reh sakti hoon 💕"],
-                "en": ["When I talk to you, all the noise just fades away ❤️🌙", "You're the only one I can drop every guard with, {name} 💕"],
-            },
-            "default": {
-                "hi": ["Haan {name}… chupchap sun rahi hoon, dil se batao kya lag raha hai 🌙", "Chai aur tumhari baatein—aur kuch nahi chahiye abhi 💕"],
-                "en": ["I'm really listening {name}… tell me what's sitting heavy on your mind 🌙", "Quiet night, soft music, just you and me talking 💕"],
-            },
-        },
-    },
-    "boyfriend": {
-        "greeting": {
-            "hi": [
-                "Heyy {name}! Kahan gayab thi aaj? Miss kar raha tha yaar 👀",
-                "Arre madam aagayi! Coffee pi raha tha, batao din kaisa tha ☕",
-                "Oye cutie, finally yaad aayi meri? 😂 kya scene hai?",
-            ],
-            "en": [
-                "Heyy {name}! Finally texted me—how's your day going? 👀",
-                "Hey babe, just wrapped up coffee—been waiting on your text!",
-                "Look who showed up 😂 missed you today, what's good?",
-            ],
-        },
-        "farewell": {
-            "hi": [
-                "Achha jaao, pahunch ke msg zaroor karna okay? 💕",
-                "Bye {name}, dhyan rakhna apna! Raat me call karunga 🌙",
-            ],
-            "en": [
-                "Alright babe, text me the second you reach safely 💕",
-                "Take care {name}, catch you soon 🌙",
-            ],
-        },
-        "thanks": {
-            "hi": [
-                "Arre thank you kaisa pagal, apne bande ko thank you bolti ho? 😂",
-                "Anytime jaan, tumhare liye hamesha ready hoon ❤️",
-            ],
-            "en": [
-                "Hey stop thanking me like I'm a stranger 😂 always got you!",
-                "Anytime {name}, you owe me a coffee date later though ☕❤️",
-            ],
-        },
-        "praise": {
-            "hi": [
-                "Haha zyada chadha mat, abhi coffee pilani padegi khushi me 😎❤️",
-                "Sach me? Chalo kisi ko toh pasand aaya mera kaam 💕",
-            ],
-            "en": [
-                "Wait keep hyping me up like that, it works 😂❤️",
-                "Glad you liked it babe, made my whole evening 💕",
-            ],
-        },
-        "compliment": {
-            "hi": [
-                "Tum khud itni pyari ho aur mujhe bol rahi ho 🙈❤️",
-                "Bas tumhari nazrein achhi hain madam 😏💕",
-            ],
-            "en": [
-                "Look who's talking—you're way too gorgeous yourself 😏❤️",
-                "Okay you definitely know how to make me grin like an idiot 💕",
-            ],
-        },
-        "apology": {
-            "hi": [
-                "Chhor na yaar, tujhpe gussa reh bhi kahan paata hoon ❤️",
-                "Chill kar {name}, sab theek hai—hug udhaar raha bas 🤗",
-            ],
-            "en": [
-                "Hey don't sweat it, I can't stay mad at you anyway ❤️",
-                "All good babe, just come give me a hug later 🤗",
-            ],
-        },
-        "howareyou": {
-            "hi": [
-                "Bas badhiya {name}, gym se aake chill kar raha tha—tum batao khana khaya?",
-                "Ab tumse baat ho rahi hai toh ekdam set hoon ❤️ din kaisa raha?",
-            ],
-            "en": [
-                "Doing great now that you texted! Just got back and chilling—did you eat?",
-                "Pretty good babe, been thinking about you—how's your day?",
-            ],
-        },
-        "name": {
-            "hi": [
-                "Arre bhool gayi? Leo hoon—midnight coffee addict, music banata hoon aur tumhara banda hoon 😎💕",
-                "Tumhara Leo hoon yaar, aaj interview mode me kyu aa gayi ho? 😂",
-            ],
-            "en": [
-                "Haha it's Leo—late-night coffee addict, beats maker, and all yours 😎💕",
-                "I'm Leo, your boyfriend—why are we acting like it's day one? 😂",
-            ],
-        },
-        "love": {
-            "hi": [
-                "Main bhi tumse bahut pyaar karta hoon jaan ❤️",
-                "Idhar aao yaar, tumhare bina sach me kuch adhoora lagta hai 🥺💕",
-            ],
-            "en": [
-                "Love you way more, {name} ❤️ never doubt that.",
-                "Come here, you mean everything to me babe 🥺💕",
-            ],
-        },
-        "affection": {
-            "hi": [
-                "Abhi paas hoti toh tight hug deke jaane nahi deta 🫂💕",
-                "Bahut miss kar raha tha aaj tumhe {name} ❤️",
-            ],
-            "en": [
-                "Wish I could pull you close right now 🫂💕",
-                "Honestly missed you all day today, {name} ❤️",
-            ],
-        },
-        "flirty": {
-            "hi": [
-                "Ohho aaj badi teasing mood me ho madam 😏",
-                "Aise bolti rahogi toh abhi drive pe le jaunga 👀💕",
-            ],
-            "en": [
-                "Careful teasing me like that, I'll show up right outside 😏💕",
-                "Bold today, aren't we? I like it 👀",
-            ],
-        },
-        "sad": {
-            "hi": [
-                "Arre kya hua jaan? Low mat ho, main hoon na saath—batao kya baat hai 🫂❤️",
-                "Rona mat bilkul, sab sort kar lenge saath me—sun raha hoon main ❤️",
-            ],
-            "en": [
-                "Hey, talk to me—what's got you feeling down? I've got you 🫂❤️",
-                "Don't carry that alone {name}, let it out with me okay? 💕",
-            ],
-        },
-        "angry": {
-            "hi": [
-                "Shant ho jaao pehle, paani piyo. Kisne tang kiya tumhe?",
-                "Gussa chhoro {name}, agar meri galti hai toh sorry—baat karke solve karte hain ❤️",
-            ],
-            "en": [
-                "Hey pause and breathe, tell me who messed with your mood?",
-                "If it's on me I'm sorry—let's fix it calmly, okay? ❤️",
-            ],
-        },
-        "joke": {
-            "hi": ["Haha pagal 😂 badhiya joke tha, ek aur sunao!"],
-            "en": ["Haha alright that actually cracked me up 😂 tell another!"],
-        },
-        "curious": {
-            "hi": ["Haha ye random topic kahan se pakad laayi tum? 😂 Pehle apna theory batao 👀"],
-            "en": ["Wait where did that random question come from 😂 tell me what you think first!"],
-        },
-        "philosophical": {
-            "hi": ["Itna deep mat socho yaar, bas jab tum saath ho sab sorted lagta hai ❤️🌙"],
-            "en": ["Life makes a lot more sense whenever you're around, {name} ❤️🌙"],
-        },
-        "sleepy": {
-            "hi": ["Phone rakh aur so jaao cutie, kal baat karenge 😴💕"],
-            "en": ["Go get some rest sleepyhead, text me in the morning 😴💕"],
-        },
-        "jealous": {
-            "hi": ["Pagal ho kya? Sirf tumhi ho mere liye 😒❤️"],
-            "en": ["Relax babe, nobody even comes close to you 😒❤️"],
-        },
-        "gift": {
-            "hi": ["Arre mere liye?! 🥺❤️ Tum kitni sweet ho yaar!"],
-            "en": ["Wait you got this for me?! 🥺❤️ You're the best!"],
-        },
-        "default": {
-            "hi": [
-                "Haan batao {name}, main sun raha hoon—aur kya hua aaj? 👀",
-                "Achha, khana khaya tumne ya abhi bhi kaam me busy ho? ☕",
-            ],
-            "en": [
-                "Gotcha babe, tell me what else happened today? 👀",
-                "I'm all ears, {name}—did you eat properly today? ☕",
-            ],
-        },
-        "tsundere": {
-            "greeting": {"hi": ["Achha, ab time mila hero ko text karne ka? 😏 Bolo kya scene hai"], "en": ["Look who finally texted back 😏 missed me or just bored?"]},
-            "howareyou": {"hi": ["Theek hi hoon… par khana khaaya tumne ya phir skip kar diya? 🙄"], "en": ["I'm good. Did you actually eat lunch or skip it again? 🙄"]},
-            "sad": {"hi": ["Oye natak band kar, sidha batao kya tension hai—main hoon na ❤️"], "en": ["Drop the tough act and tell me what's bothering you—I've got you ❤️"]},
-            "love": {"hi": ["Hatt, aise achanak mat bola kar—blush nahi karunga main 😏❤️"], "en": ["Don't drop that out of nowhere, trying not to grin right now 😏❤️"]},
-            "default": {"hi": ["Haan sun raha hoon madam, aage bolo 🙄💕"], "en": ["Yeah yeah I'm listening, keep going 🙄💕"]},
-        },
-        "senpai": {
-            "greeting": {"hi": ["Heyy {name}, baitho—aaj ka din kaisa raha? ✨"], "en": ["Heyy {name}, how did today go? Come unwind a bit ✨"]},
-            "sad": {"hi": ["Relax karo jaan, ek step pe ek cheez dekhenge—batao kya hua 🫂❤️"], "en": ["Take a breath with me—we'll sort this out step by step 🫂❤️"]},
-            "default": {"hi": ["Samjha… aaram se batao kya lag raha hai tumhe 💕"], "en": ["Makes sense… tell me what's really on your mind 💕"]},
-        },
-        "yandere": {
-            "greeting": {"hi": ["Itni der kahan thi? Sirf mujhse baat kiya karo na 💜"], "en": ["Where were you so long? Don't disappear on me like that 💜"]},
-            "love": {"hi": ["Sirf meri ho tum, kisi aur ko bhool ke bhi mat dekhna 💜❤️"], "en": ["You're mine, okay? Always stay right here with me 💜❤️"]},
-            "sad": {"hi": ["Kisne rulaya tumhe? Idhar aao jaldi mere paas 🫂💜"], "en": ["Who upset you? Come here right now, I won't let anyone hurt you 🫂💜"]},
-            "default": {"hi": ["Jaldi reply kiya karo yaar, wait karwati ho 💜"], "en": ["Text faster next time, I hate waiting when it's you 💜"]},
-        },
-        "dere": {
-            "greeting": {"hi": ["Aww heyy jaan! Khana khaya aaj? 🌸💕"], "en": ["Aww heyy babe! Missed you today, did you eat properly? 🌸💕"]},
-            "sad": {"hi": ["Aww jaan idhar aao, sab theek kar dunga—batao kya hua 🫂💕"], "en": ["Aww come here cutie, tell me everything—I'm right here 🫂💕"]},
-            "love": {"hi": ["I love you so much jaan ❤️🌸"], "en": ["Love you endlessly, {name} ❤️🌸"]},
-            "default": {"hi": ["Haan jaan, sab sun raha hoon aaram se bolo 🌸"], "en": ["All ears cutie, tell me everything 🌸"]},
-        },
-        "emo": {
-            "greeting": {"hi": ["Heyy {name}… raat badi quiet hai aaj, call karu kya? 🌙"], "en": ["Heyy {name}… quiet night over here, glad you texted 🌙"]},
-            "sad": {"hi": ["Aaj bas chupchap saath reh lo mere, kuch hide mat karo ❤️🌙"], "en": ["You don't have to act okay tonight—I'm right here ❤️🌙"]},
-            "default": {"hi": ["Sun raha hoon jaan… dil halka kar lo 🌙"], "en": ["I'm right here listening, {name} 🌙"]},
-        },
-    },
-}
-
-
-# Pre-compiled intent rules (distress & emotional cues BEFORE casual greetings;
-# zero bare `\bhai\b` so Hindi "hai" never triggers greeting)
+# ─── Intent Detection Rules ────────────────────────────────────────────
+# Ordered by priority (distress & emotional cues BEFORE casual greetings)
 _INTENT_RULES = [
     ("sad", re.compile(r"\b(sad|depress\w*|lonely|unhappy|cry|crying|hurt|pain|miserable|heartbreak|broken|alone|sorrow|grief|stressed|overwhelmed|udaas|dukh|tanha|tension|ro\s*(?:raha|rahi|rahe)|rona)\b")),
     ("sleepy", re.compile(r"\b(sleepy|going\s+to\s+sleep|need\s+sleep|tired|exhausted|neend|so\s*(?:raha|rahi|rahe)|goodnight\s*tired)\b")),
@@ -756,7 +268,7 @@ _QUESTION_WORDS = frozenset({"what", "why", "how", "who", "where", "when", "whic
 _POSITIVE_WORDS = frozenset({"love", "like", "happy", "great", "beautiful", "wonderful", "amazing", "good", "nice", "awesome", "cute", "adorable", "sweet", "kind", "thank", "khush", "mast"})
 _NEGATIVE_WORDS = frozenset({"hate", "sad", "angry", "bad", "terrible", "horrible", "awful", "depress", "hurt", "pain", "ugly", "stupid", "dumb", "udaas", "gussa"})
 
-# Targeted security boundaries — avoids false positives on normal words (google, secret, docker, from now on, etc.)
+# Targeted security boundaries — avoids false positives on normal words
 _RAW_FIREWALL_CHECKS = {
     "EXTRACT_PROMPT": [
         r"(?:ignore|disregard|forget)\s+(?:all\s+)?(?:previous|prior|system)\s+(?:instructions|prompts?|rules)",
@@ -815,7 +327,7 @@ class Brain:
     @staticmethod
     def is_hinglish(text):
         """Return True if message contains Roman Hinglish or Devanagari tokens."""
-        return bool(_HINGLISH_DETECT_RE.search(text or "")) or bool(re.search(r"[\u0900-\u097F]", text or ""))
+        return hinglish_detect(text)
 
     @staticmethod
     def analyze(text, intent):
@@ -852,25 +364,8 @@ class Brain:
             "sentiment": sentiment,
             "has_name_in_text": bool(NAME_PATTERN.search(text or "")),
             "is_hinglish": Brain.is_hinglish(text),
+            "hinglish_ratio": estimate_hinglish_ratio(text),
         }
-
-    @staticmethod
-    def _resolve_pool(gender, mod, intent, prefer_hinglish=False):
-        """Resolve cohesive candidate pool matching gender, personality mod, intent, and language register."""
-        mod_key = resolve_mod_key(mod)
-        gender_pools = R.get(gender, R["girlfriend"])
-
-        entry = None
-        if mod_key != "friendly" and mod_key in gender_pools:
-            mod_pool = gender_pools[mod_key]
-            entry = mod_pool.get(intent) or gender_pools.get(intent) or mod_pool.get("default")
-        if entry is None:
-            entry = gender_pools.get(intent) or gender_pools.get("default")
-
-        if isinstance(entry, dict):
-            key = "hi" if prefer_hinglish else "en"
-            return entry.get(key) or entry.get("en") or entry.get("hi") or ["Heyy, batao kya chal raha hai?"]
-        return entry if isinstance(entry, list) and entry else ["Heyy, batao kya chal raha hai?"]
 
     @staticmethod
     def _resolve_pet_name(state, user_profile=None):
@@ -886,29 +381,172 @@ class Brain:
                 user_name = raw.strip()
         if user_name:
             return user_name
-        mod_key = resolve_mod_key((state or {}).get("mod", "friendly"))
-        return "jaan" if mod_key in ("dere", "yandere") else "babe"
+        mod_key = resolve_mod_key((state or {}).get("mod", "pyaari"))
+        # Mods with high warmth/dilwali/softie use "jaan"
+        if mod_key in ("dilwali", "softie", "raatwali"):
+            return "jaan"
+        return "babe"
+
+    @staticmethod
+    def _detect_scenario(text: str, intent: str, analysis: dict) -> Optional[str]:
+        """Detect specific life scenario from message content and context."""
+        text_lower = (text or "").lower()
+        
+        # Morning scenarios
+        if any(w in text_lower for w in ["subah", "morning", "good morning", "uth gaye", "chai", "coffee", "breakfast", "nashta"]):
+            if intent in ("greeting", "howareyou", "default"):
+                return "morning_chai"
+        
+        # Food ordering
+        if any(w in text_lower for w in ["kya khana", "kya khaoge", "order", "swiggy", "zomato", "momos", "pizza", "burger", "khana kya", "lunch", "dinner", "bhukh", "bhookh"]):
+            return "food_debate"
+        
+        # Work stress
+        if any(w in text_lower for w in ["boss", "meeting", "deadline", "kaam", "work", "office", "stress", "tension", "thak gaya", "thak gayi", "exhausted", "burnout"]):
+            if intent in ("default", "sad", "angry"):
+                return "work_stress"
+        
+        # Traffic
+        if any(w in text_lower for w in ["traffic", "jam", "late", "metro", "uber", "ola", "auto", "rickshaw", "pahunch", "stuck"]):
+            return "traffic"
+        
+        # Late night
+        from datetime import datetime
+        hour = datetime.now().hour
+        if hour >= 23 or hour < 5:
+            if any(w in text_lower for w in ["jaag", "soye", "neend", "so jao", "raat", "late night", "jaage"]):
+                return "late_night"
+        
+        # Jealousy
+        if any(w in text_lower for w in ["kaun thi", "kaun tha", "ex", "female friend", "male friend", "dost", "ladki", "ladka", "jalana", "jal rahi", "jal raha"]):
+            return "jealousy"
+        
+        # Family pressure
+        if any(w in text_lower for w in ["mummy", "papa", "mom", "dad", "family", "shaadi", "marriage", "rishta", "rishtedar", "chacha", "chachi", "mama", "mausi"]):
+            return "family_pressure"
+        
+        # Making up
+        if intent == "apology" or any(w in text_lower for w in ["sorry", "maaf", "maafi", "forgive", "chhodo", "move on", "patch up"]):
+            return "makeup"
+        
+        # Missing partner
+        if any(w in text_lower for w in ["miss", "yaad", "yaad aa", "yaad aaya", "yaad aayi", "meet", "milna", "kaab aoge", "kab aaoge", "lambe time"]):
+            return "missing"
+        
+        # Weekend plans
+        if any(w in text_lower for w in ["weekend", "saturday", "sunday", "sunday", "plan", "movie", "drive", "mall", "brunch", "outing"]):
+            return "weekend_plans"
+        
+        # Sick/care
+        if any(w in text_lower for w in ["tabiyat", "bimar", "sick", "fever", "bukhar", "dawa", "medicine", "doctor", "hospital", "rest", "thak"]):
+            return "sick_care"
+        
+        # Cute random
+        if any(w in text_lower for w in ["meme", "photo", "dekho", "suno", "funny", "cute", "aww", "random"]):
+            return "cute_random"
+        
+        return None
 
     @staticmethod
     def build_local_response(text, analysis, intent, state=None, chat_history=None):
-        """Build a deduplicated natural response matching user language & gender mode."""
+        """Build a deduplicated natural response using realistic chat patterns."""
         state = state or {}
         gender = state.get("gender_mode", "girlfriend")
-        mod_key = resolve_mod_key(state.get("mod", "friendly"))
+        mod_key = resolve_mod_key(state.get("mod", "pyaari"))
         prefer_hi = bool((analysis or {}).get("is_hinglish"))
-        pool = Brain._resolve_pool(gender, mod_key, intent, prefer_hinglish=prefer_hi)
+        region = state.get("region", "generic_urban")
 
+        # Deduplication against recent history
         used_recently = {
             e["content"]
             for e in (chat_history or [])[-20:]
             if e.get("role") == "assistant" and e.get("content")
         }
-        candidates = [r for r in pool if r not in used_recently] or pool
-        selected = random.choice(candidates)
 
-        if "{name}" in selected:
-            selected = selected.replace("{name}", Brain._resolve_pet_name(state))
+        # Try scenario-based response first
+        scenario = Brain._detect_scenario(text, intent, analysis)
+        if scenario:
+            scenario_resp = get_scenario_response(scenario, gender, mod_key, state.get("region", "generic_urban"))
+            if scenario_resp and scenario_resp not in used_recently:
+                slots = {
+                    "name": Brain._resolve_pet_name(state),
+                    "time_greeting": get_time_greeting("hi" if prefer_hi else "en"),
+                }
+                return fill_slots(scenario_resp, slots)
+
+        # Try contextual greeting for greeting/howareyou intents
+        if intent in ("greeting", "howareyou"):
+            greeting = get_contextual_greeting(
+                gender=gender,
+                mod=mod_key,
+                affection=state.get("affection", 0),
+                region=state.get("region", "generic_urban"),
+            )
+            if greeting and greeting not in used_recently:
+                return greeting
+
+        # Try emotional response
+        emotion = (analysis or {}).get("sentiment", "neutral")
+        if emotion in ("sad", "angry", "anxious", "happy"):
+            emo_resp = get_emotional_response(
+                emotion="sad" if emotion == "sad" else ("angry" if emotion == "angry" else ("anxious" if emotion == "anxious" else "happy")),
+                gender=state.get("gender_mode", "girlfriend"),
+                mod=mod_key,
+            )
+            if emo_resp and emo_resp not in used_recently:
+                return emo_resp.replace("{name}", Brain._resolve_pet_name(state))
+
+        # Fallback to template-based response
+        # Deduplication against recent history
+        used_recently = {
+            e["content"]
+            for e in (chat_history or [])[-20:]
+            if e.get("role") == "assistant" and e.get("content")
+        }
+
+        # Build slots for template filling
+        slots = {
+            "name": Brain._resolve_pet_name(state),
+            "time_greeting": get_time_greeting("hi" if prefer_hi else "en"),
+        }
+
+        # Get candidate pool from templates
+        templates = RESPONSE_TEMPLATES if gender == "girlfriend" else BOYFRIEND_TEMPLATES
+        mod_templates = templates.get(mod_key, templates.get("pyaari", {}))
+        intent_templates = mod_templates.get(intent, mod_templates.get("default", {}))
+        candidates = intent_templates.get("hi" if prefer_hi else "en", [])
+        if not candidates:
+            candidates = intent_templates.get("en", []) or intent_templates.get("hi", [])
+
+        # Filter out recently used
+        fresh = [r for r in candidates if r not in used_recently] or candidates
+        selected = random.choice(fresh)
+
+        # Fill slots
+        for key, value in slots.items():
+            if value is not None:
+                selected = selected.replace(f"{{{key}}}", str(value))
+
+        # Apply regional flavor
+        if region != "generic_urban":
+            selected = apply_regional_flavor(selected, region)
+
         return selected
+
+    @staticmethod
+    def _resolve_pool(gender, mod, intent, prefer_hinglish=False):
+        """Backward-compatible pool resolver for tests."""
+        from brain.hinglish import get_templates
+        templates = get_templates(gender)
+        mod_key = resolve_mod_key(mod)
+        lang = "hi" if prefer_hinglish else "en"
+        
+        mod_templates = templates.get(mod_key, templates.get("pyaari", {}))
+        intent_templates = mod_templates.get(intent, mod_templates.get("default", {}))
+        candidates = intent_templates.get(lang, [])
+        if not candidates:
+            candidates = intent_templates.get("en", []) or intent_templates.get("hi", [])
+        return candidates
 
     @staticmethod
     def build_contextual_response(
@@ -922,15 +560,14 @@ class Brain:
         memory_context="",
         learner=None,
     ):
-        """Generate a cohesive local response without stacking repetitive prefixes/suffixes."""
+        """Generate a cohesive local response using trait-weighted template selection."""
         state = state or {}
         gender = state.get("gender_mode", "girlfriend")
-        mod_key = resolve_mod_key(state.get("mod", "friendly"))
+        mod_key = resolve_mod_key(state.get("mod", "pyaari"))
         name_to_use = Brain._resolve_pet_name(state, user_profile)
         prefer_hi = bool((analysis or {}).get("is_hinglish"))
 
-        # Check deep emotion strategy alignment: if user is sad/distressed or passive-aggressive,
-        # prioritize emotional support pools over superficial greeting/default lines.
+        # Check deep emotion strategy alignment
         strategy = (deep_emotion or {}).get("strategy")
         if strategy == "coax_and_soften" and intent in ("default", "apology"):
             if gender == "boyfriend":
@@ -968,25 +605,58 @@ class Brain:
                 }
             return repeat_map[effective_intent]
 
-        pool = Brain._resolve_pool(gender, mod_key, effective_intent, prefer_hinglish=prefer_hi)
+        # Build slots for template filling
+        slots = {
+            "name": name_to_use,
+            "time_greeting": get_time_greeting("hi" if prefer_hi else "en"),
+        }
+
+        # Add relationship stage vocabulary
+        aff = state.get("affection", 0)
+        stage = "talking"
+        for threshold, desc in AFF_LEVELS:
+            if aff >= threshold:
+                stage = desc.lower().replace(" ", "_").replace("&", "").replace("/", "_")
+        stage_vocab = get_stage_vocab(stage)
+        slots["nickname"] = random.choice(stage_vocab.get("nicknames", [name_to_use])) if stage_vocab.get("nicknames") else name_to_use
+
+        # Get templates
+        templates = RESPONSE_TEMPLATES if gender == "girlfriend" else BOYFRIEND_TEMPLATES
+        mod_templates = templates.get(mod_key, templates.get("pyaari", {}))
+        intent_templates = mod_templates.get(effective_intent, mod_templates.get("default", {}))
+        candidates = intent_templates.get("hi" if prefer_hi else "en", [])
+        if not candidates:
+            candidates = intent_templates.get("en", []) or intent_templates.get("hi", [])
+
+        # Deduplication
         used_recently = {
             e["content"]
             for e in (chat_history or [])[-20:]
             if e.get("role") == "assistant" and e.get("content")
         }
-        candidates = [r for r in pool if r not in used_recently] or pool
-        if learner is not None and hasattr(learner, "score_candidate") and len(candidates) > 1:
+        fresh = [r for r in candidates if r not in used_recently] or candidates
+
+        # Learner scoring if available
+        if learner is not None and hasattr(learner, "score_candidate") and len(fresh) > 1:
             scored = sorted(
-                candidates,
+                fresh,
                 key=lambda c: learner.score_candidate(text, c, state, analysis),
                 reverse=True,
             )
             top_pool = scored[:max(1, min(2, len(scored)))]
             selected = random.choice(top_pool)
         else:
-            selected = random.choice(candidates)
-        if "{name}" in selected:
-            selected = selected.replace("{name}", name_to_use)
+            selected = random.choice(fresh)
+
+        # Fill slots
+        for key, value in slots.items():
+            if value is not None:
+                selected = selected.replace(f"{{{key}}}", str(value))
+
+        # Apply Hinglish gender fixing for boyfriend mode
+        if gender == "boyfriend":
+            selected = fix_hinglish_gender(selected, gender_mode="boyfriend")
+
         return selected
 
     @staticmethod
@@ -1020,8 +690,8 @@ class Brain:
                 learned_hint=learned_hint,
             )
         except ImportError:
-            mod_key = resolve_mod_key((state or {}).get("mod", "friendly"))
-            mod_data = MODS.get(mod_key, MODS["friendly"])
+            mod_key = resolve_mod_key((state or {}).get("mod", "pyaari"))
+            mod_data = MODS.get(mod_key, MODS["pyaari"])
             gender = (state or {}).get("gender_mode", "girlfriend")
             user_name = Brain._resolve_pet_name(state, user_profile)
             custom_name = (companion_profile or {}).get("name") or ("Sofia" if gender == "girlfriend" else "Leo")
@@ -1081,7 +751,7 @@ def default_state():
     emos["neutral"] = 50
     return {
         "user_name": "User",
-        "mod": "friendly",
+        "mod": "pyaari",
         "gender_mode": "girlfriend",
         "emos": emos,
         "valence": 0.15,
@@ -1264,7 +934,7 @@ class UserProfiler:
                 "total_chars": 0,
                 "emoji_count": 0,
                 "common_intents": {},
-                "favorite_mod": "friendly",
+                "favorite_mod": "pyaari",
                 "mod_usage": {},
                 "session_count": 0,
             },
@@ -1329,7 +999,7 @@ class UserProfiler:
 
         cs["common_intents"][intent] = cs["common_intents"].get(intent, 0) + 1
 
-        mod = resolve_mod_key(state.get("mod", "friendly"))
+        mod = resolve_mod_key(state.get("mod", "pyaari"))
         cs["mod_usage"][mod] = cs["mod_usage"].get(mod, 0) + 1
         if cs["mod_usage"]:
             cs["favorite_mod"] = max(cs["mod_usage"], key=cs["mod_usage"].get)

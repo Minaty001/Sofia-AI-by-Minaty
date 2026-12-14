@@ -28,13 +28,14 @@ if DATA_DIR and not DATA_DIR.endswith("/"):
 
 BRAIN_STATE_FILE = DATA_DIR + "brain_learner.json"
 
+# 6 traits: warmth, teasing, hinglish_affinity, brevity, empathy_depth, chaos
 TRAIT_KEYS = (
     "warmth",
     "teasing",
     "hinglish_affinity",
     "brevity",
     "empathy_depth",
-    "expressiveness",
+    "chaos",
 )
 
 # Prevent baking acute crisis / medical / secret credentials into permanent companion traits
@@ -51,7 +52,8 @@ _NEG_FEEDBACK_RE = re.compile(
     re.I,
 )
 
-_MOD_INDEX = {k: i for i, k in enumerate(("friendly", "tsundere", "senpai", "yandere", "dere", "emo"))}
+# Canonical mod keys: pyaari, nakhrewali, sorted, dilwali, softie, raatwali, brat
+_MOD_INDEX = {k: i for i, k in enumerate(("pyaari", "nakhrewali", "sorted", "dilwali", "softie", "raatwali", "brat"))}
 
 
 def _sigmoid(x: float) -> float:
@@ -72,9 +74,9 @@ def extract_turn_features(episode: dict) -> list:
     is_hi = 1.0 if episode.get("is_hinglish") else 0.0
     fb = float(episode.get("feedback", 0.0))
     intent = episode.get("intent", "default")
-    mod_idx = _MOD_INDEX.get(resolve_mod_key(episode.get("mod", "friendly")), 0)
+    mod_idx = _MOD_INDEX.get(resolve_mod_key(episode.get("mod", "pyaari")), 0)
 
-    mod_vec = [1.0 if i == mod_idx else 0.0 for i in range(6)]
+    mod_vec = [1.0 if i == mod_idx else 0.0 for i in range(7)]
     feats = [
         _clamp((v + 1.0) * 0.5, 0.0, 1.0),
         _clamp((a + 1.0) * 0.5, 0.0, 1.0),
@@ -87,7 +89,7 @@ def extract_turn_features(episode: dict) -> list:
         _clamp((fb + 1.0) * 0.5, 0.0, 1.0),
         1.0 if episode.get("gender") == "boyfriend" else 0.0,
     ] + mod_vec
-    return feats  # 16 dims
+    return feats  # 17 dims (10 base + 7 mod one-hot)
 
 
 def _derive_training_targets(episode: dict, current_traits: dict) -> tuple:
@@ -108,11 +110,10 @@ def _derive_training_targets(episode: dict, current_traits: dict) -> tuple:
     t_hinglish = float(current_traits.get("hinglish_affinity", 0.50))
     t_brevity = float(current_traits.get("brevity", 0.55))
     t_empathy = float(current_traits.get("empathy_depth", 0.55))
-    t_expr = float(current_traits.get("expressiveness", 0.50))
+    t_chaos = float(current_traits.get("chaos", 0.20))
 
     if fb > 0.2:
         t_warmth += 0.14
-        t_expr += 0.10
         if intent in ("joke", "flirty", "greeting"):
             t_teasing += 0.12
     elif fb < -0.2 or rewrote:
@@ -137,6 +138,8 @@ def _derive_training_targets(episode: dict, current_traits: dict) -> tuple:
         t_warmth += 0.12
     elif intent in ("love", "affection", "compliment"):
         t_warmth += 0.16
+    if intent in ("joke", "flirty"):
+        t_chaos += 0.10
 
     targets = [
         _clamp(t_warmth, 0.15, 0.90),
@@ -144,14 +147,14 @@ def _derive_training_targets(episode: dict, current_traits: dict) -> tuple:
         _clamp(t_hinglish, 0.10, 0.90),
         _clamp(t_brevity, 0.15, 0.90),
         _clamp(t_empathy, 0.20, 0.92),
-        _clamp(t_expr, 0.15, 0.88),
+        _clamp(t_chaos, 0.05, 0.90),
     ]
     return targets, salience
 
 
 def _init_mlp_weights() -> dict:
-    """Deterministic compact 16 -> 12 -> 6 weight initialization (270 trainable params)."""
-    in_dim, hid_dim, out_dim = 16, 12, 6
+    """Deterministic compact 17 -> 12 -> 6 weight initialization (270 trainable params)."""
+    in_dim, hid_dim, out_dim = 17, 12, 6
     w1 = [
         [0.18 * math.sin((i * 7 + j * 13 + 1) * 0.618) for j in range(hid_dim)]
         for i in range(in_dim)
@@ -166,7 +169,7 @@ def _init_mlp_weights() -> dict:
 
 
 class NeuralTraitMLP:
-    """Pure-Python 16->12(tanh)->6(sigmoid) adaptive neural network with EWC prior anchor."""
+    """Pure-Python 17->12(tanh)->6(sigmoid) adaptive neural network with EWC prior anchor."""
 
     def __init__(self, weights: Optional[dict] = None):
         base = _init_mlp_weights()
@@ -277,10 +280,10 @@ class SleepConsolidator:
             "traits": {
                 "warmth": 0.58,
                 "teasing": 0.50,
-                "hinglish_affinity": 0.50,
+                "hinglish_affinity": 0.48,
                 "brevity": 0.56,
                 "empathy_depth": 0.56,
-                "expressiveness": 0.52,
+                "chaos": 0.20,
             },
             "mod_affinity": {k: 1.0 for k in MODS},
             "fer_bias": {},
@@ -373,7 +376,7 @@ class SleepConsolidator:
             "arousal": state.get("arousal", 0.05),
             "is_hinglish": bool((analysis or {}).get("is_hinglish")),
             "is_question": "?" in (user_text or ""),
-            "mod": state.get("mod", "friendly"),
+            "mod": state.get("mod", "pyaari"),
             "gender": state.get("gender_mode", "girlfriend"),
             "feedback": 0.0,
         }
@@ -381,6 +384,8 @@ class SleepConsolidator:
         # Blend smoothed EMA traits + neural prediction
         brevity = 0.6 * traits.get("brevity", 0.55) + 0.4 * pred.get("brevity", 0.55)
         teasing = 0.6 * traits.get("teasing", 0.50) + 0.4 * pred.get("teasing", 0.50)
+        empathy = 0.6 * traits.get("empathy_depth", 0.55) + 0.4 * pred.get("empathy_depth", 0.55)
+        chaos = 0.6 * traits.get("chaos", 0.20) + 0.4 * pred.get("chaos", 0.20)
         words = len((candidate or "").split())
 
         score = 0.0
@@ -392,6 +397,10 @@ class SleepConsolidator:
             score += 0.15
         elif teasing < 0.40 and any(ch in candidate for ch in ("❤️", "🫂", "💕")):
             score += 0.15
+        if empathy > 0.66 and any(w in candidate.lower() for w in ("hug", "saath", "sun", "batao", "kya hua")):
+            score += 0.10
+        if chaos > 0.60 and any(ch in candidate for ch in ("💀", "😂", "😭")):
+            score += 0.10
         return round(score, 4)
 
     def summarize_for_prompt(self) -> str:
@@ -410,6 +419,8 @@ class SleepConsolidator:
             cues.append("appreciates gentle, comforting attentiveness first")
         if traits.get("brevity", 0.5) >= 0.66:
             cues.append("prefers crisp 1-sentence replies")
+        if traits.get("chaos", 0.2) >= 0.60:
+            cues.append("enjoys chaotic meme energy")
 
         notes = self.data.get("consolidated_notes", [])[-2:]
         note_str = f" Recent insights: {'; '.join(notes)}." if notes else ""
@@ -475,7 +486,7 @@ class SleepConsolidator:
                 for k_i, tkey in enumerate(TRAIT_KEYS):
                     work_traits[tkey] = round(_clamp((1.0 - alpha) * work_traits.get(tkey, 0.5) + alpha * targets[k_i], 0.10, 0.90), 4)
 
-                mk = ep.get("mod", "friendly")
+                mk = ep.get("mod", "pyaari")
                 if mk in work_mods:
                     fb = float(ep.get("feedback", 0.0))
                     work_mods[mk] = round(_clamp(work_mods[mk] + (0.04 * fb), 0.70, 1.40), 4)
@@ -586,7 +597,7 @@ class SleepConsolidator:
     def status(self) -> dict:
         return {
             "neural_params": self.mlp.param_count(),
-            "architecture": "16->12(tanh)->6(sigmoid) EWC-MLP + CLS Sleep Replay",
+            "architecture": "17->12(tanh)->6(sigmoid) EWC-MLP + CLS Sleep Replay",
             "pending_episodes": self.pending_count(),
             "total_episodes": len(self.data.get("episodes", [])),
             "consolidated_count": self.data.get("consolidated_count", 0),

@@ -1,0 +1,38 @@
+{
+  "styleHeader": "High-quality 3D-rendered Nendoroid / Good Smile vinyl collectible figurine chibi character, tiny adorable 2-head-tall chibi proportions, big glossy anime eyes with multi-layer highlights, soft studio rim lighting, smooth matte-satin vinyl paint finish, adorable tiny hands and feet. Clean equally spaced 2x2 grid of 4 distinct poses with generous margin between characters, NO grid lines, NO text, NO labels, NO floor shadow, NO checkerboard.",
+  "sheetA_poses": {
+    "top_left": "Standing front-facing 3/4 cute happy smiling pose",
+    "top_right": "Side-3/4 cute walking mid-stride pose facing right",
+    "bottom_left": "Cozy curled-up / sitting sleeping pose with peaceful closed eyes",
+    "bottom_right": "Cute winking pose blowing a flying kiss with hand near lips"
+  },
+  "sheetB_poses": {
+    "top_left": "Joyful mid-air jumping pose with both arms raised in the air",
+    "top_right": "Standing holding and reading an open cute hardcover book/spellbook",
+    "bottom_left": "Playful pose holding and aiming a colorful futuristic toy laser blaster to the right (avoid matching background chroma color on the gun)",
+    "bottom_right": "Cute chore pose happily sweeping with a tiny wooden broom"
+  },
+  "characters": [
+    {
+      "id": "yumiella",
+      "name": "Yumiella Dolkness",
+      "anime": "Villainess Level 99",
+      "chromaBg": "#00FF00",
+      "appearance": "Waist-length straight jet-black hair with soft violet sheen, sharp cute violet anime eyes, dark gothic academy dress with crimson ribbon, tiny floating purple dark magic orb"
+    },
+    {
+      "id": "sofia",
+      "name": "Sofia",
+      "anime": "Original Companion",
+      "chromaBg": "#00FF00",
+      "appearance": "Cozy warm South Asian inspired anime companion with soft wavy chestnut-brown long hair, small crimson rose hairclip on side, warm hazel-rose sparkly anime eyes, cute crimson-rose knit cardigan over cream dress with tiny brown boots"
+    },
+    {
+      "id": "hanabi",
+      "name": "Hanabi Hyuga",
+      "anime": "Naruto",
+      "chromaBg": "#00FF00",
+      "appearance": "Long silky chestnut-brown hair with cute side ribbon hair accessory, pale lavender Byakugan anime eyes with subtle white ring, cheerful warm burnt-orange and cream traditional Hyuga layered kimono-tunic with sash and tiny shinobi sandals"
+    }
+  ]
+}

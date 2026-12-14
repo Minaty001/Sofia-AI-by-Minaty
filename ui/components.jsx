@@ -138,6 +138,26 @@ const Icon = ({ name, className = 'w-5 h-5 shrink-0' }) => {
         <rect width="14" height="12" x="2" y="6" rx="2" ry="2" />
       </>
     ),
+    book: (
+      <>
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+      </>
+    ),
+    zap: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />,
+    footprints: (
+      <>
+        <path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z" />
+        <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z" />
+      </>
+    ),
+    grid: (
+      <>
+        <rect width="7" height="7" x="3" y="3" rx="1" />
+        <rect width="7" height="7" x="14" y="3" rx="1" />
+        <rect width="7" height="7" x="14" y="14" rx="1" />
+        <rect width="7" height="7" x="3" y="14" rx="1" />
+      </>
+    ),
     videoOff: (
       <>
         <path d="M10.66 6H14a2 2 0 0 1 2 2v2.34l1 1L22 8v8" />
@@ -641,6 +661,14 @@ const SidebarPanel = memo(({
   onToggleMascot,
   mascotCharacterId,
   onChangeMascotCharacter,
+  mascotSize,
+  onChangeMascotSize,
+  mascotBoredomMs,
+  onChangeMascotBoredomMs,
+  customMascotImages,
+  mascotAutoSavedAt = 0,
+  customModelName = '',
+  onOpenMascotGallery,
 }) => {
   const [tab, setTab] = useState('vibe');
   const [memInput, setMemInput] = useState('');
@@ -1077,38 +1105,115 @@ const SidebarPanel = memo(({
               <span>AI Providers & Connection</span>
             </button>
 
-            {/* Floating Chibi Mascot */}
+            {/* Floating 3D Nendoroid Mascot */}
             <div className="surface-card rounded-2xl p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-900 dark:text-white">Floating Chibi Mascot</span>
+                <div>
+                  <span className="text-xs font-semibold text-slate-900 dark:text-white block">Floating 3D Chibi Mascot</span>
+                  <span className="text-[11px]" style={{ color: 'var(--color-text-secondary)' }}>
+                    {mascotAutoSavedAt > 0
+                      ? `Auto-saved${customModelName ? ` · ${customModelName}` : ' · Position & pose'}`
+                      : '3D Nendoroid style · Auto-saves state'}
+                  </span>
+                </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={mascotEnabled}
-                  aria-label="Enable floating chibi mascot"
+                  aria-label="Enable floating companion"
                   onClick={onToggleMascot}
                   className={`w-12 h-7 rounded-full p-1 transition-colors ${mascotEnabled ? 'bg-pastelPink-500 dark:bg-plum-500' : 'bg-slate-300 dark:bg-plum-800'}`}
                 >
                   <div className={`w-5 h-5 rounded-full bg-white transition-transform ${mascotEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
                 </button>
               </div>
-              {mascotEnabled && (
-                <div className="space-y-2">
-                  <label htmlFor="mascot-character" className="text-xs font-semibold text-slate-800 dark:text-plum-100 block mb-1">Character</label>
-                  <select
-                    id="mascot-character"
-                    value={mascotCharacterId}
-                    onChange={(e) => onChangeMascotCharacter(e.target.value)}
-                    className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
-                  >
-                    {ANIME_MASCOT_CHARACTERS.map((char) => (
-                      <option key={char.id} value={char.id}>
-                        {char.name} — {char.tagline}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              {mascotEnabled && (() => {
+                const activeMascot = ANIME_MASCOT_CHARACTERS.find((c) => c.id === mascotCharacterId) || ANIME_MASCOT_CHARACTERS[0];
+                const previewSrc = (customMascotImages && customMascotImages[activeMascot.id]) || activeMascot.thumbUrl || activeMascot.fallbackPortrait || '';
+                return (
+                  <div className="space-y-3 pt-1">
+                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/80 dark:bg-plum-950/70 border border-pastelPink-200/70 dark:border-plum-800">
+                      <div
+                        className="w-11 h-11 rounded-xl flex items-center justify-center overflow-hidden shrink-0 border border-white/20"
+                        style={{ background: `linear-gradient(155deg, ${activeMascot.hairDark}, ${activeMascot.outfitMain})` }}
+                      >
+                        {previewSrc ? (
+                          <img src={previewSrc} alt={activeMascot.name} className="w-full h-full object-contain" />
+                        ) : (
+                          <span className="text-xs font-extrabold text-white tracking-wider">
+                            {activeMascot.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{activeMascot.name}</div>
+                        <div className="text-[11px] truncate" style={{ color: 'var(--color-text-secondary)' }}>
+                          {activeMascot.anime}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={onOpenMascotGallery}
+                        className="px-2.5 py-1.5 rounded-lg bg-pastelPink-500 hover:bg-pastelPink-600 dark:bg-plum-500 text-white text-[11px] font-bold shrink-0 btn-press"
+                      >
+                        Gallery ({ANIME_MASCOT_CHARACTERS.length})
+                      </button>
+                    </div>
+
+                    <div>
+                      <label htmlFor="mascot-character" className="text-[11px] font-semibold text-slate-700 dark:text-plum-200 block mb-1">Quick Switch</label>
+                      <select
+                        id="mascot-character"
+                        value={mascotCharacterId}
+                        onChange={(e) => onChangeMascotCharacter(e.target.value)}
+                        className="w-full text-base sm:text-xs px-3 py-2 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+                      >
+                        {ANIME_MASCOT_CHARACTERS.map((char) => (
+                          <option key={char.id} value={char.id}>
+                            {char.name} ({char.anime})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <span className="text-[11px] font-semibold text-slate-700 dark:text-plum-200 block mb-1">Chibi Size</span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {MASCOT_SIZES.map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => onChangeMascotSize?.(s.px)}
+                            className={`py-1.5 rounded-lg text-[11px] font-semibold border transition-colors ${
+                              mascotSize === s.px
+                                ? 'bg-pastelPink-500 dark:bg-plum-500 text-white border-transparent'
+                                : 'border-pastelPink-200 dark:border-plum-700 text-slate-700 dark:text-plum-200'
+                            }`}
+                          >
+                            {s.label.split(' ')[0]}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="mascot-boredom" className="text-[11px] font-semibold text-slate-700 dark:text-plum-200 block mb-1">
+                        Sleep When Bored
+                      </label>
+                      <select
+                        id="mascot-boredom"
+                        value={mascotBoredomMs}
+                        onChange={(e) => onChangeMascotBoredomMs?.(Number(e.target.value))}
+                        className="w-full text-base sm:text-xs px-3 py-2 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+                      >
+                        {MASCOT_BOREDOM_OPTIONS.map((opt) => (
+                          <option key={opt.ms} value={opt.ms}>{opt.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )}
@@ -1289,633 +1394,745 @@ const ChatComposer = memo(({
   </footer>
 ));
 
-// ─── Floating Tiny Anime Girl ────────────────────────────────────────
-const FloatingAnimeGirl = memo(({
-  size = 72,
-  position = 'bottom-right',
-  onClick,
-  companionName = 'Sofia',
-}) => {
-  const [expression, setExpression] = useState('neutral');
-  const [hovered, setHovered] = useState(false);
-  const [sparkles, setSparkles] = useState([]);
+// ─── Live Three.js GLB/VRM 3D Stage Wrapper ───────────────────────────
+const Mascot3DStage = memo(({ modelUrl, action, facing, width, height, laserColor, onError, onReady }) => {
+  const hostRef = useRef(null);
+  const ctrlRef = useRef(null);
+  const [loaded, setLoaded] = useState(false);
 
-  const triggerSparkles = useCallback(() => {
-    const newSparkles = Array.from({ length: 6 }, (_, i) => ({
-      id: Date.now() + i,
-      angle: (i / 6) * Math.PI * 2,
-      delay: i * 40,
-    }));
-    setSparkles(newSparkles);
-    setTimeout(() => setSparkles([]), 800);
-  }, []);
-
-  const handleClick = useCallback((e) => {
-    setExpression('excited');
-    triggerSparkles();
-    if (onClick) onClick(e);
-    setTimeout(() => setExpression('happy'), 300);
-    setTimeout(() => setExpression('neutral'), 1200);
-  }, [onClick, triggerSparkles]);
-
-  const handleMouseEnter = useCallback(() => {
-    setHovered(true);
-    setExpression('happy');
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    setHovered(false);
-    setExpression('neutral');
-  }, []);
-
-  const posStyles = {
-    'bottom-right': { bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))', right: '20px' },
-    'bottom-left': { bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))', left: '20px' },
-    'top-right': { top: 'calc(20px + env(safe-area-inset-top, 0px))', right: '20px' },
-    'top-left': { top: 'calc(20px + env(safe-area-inset-top, 0px))', left: '20px' },
-  };
-
-  const hairColor = 'var(--color-accent)';
-  const eyeColor = 'var(--color-text-primary)';
-  const blushColor = 'var(--color-accent)';
-  const outfitColor = 'var(--color-accent)';
-
-  const getEyeShape = () => {
-    switch (expression) {
-      case 'happy': return { height: 14, width: 12, yOffset: -2, pupilScale: 0.9 };
-      case 'excited': return { height: 16, width: 14, yOffset: -3, pupilScale: 1.1 };
-      default: return { height: 12, width: 10, yOffset: 0, pupilScale: 1 };
+  useEffect(() => {
+    setLoaded(false);
+    if (!hostRef.current || !window.Mascot3DEngine) {
+      onError?.();
+      return undefined;
     }
-  };
+    const ctrl = window.Mascot3DEngine.mount(hostRef.current, {
+      modelUrl,
+      action,
+      facing,
+      size: width,
+      height,
+      laserColor,
+      onLoad: () => {
+        setLoaded(true);
+        ctrl.setSize(width, height);
+        onReady?.(ctrl);
+      },
+      onError: () => onError?.(),
+    });
+    ctrlRef.current = ctrl;
+    onReady?.(ctrl);
+    return () => {
+      onReady?.(null);
+      ctrl.dispose();
+      ctrlRef.current = null;
+    };
+  }, [modelUrl, laserColor]);
 
-  const eye = getEyeShape();
+  useEffect(() => { ctrlRef.current?.setAction(action); }, [action]);
+  useEffect(() => { ctrlRef.current?.setFacing(facing); }, [facing]);
+  useEffect(() => { ctrlRef.current?.setSize(width, height); }, [width, height]);
 
   return (
-    <div
-      className="floating-anime-girl"
-      style={{
-        ...posStyles[position],
-        position: 'fixed',
-        zIndex: 30,
-        pointerEvents: 'auto',
-        transform: 'translateZ(0)',
-      }}
-      onClick={handleClick}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      aria-hidden="true"
-      title={companionName}
-    >
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 72 72"
-        className="anime-girl-svg"
-        style={{
-          filter: 'drop-shadow(0 6px 16px rgba(0,0,0,0.15))',
-          transition: 'transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1)',
-          transform: hovered ? 'scale(1.08)' : 'scale(1)',
-        }}
-      >
-        <defs>
-          <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="2" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-          <radialGradient id="hairGradient" cx="50%" cy="30%" r="70%">
-            <stop offset="0%" stopColor={hairColor} stopOpacity="1" />
-            <stop offset="100%" stopColor={hairColor} stopOpacity="0.7" />
-          </radialGradient>
-          <radialGradient id="skinGradient" cx="50%" cy="40%" r="60%">
-            <stop offset="0%" stopColor="#FFF5F0" />
-            <stop offset="100%" stopColor="#FFE0D0" />
-          </radialGradient>
-        </defs>
-
-        {/* Sparkle Particles */}
-        {sparkles.map((s) => (
-          <g key={s.id} className="sparkle-particle">
-            <polygon
-              points="0,-5 1,-1 5,-1 2,1 3,5 0,3 -3,5 -2,1 -5,-1 -1,-1"
-              transform={`translate(36, 36) rotate(${s.angle * 180 / Math.PI}) translate(0, -28) scale(0.6)`}
-              fill="var(--color-accent)"
-              style={{
-                animation: `sparkle-burst 0.8s ease-out forwards`,
-                animationDelay: `${s.delay}ms`,
-                transformOrigin: 'center',
-              }}
-            />
-          </g>
-        ))}
-
-        {/* Shadow under feet */}
-        <ellipse
-          cx="36"
-          cy="66"
-          rx="16"
-          ry="4"
-          fill="rgba(0,0,0,0.08)"
-          style={{ animation: 'shadow-pulse 3.5s ease-in-out infinite' }}
-        />
-
-        {/* Body */}
-        <g className="body-group" style={{ animation: 'float-bob 3.5s ease-in-out infinite' }}>
-          {/* Torso / Dress */}
-          <path
-            d="M24 38 Q20 48 20 56 Q20 62 28 62 Q36 62 36 56 Q36 48 32 38 Z"
-            fill={outfitColor}
-            style={{ filter: 'url(#softGlow)' }}
-          />
-          <path
-            d="M48 38 Q44 48 44 56 Q44 62 52 62 Q60 62 60 56 Q60 48 52 38 Z"
-            fill={outfitColor}
-            style={{ opacity: 0.9 }}
-          />
-          {/* Dress frill */}
-          <path
-            d="M20 62 Q28 66 36 62 Q44 66 52 62"
-            stroke={outfitColor}
-            strokeWidth="2"
-            fill="none"
-            strokeLinecap="round"
-            opacity="0.7"
-          />
-
-          {/* Arms */}
-          <path
-            d="M20 40 Q14 46 12 52"
-            stroke="url(#skinGradient)"
-            strokeWidth="6"
-            fill="none"
-            strokeLinecap="round"
-          />
-          <path
-            d="M52 40 Q58 46 60 52"
-            stroke="url(#skinGradient)"
-            strokeWidth="6"
-            fill="none"
-            strokeLinecap="round"
-          />
-
-          {/* Legs */}
-          <path
-            d="M30 62 L28 70"
-            stroke="url(#skinGradient)"
-            strokeWidth="5"
-            fill="none"
-            strokeLinecap="round"
-          />
-          <path
-            d="M42 62 L44 70"
-            stroke="url(#skinGradient)"
-            strokeWidth="5"
-            fill="none"
-            strokeLinecap="round"
-          />
-
-          {/* Head */}
-          <g className="head-group">
-            {/* Hair back */}
-            <path
-              d="M16 28 Q10 30 8 38 Q6 44 10 48 Q14 52 20 50 Q24 48 36 44 Q48 48 52 50 Q58 52 62 48 Q66 44 64 38 Q62 30 56 28 Q48 24 36 22 Q24 24 16 28 Z"
-              fill="url(#hairGradient)"
-              style={{ filter: 'url(#softGlow)' }}
-            />
-
-            {/* Hair front bangs */}
-            <path
-              d="M22 22 Q26 26 36 24 Q46 26 50 22"
-              fill="url(#hairGradient)"
-              opacity="0.95"
-            />
-            <path
-              d="M28 20 Q32 24 36 23 Q40 24 44 20"
-              fill="url(#hairGradient)"
-              opacity="0.85"
-            />
-
-            {/* Face */}
-            <circle cx="36" cy="36" r="18" fill="url(#skinGradient)" />
-
-            {/* Blush */}
-            <circle cx="22" cy="40" r="4" fill={blushColor} opacity="0.35" />
-            <circle cx="50" cy="40" r="4" fill={blushColor} opacity="0.35" />
-
-            {/* Eyes */}
-            <g className="eyes">
-              {/* Left eye */}
-              <ellipse
-                cx="28"
-                cy="34"
-                rx={eye.width / 2}
-                ry={eye.height / 2}
-                fill="white"
-                style={{ animation: 'blink 4s ease-in-out infinite' }}
-              />
-              <ellipse
-                cx="28"
-                cy={34 + eye.yOffset}
-                rx={eye.width / 2 * eye.pupilScale}
-                ry={eye.height / 2 * eye.pupilScale}
-                fill={eyeColor}
-                style={{ animation: 'blink-pupil 4s ease-in-out infinite' }}
-              />
-              <circle cx="26" cy="32" r={expression === 'excited' ? 3 : 2} fill="white" opacity="0.9" />
-
-              {/* Right eye */}
-              <ellipse
-                cx="44"
-                cy="34"
-                rx={eye.width / 2}
-                ry={eye.height / 2}
-                fill="white"
-                style={{ animation: 'blink 4s ease-in-out infinite' }}
-              />
-              <ellipse
-                cx="44"
-                cy={34 + eye.yOffset}
-                rx={eye.width / 2 * eye.pupilScale}
-                ry={eye.height / 2 * eye.pupilScale}
-                fill={eyeColor}
-                style={{ animation: 'blink-pupil 4s ease-in-out infinite' }}
-              />
-              <circle cx="42" cy="32" r={expression === 'excited' ? 3 : 2} fill="white" opacity="0.9" />
-            </g>
-
-            {/* Mouth */}
-            <g className="mouth">
-              {expression === 'excited' && (
-                <path
-                  d="M30 46 Q36 54 42 46"
-                  stroke={eyeColor}
-                  strokeWidth="2.5"
-                  fill="none"
-                  strokeLinecap="round"
-                />
-              )}
-              {expression === 'happy' && (
-                <path
-                  d="M30 46 Q36 50 42 46"
-                  stroke={eyeColor}
-                  strokeWidth="2"
-                  fill="none"
-                  strokeLinecap="round"
-                />
-              )}
-              {expression === 'neutral' && (
-                <ellipse cx="36" cy="47" rx="3" ry="1.5" fill={eyeColor} opacity="0.6" />
-              )}
-            </g>
-
-            {/* Hair side strands */}
-            <path
-              d="M18 30 Q12 36 14 44 Q16 50 22 52"
-              stroke="url(#hairGradient)"
-              strokeWidth="3"
-              fill="none"
-              strokeLinecap="round"
-              opacity="0.8"
-            />
-            <path
-              d="M54 30 Q60 36 58 44 Q56 50 50 52"
-              stroke="url(#hairGradient)"
-              strokeWidth="3"
-              fill="none"
-              strokeLinecap="round"
-              opacity="0.8"
-            />
-
-            {/* Ahoge (cute hair tuft) */}
-            <path
-              d="M36 20 Q30 12 34 8 Q38 4 42 6 Q46 8 40 14"
-              fill="url(#hairGradient)"
-              style={{ filter: 'url(#softGlow)', transformOrigin: '36px 20px', animation: 'ahoge-wobble 2.5s ease-in-out infinite' }}
-            />
-          </g>
-        </g>
-      </svg>
-
-      <style jsx>{`
-        @keyframes float-bob {
-          0%, 100% { transform: translateY(0); }
-          50% { transform: translateY(-4px); }
-        }
-        @keyframes shadow-pulse {
-          0%, 100% { opacity: 0.08; transform: scaleX(1); }
-          50% { opacity: 0.12; transform: scaleX(0.9); }
-        }
-        @keyframes blink {
-          0%, 45%, 55%, 100% { transform: scaleY(1); }
-          50% { transform: scaleY(0.1); }
-        }
-        @keyframes blink-pupil {
-          0%, 45%, 55%, 100% { opacity: 1; }
-          50% { opacity: 0; }
-        }
-        @keyframes ahoge-wobble {
-          0%, 100% { transform: rotate(-3deg); }
-          25% { transform: rotate(3deg); }
-          75% { transform: rotate(-2deg); }
-        }
-        @keyframes sparkle-burst {
-          0% { transform: translate(36px, 36px) rotate(var(--angle)) translate(0, -28px) scale(0.6); opacity: 1; }
-          100% { transform: translate(36px, 36px) rotate(var(--angle)) translate(0, -50px) scale(0); opacity: 0; }
-        }
-        .anime-girl-svg:hover { cursor: pointer; }
-        @media (prefers-reduced-motion: reduce) {
-          .anime-girl-svg *,
-          .sparkle-particle * {
-            animation: none !important;
-          }
-        }
-      `}</style>
+    <div className="relative w-full h-full">
+      <div ref={hostRef} className="w-full h-full" />
+      {!loaded && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="w-7 h-7 rounded-full border-2 border-cyan-300 border-t-cyan-600 animate-spin" />
+        </div>
+      )}
     </div>
   );
 });
 
-// ─── ChibiDesk Floating Anime Mascot ────────────────────────────────
+// ─── 3D Nendoroid + Live GLB Floating Anime Mascot Engine ────────────
 const ChibiMascot = memo(({
   enabled = true,
   characterId = 'sofia',
   size = 96,
-  position = 'bottom-right',
+  boredomMs = 25000,
+  mascotEvent = null,
+  customImageUrl = '',
+  customModelUrl = '',
+  savedPos = null,
+  initialAction = 'smile',
+  onAutoSavePos = null,
+  onAutoSaveAction = null,
   onClick,
-  onCharacterChange,
-  showSelector = false,
+  onOpenGallery,
 }) => {
+  const character = useMemo(
+    () => ANIME_MASCOT_CHARACTERS.find((c) => c.id === characterId) || ANIME_MASCOT_CHARACTERS[0],
+    [characterId]
+  );
+  const activeModelUrl = customModelUrl || (!customImageUrl ? character.modelUrl : '');
+  const [modelBroken, setModelBroken] = useState(false);
+  const is3DModel = !!activeModelUrl && !modelBroken;
+  const stageW = size;
+  const stageH = is3DModel ? Math.round(size * 1.48) : size;
+  const safeInitialAction = MASCOT_ACTIONS.some((a) => a.id === initialAction) ? initialAction : 'smile';
+  const safeInitialFacing = savedPos && (savedPos.facing === -1 || savedPos.facing === 1) ? savedPos.facing : 1;
+  const [currentAction, setCurrentAction] = useState(safeInitialAction);
+  const [facing, setFacing] = useState(safeInitialFacing); // 1 = right, -1 = left
+  const [hovered, setHovered] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [showDock, setShowDock] = useState(false);
+  const [quote, setQuote] = useState('');
+  const [sparkles, setSparkles] = useState([]);
+  const [spriteBroken, setSpriteBroken] = useState(false);
+
+  const stageRef = useRef(null);
+  const bodyRef = useRef(null);
+  const shadowRef = useRef(null);
+  const laserWrapRef = useRef(null);
+  const modelCtrlRef = useRef(null);
+  const is3DModelRef = useRef(is3DModel);
+  useEffect(() => { is3DModelRef.current = is3DModel; }, [is3DModel]);
+
+  const posRef = useRef((() => {
+    const w = typeof window !== 'undefined' ? window.innerWidth : 400;
+    const h = typeof window !== 'undefined' ? window.innerHeight : 720;
+    const maxX = Math.max(12, w - stageW - 12);
+    const maxY = Math.max(72, h - stageH - 76);
+    const hasSaved = savedPos && Number.isFinite(Number(savedPos.x)) && Number.isFinite(Number(savedPos.y));
+    const startX = hasSaved ? Math.min(Math.max(12, Number(savedPos.x)), maxX) : Math.max(16, w - stageW - 24);
+    const startY = hasSaved ? Math.min(Math.max(72, Number(savedPos.y)), maxY) : Math.max(80, h - stageH - 88);
+    return {
+      x: startX,
+      y: startY,
+      vx: safeInitialFacing === -1 ? -58 : 58,
+      jumpY: 0,
+      jumpVy: 0,
+    };
+  })());
+  const facingRef = useRef(safeInitialFacing);
+  const actionRef = useRef(safeInitialAction);
+  const lastPosSaveRef = useRef(0);
+  const manualLockUntilRef = useRef(0);
+  const lastActivityRef = useRef(Date.now());
+  const dragRef = useRef({ active: false, pointerId: null, startX: 0, startY: 0, origX: 0, origY: 0, moved: false });
+  const quoteTimerRef = useRef(null);
+
+  const persistPos = useCallback((force = false) => {
+    if (!onAutoSavePos) return;
+    const now = Date.now();
+    if (!force && now - lastPosSaveRef.current < 2500) return;
+    lastPosSaveRef.current = now;
+    onAutoSavePos({
+      x: Math.round(posRef.current.x),
+      y: Math.round(posRef.current.y),
+      facing: facingRef.current,
+    });
+  }, [onAutoSavePos]);
+
+  const syncDomTransforms = useCallback(() => {
+    const p = posRef.current;
+    const f = facingRef.current;
+    if (stageRef.current) {
+      stageRef.current.style.transform = `translate3d(${Math.round(p.x)}px, ${Math.round(p.y)}px, 0)`;
+    }
+    if (bodyRef.current) {
+      bodyRef.current.style.transform = is3DModelRef.current
+        ? `translate3d(0, ${Math.round(p.jumpY)}px, 0)`
+        : `perspective(700px) translate3d(0, ${Math.round(p.jumpY)}px, 0) scaleX(${f}) rotateY(${f === 1 ? -4 : 4}deg)`;
+    }
+    if (shadowRef.current) {
+      const s = Math.max(0.52, 1 + p.jumpY / 130);
+      shadowRef.current.style.transform = `translateX(-50%) scale(${s.toFixed(3)})`;
+    }
+    if (laserWrapRef.current) {
+      let muzzleX = f === 1 ? stageW * 0.84 : stageW * 0.16;
+      let muzzleY = stageH * (is3DModelRef.current ? 0.36 : 0.60);
+      if (is3DModelRef.current && modelCtrlRef.current && modelCtrlRef.current.getMuzzleNormalized) {
+        const m = modelCtrlRef.current.getMuzzleNormalized();
+        if (m) {
+          muzzleX = m.x * stageW;
+          muzzleY = m.y * stageH;
+        }
+      }
+      const len = f === 1
+        ? Math.max(120, Math.min(360, window.innerWidth - p.x - muzzleX))
+        : Math.max(120, Math.min(360, p.x + muzzleX));
+      laserWrapRef.current.style.top = `${Math.round(muzzleY)}px`;
+      laserWrapRef.current.style.width = `${Math.round(len)}px`;
+      laserWrapRef.current.style.left = f === 1
+        ? `${Math.round(muzzleX)}px`
+        : `${Math.round(muzzleX - len)}px`;
+    }
+  }, [stageW, stageH]);
+
+  // Subtle pointer gaze tracking for live 3D eye/head bones
+  useEffect(() => {
+    if (!enabled || !is3DModel) return undefined;
+    const onMove = (e) => {
+      if (!modelCtrlRef.current || !modelCtrlRef.current.setGaze) return;
+      const cx = posRef.current.x + stageW * 0.5;
+      const cy = posRef.current.y + stageH * 0.25;
+      const gx = Math.max(-1, Math.min(1, (e.clientX - cx) / 260));
+      const gy = Math.max(-1, Math.min(1, (e.clientY - cy) / 260));
+      modelCtrlRef.current.setGaze(gx, gy);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [enabled, is3DModel, stageW, stageH]);
+
+  // Reset fallback flags when switching characters
+  useEffect(() => {
+    setSpriteBroken(false);
+    setModelBroken(false);
+  }, [character.id]);
+
+  // Keep actionRef synced & apply transforms on pose change
+  useEffect(() => {
+    actionRef.current = currentAction;
+    syncDomTransforms();
+  }, [currentAction, syncDomTransforms]);
+
+  // Clamp position inside viewport on resize or size change
+  useEffect(() => {
+    const clampToViewport = () => {
+      const maxX = Math.max(12, window.innerWidth - stageW - 12);
+      const maxY = Math.max(72, window.innerHeight - stageH - 76);
+      posRef.current.x = Math.min(Math.max(12, posRef.current.x), maxX);
+      posRef.current.y = Math.min(Math.max(72, posRef.current.y), maxY);
+      syncDomTransforms();
+    };
+    clampToViewport();
+    window.addEventListener('resize', clampToViewport);
+    return () => window.removeEventListener('resize', clampToViewport);
+  }, [stageW, stageH, syncDomTransforms]);
+
+  const showBubble = useCallback((text, durationMs = 2600) => {
+    if (!text) return;
+    setQuote(text);
+    if (quoteTimerRef.current) clearTimeout(quoteTimerRef.current);
+    quoteTimerRef.current = setTimeout(() => setQuote(''), durationMs);
+  }, []);
+
+  const triggerSparkles = useCallback((count = 8) => {
+    const burst = Array.from({ length: count }, (_, i) => ({
+      id: Date.now() + i + Math.random(),
+      angle: Math.round((i / count) * 360),
+      delay: i * 28,
+    }));
+    setSparkles(burst);
+    setTimeout(() => setSparkles([]), 900);
+  }, []);
+
+  const wakeAndReact = useCallback((action = 'smile', customQuote = '') => {
+    lastActivityRef.current = Date.now();
+    manualLockUntilRef.current = Date.now() + 4500;
+    setCurrentAction(action);
+    triggerSparkles(8);
+    const pool = character.quotes || ['Hehe~'];
+    const msg = customQuote || (action === 'cute_work' ? character.choreLabel : pool[Math.floor(Math.random() * pool.length)]);
+    showBubble(msg);
+  }, [character, triggerSparkles, showBubble]);
+
+  // React to incoming chat events (AI reply, gift sent, etc.)
+  useEffect(() => {
+    if (!enabled || !mascotEvent) return;
+    wakeAndReact(mascotEvent.type || 'smile', mascotEvent.text || '');
+  }, [enabled, mascotEvent, wakeAndReact]);
+
+  // Track real user activity to trigger sleep only when bored
+  useEffect(() => {
+    if (!enabled) return;
+    const markActive = () => {
+      lastActivityRef.current = Date.now();
+      if (actionRef.current === 'sleep') {
+        setCurrentAction('smile');
+      }
+    };
+    window.addEventListener('pointerdown', markActive, { passive: true });
+    window.addEventListener('keydown', markActive, { passive: true });
+    window.addEventListener('touchstart', markActive, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', markActive);
+      window.removeEventListener('keydown', markActive);
+      window.removeEventListener('touchstart', markActive);
+    };
+  }, [enabled]);
+
+  // Autonomous behavior & boredom-sleep scheduler
+  useEffect(() => {
+    if (!enabled) return;
+    const interval = setInterval(() => {
+      if (dragRef.current.active) return;
+      const now = Date.now();
+      const idleFor = now - lastActivityRef.current;
+
+      if (idleFor >= boredomMs) {
+        if (actionRef.current !== 'sleep') {
+          setCurrentAction('sleep');
+          showBubble('*yawn* So sleepy... Zzz', 2400);
+        }
+        return;
+      }
+
+      if (now < manualLockUntilRef.current) return;
+
+      const autonomousPool = ['walk', 'walk', 'smile', 'read_book', 'cute_work', 'laser_toy', 'flying_kiss', 'jump'];
+      const next = autonomousPool[Math.floor(Math.random() * autonomousPool.length)];
+      setCurrentAction(next);
+      if (next === 'laser_toy') showBubble('Pew pew~!');
+      else if (next === 'cute_work' && character.choreLabel) showBubble(character.choreLabel);
+    }, 5200);
+    return () => clearInterval(interval);
+  }, [enabled, boredomMs, character, showBubble]);
+
+  // 60fps ref-driven requestAnimationFrame physics loop (zero per-frame React re-renders)
+  useEffect(() => {
+    if (!enabled) return;
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const step = (ts) => {
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+
+      if (!dragRef.current.active) {
+        const act = actionRef.current;
+        let dirty = false;
+
+        // Horizontal walking across viewport
+        if (act === 'walk') {
+          const minX = 12;
+          const maxX = Math.max(minX + 10, window.innerWidth - stageW - 12);
+          posRef.current.x += posRef.current.vx * dt;
+          let nextFacing = facingRef.current;
+          if (posRef.current.x <= minX) {
+            posRef.current.x = minX;
+            posRef.current.vx = Math.abs(posRef.current.vx);
+            nextFacing = 1;
+          } else if (posRef.current.x >= maxX) {
+            posRef.current.x = maxX;
+            posRef.current.vx = -Math.abs(posRef.current.vx);
+            nextFacing = -1;
+          } else {
+            nextFacing = posRef.current.vx >= 0 ? 1 : -1;
+          }
+          if (nextFacing !== facingRef.current) {
+            facingRef.current = nextFacing;
+            setFacing(nextFacing);
+            persistPos(true);
+          } else {
+            persistPos(false);
+          }
+          dirty = true;
+        }
+
+        // Parabolic jump arc
+        if (act === 'jump' || posRef.current.jumpY < 0) {
+          if (act === 'jump' && posRef.current.jumpY === 0 && posRef.current.jumpVy === 0) {
+            posRef.current.jumpVy = -270;
+          }
+          posRef.current.jumpVy += 740 * dt;
+          posRef.current.jumpY += posRef.current.jumpVy * dt;
+          if (posRef.current.jumpY >= 0) {
+            posRef.current.jumpY = 0;
+            posRef.current.jumpVy = act === 'jump' ? -270 : 0;
+          }
+          dirty = true;
+        }
+
+        if (dirty) {
+          syncDomTransforms();
+        }
+      }
+
+      rafId = requestAnimationFrame(step);
+    };
+
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [enabled, stageW, syncDomTransforms, persistPos]);
+
+  const handlePointerDown = useCallback((e) => {
+    if (e.target && e.target.closest && e.target.closest('button')) return;
+    lastActivityRef.current = Date.now();
+    dragRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: posRef.current.x,
+      origY: posRef.current.y,
+      moved: false,
+    };
+    setIsDragging(true);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+  }, []);
+
+  const handlePointerMove = useCallback((e) => {
+    if (!dragRef.current.active) return;
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+      dragRef.current.moved = true;
+    }
+    const maxX = Math.max(12, window.innerWidth - stageW - 12);
+    const maxY = Math.max(64, window.innerHeight - stageH - 68);
+    posRef.current.x = Math.min(Math.max(12, dragRef.current.origX + dx), maxX);
+    posRef.current.y = Math.min(Math.max(64, dragRef.current.origY + dy), maxY);
+    posRef.current.jumpY = 0;
+    posRef.current.jumpVy = 0;
+    syncDomTransforms();
+  }, [stageW, stageH, syncDomTransforms]);
+
+  const handlePointerUp = useCallback((e) => {
+    if (!dragRef.current.active) return;
+    const wasMoved = dragRef.current.moved;
+    dragRef.current.active = false;
+    setIsDragging(false);
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) {}
+    if (wasMoved) {
+      persistPos(true);
+    } else {
+      // Tap interaction: wake up or give happy reaction
+      const nextAct = actionRef.current === 'sleep' ? 'smile' : (actionRef.current === 'smile' ? 'flying_kiss' : 'smile');
+      wakeAndReact(nextAct);
+      onAutoSaveAction?.(nextAct);
+      if (onClick) onClick(e);
+    }
+  }, [wakeAndReact, onAutoSaveAction, persistPos, onClick]);
+
   if (!enabled) return null;
 
-  const [currentAction, setCurrentAction] = useState('idle');
-  const [actionTimer, setActionTimer] = useState(null);
-  const [hovered, setHovered] = useState(false);
-  const [sparkles, setSparkles] = useState([]);
-
-  const character = ANIME_MASCOT_CHARACTERS.find(c => c.id === characterId) || ANIME_MASCOT_CHARACTERS.find(c => c.id === 'sofia');
-
-  const triggerSparkles = useCallback(() => {
-    const newSparkles = Array.from({ length: 8 }, (_, i) => ({
-      id: Date.now() + i,
-      angle: (i / 8) * Math.PI * 2,
-      delay: i * 30,
-    }));
-    setSparkles(newSparkles);
-    setTimeout(() => setSparkles([]), 1000);
-  }, []);
-
-  const handleClick = useCallback((e) => {
-    setCurrentAction('smile');
-    triggerSparkles();
-    if (onClick) onClick(e);
-    setTimeout(() => setCurrentAction('idle'), 800);
-  }, [onClick, triggerSparkles]);
-
-  const handleMouseEnter = useCallback(() => {
-    setHovered(true);
-    setCurrentAction('floating_kiss');
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    setHovered(false);
-    setCurrentAction('idle');
-  }, []);
-
-  // Autonomous action timer
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const actions = ['walk', 'jump', 'read_book', 'laser_toy', 'cute_work', 'sleep'];
-      const randomAction = actions[Math.floor(Math.random() * actions.length)];
-      setCurrentAction(randomAction);
-      setTimeout(() => setCurrentAction('idle'), 3000);
-    }, 25000);
-    setActionTimer(timer);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const posStyles = {
-    'bottom-right': { bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))', right: '20px' },
-    'bottom-left': { bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))', left: '20px' },
-    'top-right': { top: 'calc(20px + env(safe-area-inset-top, 0px))', right: '20px' },
-    'top-left': { top: 'calc(20px + env(safe-area-inset-top, 0px))', left: '20px' },
-  };
-
-  const actionClass = `chibi-anim-${currentAction}`;
-
-  const getCharacterSVG = (char) => {
-    const hairGradient = `linear-gradient(180deg, ${char.hairLight} 0%, ${char.hairMain} 50%, ${char.hairDark} 100%)`;
-    const skinGradient = `linear-gradient(180deg, ${char.skinMain} 0%, ${char.skinShade} 100%)`;
-    const eyeGradient = `radial-gradient(circle at 30% 30%, ${char.eyeLight} 0%, ${char.eyeMain} 70%)`;
-    const outfitGradient = `linear-gradient(180deg, ${char.outfitAccent} 0%, ${char.outfitMain} 100%)`;
-
-    return (
-      <svg width={size} height={size} viewBox="0 0 96 96" className="chibi-mascot-svg" style={{ filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.2))', transition: 'transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1)', transform: hovered ? 'scale(1.1)' : 'scale(1)' }}>
-        <defs>
-          <filter id="chibi-glow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="3" result="blur" />
-            <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-          </filter>
-          <linearGradient id="hairGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={char.hairLight} />
-            <stop offset="50%" stopColor={char.hairMain} />
-            <stop offset="100%" stopColor={char.hairDark} />
-          </linearGradient>
-          <linearGradient id="skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={char.skinMain} />
-            <stop offset="100%" stopColor={char.skinShade} />
-          </linearGradient>
-          <radialGradient id="eyeGrad" cx="30%" cy="30%" r="70%">
-            <stop offset="0%" stopColor={char.eyeLight} />
-            <stop offset="70%" stopColor={char.eyeMain} />
-          </radialGradient>
-          <linearGradient id="outfitGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor={char.outfitAccent} />
-            <stop offset="100%" stopColor={char.outfitMain} />
-          </linearGradient>
-        </defs>
-
-        {/* Shadow */}
-        <ellipse cx="48" cy="88" rx="24" ry="6" fill="rgba(0,0,0,0.1)" style={{ animation: 'chibi-sleep-bob 3.6s ease-in-out infinite' }} />
-
-        {/* Body */}
-        <g className={`chibi-body ${actionClass}`} style={{ transformOrigin: '48px 80px' }}>
-          {/* Outfit */}
-          <path d="M28 52 Q22 68 22 80 Q22 88 34 88 Q52 88 62 80 Q62 68 56 52 Q52 50 48 48 Q44 50 28 52 Z" fill="url(#outfitGrad)" style={{ filter: 'url(#chibi-glow)' }} />
-          
-          {/* Arms */}
-          <path d="M18 52 Q10 58 8 66" stroke="url(#skinGrad)" strokeWidth="10" fill="none" strokeLinecap="round" />
-          <path d="M78 52 Q86 58 88 66" stroke="url(#skinGrad)" strokeWidth="10" fill="none" strokeLinecap="round" />
-          
-          {/* Legs */}
-          <path d="M36 80 L34 92" stroke="url(#skinGrad)" strokeWidth="10" fill="none" strokeLinecap="round" />
-          <path d="M62 80 L64 92" stroke="url(#skinGrad)" strokeWidth="10" fill="none" strokeLinecap="round" />
-
-          {/* Head */}
-          <g className="chibi-head">
-            {/* Hair - back */}
-            <path d="M12 30 Q4 32 0 42 Q-2 50 6 56 Q16 62 28 58 Q40 54 48 48 Q56 54 70 58 Q82 62 92 56 Q98 50 96 42 Q94 32 88 30 Q78 26 66 22 Q54 18 48 16 Q42 18 30 22 Q18 26 12 30 Z" fill="url(#hairGrad)" style={{ filter: 'url(#chibi-glow)' }} />
-            
-            {/* Face */}
-            <ellipse cx="48" cy="38" rx="26" ry="24" fill="url(#skinGrad)" />
-            
-            {/* Blush */}
-            <ellipse cx="24" cy="44" rx="8" ry="5" fill={char.eyeMain} opacity="0.3" />
-            <ellipse cx="72" cy="44" rx="8" ry="5" fill={char.eyeMain} opacity="0.3" />
-            
-            {/* Eyes - large anime style */}
-            <g className="chibi-eyes">
-              {/* Left eye */}
-              <ellipse cx="34" cy="36" rx="14" ry="16" fill="white" />
-              <ellipse cx="34" cy="36" rx="10" ry="12" fill="url(#eyeGrad)" />
-              <ellipse cx="31" cy="32" rx="5" ry="6" fill="white" />
-              <ellipse cx="38" cy="38" rx="3" ry="4" fill="white" opacity="0.7" />
-              
-              {/* Right eye */}
-              <ellipse cx="62" cy="36" rx="14" ry="16" fill="white" />
-              <ellipse cx="62" cy="36" rx="10" ry="12" fill="url(#eyeGrad)" />
-              <ellipse cx="59" cy="32" rx="5" ry="6" fill="white" />
-              <ellipse cx="66" cy="38" rx="3" ry="4" fill="white" opacity="0.7" />
-            </g>
-            
-            {/* Mouth */}
-            <ellipse cx="48" cy="52" rx="6" ry="3" fill="#3D2B35" opacity="0.8" />
-            
-            {/* Hair - front bangs */}
-            <path d="M28 22 Q34 28 48 26 Q62 28 68 22" fill="url(#hairGrad)" opacity="0.95" />
-            <path d="M36 18 Q42 24 48 23 Q54 24 60 18" fill="url(#hairGrad)" opacity="0.85" />
-            
-            {/* Accessory based on character */}
-            {char.accessory === 'dark_orb' && (
-              <ellipse cx="78" cy="18" rx="8" ry="8" fill={char.eyeMain} opacity="0.9" style={{ filter: 'drop-shadow(0 0 8px ' + char.eyeMain + ')' }} />
-            )}
-            {char.accessory === 'mini_crown' && (
-              <path d="M72 16 L76 8 L80 16 L84 8 L88 16" stroke={char.outfitAccent} strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            )}
-            {char.accessory === 'knight_band' && (
-              <rect x="66" y="14" width="24" height="6" rx="3" fill={char.outfitAccent} />
-            )}
-            {char.accessory === 'ninja_neck' && (
-              <path d="M60 42 Q70 38 80 42" stroke={char.outfitMain} strokeWidth="4" fill="none" strokeLinecap="round" />
-            )}
-            {char.accessory === 'hyuga_ribbon' && (
-              <ellipse cx="76" cy="20" rx="10" ry="6" fill={char.outfitMain} transform="rotate(-15 76 20)" />
-            )}
-            {char.accessory === 'rose_clip' && (
-              <g>
-                <ellipse cx="74" cy="22" rx="6" ry="4" fill="#E11D48" transform="rotate(-20 74 22)" />
-                <ellipse cx="70" cy="26" rx="4" ry="3" fill="#E11D48" transform="rotate(10 70 26)" />
-              </g>
-            )}
-            {char.accessory === 'elf_ears' && (
-              <>
-                <path d="M14 38 Q4 32 6 24 Q10 18 18 22" fill="url(#skinGrad)" />
-                <path d="M82 38 Q94 32 90 24 Q86 18 78 22" fill="url(#skinGrad)" />
-              </>
-            )}
-            {char.accessory === 'esper_cones' && (
-              <>
-                <path d="M28 24 L24 8 L32 24 Z" fill={char.outfitAccent} />
-                <path d="M68 24 L64 8 L72 24 Z" fill={char.outfitAccent} />
-              </>
-            )}
-            {char.accessory === 'dark_orb' && (
-              <ellipse cx="78" cy="18" rx="8" ry="8" fill={char.eyeMain} opacity="0.9" style={{ filter: 'drop-shadow(0 0 8px ' + char.eyeMain + ')' }} />
-            )}
-          </g>
-        </g>
-      </svg>
-    );
-  };
+  const activeMeta = MASCOT_ACTIONS.find((a) => a.id === currentAction) || MASCOT_ACTIONS[1];
+  const useSpriteSheet = !customImageUrl && !!character.spriteSheet && !spriteBroken;
+  const fallbackSrc = customImageUrl || character.fallbackPortrait || '';
+  const initialLaserLen = facing === 1
+    ? Math.max(120, Math.min(360, (typeof window !== 'undefined' ? window.innerWidth : 480) - posRef.current.x - stageW))
+    : Math.max(120, Math.min(360, posRef.current.x));
 
   return (
     <div
+      ref={stageRef}
       className="chibi-widget-stage"
       style={{
-        ...posStyles[position],
-        position: 'fixed',
-        zIndex: 9999,
-        pointerEvents: 'auto',
-        transform: 'translateZ(0)',
+        left: 0,
+        top: 0,
+        width: `${stageW}px`,
+        height: `${stageH}px`,
+        transform: `translate3d(${Math.round(posRef.current.x)}px, ${Math.round(posRef.current.y)}px, 0)`,
+        cursor: isDragging ? 'grabbing' : 'grab',
       }}
-      onClick={handleClick}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      aria-hidden="true"
-      title={character.name}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      aria-label={`${character.name} floating chibi companion`}
     >
-      {getCharacterSVG(character)}
-      
-      {/* Sparkle particles on click */}
-      {sparkles.map((s) => (
+      {/* Speech / Thought Quote Bubble */}
+      {quote && (
         <div
-          key={s.id}
-          className="sparkle"
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            width: '10px',
-            height: '10px',
-            background: character.laserColor || character.eyeMain,
-            clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)',
-            animation: 'sparkle-burst 0.8s ease-out forwards',
-            animationDelay: `${s.delay}ms`,
-            transformOrigin: 'center',
-            transform: `translate(-50%, -50%) rotate(${s.angle * 180 / Math.PI}deg) translate(0, -36px) scale(0.6)`,
-            pointerEvents: 'none'
-          }}
-        />
-      ))}
+          className="chibi-quote-bubble pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md border border-pastelPink-200 dark:border-plum-700 bg-white/95 dark:bg-plum-900/95 text-slate-900 dark:text-white"
+          style={{ zIndex: 20 }}
+        >
+          {quote}
+        </div>
+      )}
 
-      {/* Character selector UI */}
-      {showSelector && (
-        <div className="chibi-selector" style={{
-          position: 'absolute',
-          bottom: '100%',
-          right: 0,
-          marginBottom: '12px',
-          padding: '8px',
-          background: 'var(--color-bg-elevated)',
-          border: '1px solid var(--color-border)',
-          borderRadius: '16px',
-          boxShadow: 'var(--shadow-xl)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '4px',
-          minWidth: '160px',
-          zIndex: 10000,
-        }}>
-          {ANIME_MASCOT_CHARACTERS.map((char) => (
+      {/* Quick Action Launcher Toggle */}
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); setShowDock((v) => !v); }}
+        aria-label="Toggle mascot actions"
+        title="Chibi actions & characters"
+        className={`absolute -top-2 -right-2 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shadow border border-pastelPink-200 dark:border-plum-600 bg-white/95 dark:bg-plum-900/95 text-pastelPink-600 dark:text-plum-200 transition-opacity btn-press ${
+          hovered || showDock ? 'opacity-100' : 'opacity-65'
+        }`}
+        style={{ zIndex: 25 }}
+      >
+        ✦
+      </button>
+
+      {/* Compact Quick Action Dock */}
+      {showDock && (
+        <div
+          className="absolute bottom-full mb-2 right-0 w-56 p-2 rounded-2xl surface-modal shadow-xl border border-pastelPink-200/80 dark:border-plum-700"
+          style={{ zIndex: 30 }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between px-1 pb-1.5 mb-1.5 border-b border-pastelPink-100 dark:border-plum-800">
+            <span className="text-[11px] font-bold text-slate-800 dark:text-plum-100 truncate">{character.name}</span>
             <button
-              key={char.id}
               type="button"
-              onClick={() => onCharacterChange?.(char.id)}
+              onClick={() => { setShowDock(false); onOpenGallery?.(); }}
+              className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pastelPink-500 text-white hover:bg-pastelPink-600"
+            >
+              Switch
+            </button>
+          </div>
+          <div className="grid grid-cols-4 gap-1">
+            {MASCOT_ACTIONS.map((act) => (
+              <button
+                key={act.id}
+                type="button"
+                onClick={() => {
+                  if (act.id === 'sleep') {
+                    lastActivityRef.current = Date.now() - boredomMs - 1000;
+                    setCurrentAction('sleep');
+                    showBubble('Zzz...');
+                  } else {
+                    wakeAndReact(act.id);
+                  }
+                  onAutoSaveAction?.(act.id);
+                }}
+                className={`px-1 py-1.5 rounded-lg text-[10px] font-semibold text-center transition-colors ${
+                  currentAction === act.id
+                    ? 'bg-pastelPink-500 dark:bg-plum-500 text-white'
+                    : 'bg-pastelPink-50/70 dark:bg-plum-900/70 text-slate-700 dark:text-plum-200 hover:bg-pastelPink-100 dark:hover:bg-plum-800'
+                }`}
+              >
+                {act.label.split(' ')[0]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Ground Shadow */}
+      <div
+        ref={shadowRef}
+        className="pointer-events-none absolute left-1/2 -bottom-1.5 rounded-full"
+        style={{
+          width: `${Math.round(stageW * 0.58)}px`,
+          height: `${Math.round(stageW * 0.13)}px`,
+          background: 'rgba(15, 23, 42, 0.28)',
+          filter: 'blur(4px)',
+          transform: 'translateX(-50%) scale(1)',
+        }}
+      />
+
+      {/* Live FX: Toy Laser Beam + Ricochet Target */}
+      {currentAction === 'laser_toy' && !isDragging && (
+        <div
+          ref={laserWrapRef}
+          className="pointer-events-none absolute"
+          style={{
+            top: `${Math.round(stageH * (is3DModel ? 0.36 : 0.60))}px`,
+            left: facing === 1 ? `${Math.round(stageW * 0.84)}px` : `${Math.round(stageW * 0.16 - initialLaserLen)}px`,
+            width: `${Math.round(initialLaserLen)}px`,
+            height: '18px',
+            transform: 'translateY(-50%)',
+            zIndex: 15,
+          }}
+        >
+          <div
+            className="chibi-laser-beam w-full h-1.5 mt-1.5 rounded-full"
+            style={{
+              background: `linear-gradient(90deg, #FFFFFF, ${character.laserColor || '#A855F7'})`,
+              boxShadow: `0 0 10px 3px ${character.laserColor || '#A855F7'}, 0 0 22px 6px ${character.laserColor || '#A855F7'}66`,
+            }}
+          />
+          <div
+            className="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full animate-ping"
+            style={{
+              left: facing === 1 ? 'calc(100% - 6px)' : '-4px',
+              background: character.laserColor || '#A855F7',
+            }}
+          />
+        </div>
+      )}
+
+      {/* Live FX: Sleeping Zzz */}
+      {currentAction === 'sleep' && !isDragging && (
+        <div className="pointer-events-none absolute -top-2 right-1" style={{ zIndex: 16 }}>
+          {['Z', 'z', 'z'].map((ch, idx) => (
+            <span
+              key={idx}
+              className="absolute font-black text-indigo-500 dark:text-plum-200"
               style={{
-                padding: '8px 12px',
-                background: characterId === char.id ? 'var(--color-accent)' : 'transparent',
-                color: characterId === char.id ? 'white' : 'var(--color-text-primary)',
-                border: 'none',
-                borderRadius: '8px',
-                textAlign: 'left',
-                fontSize: '12px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
+                fontSize: `${15 - idx * 2}px`,
+                right: `${idx * 6}px`,
+                animation: 'chibi-zzz-float 2.4s ease-in-out infinite',
+                animationDelay: `${idx * 0.65}s`,
               }}
             >
-              <span style={{
-                width: '20px',
-                height: '20px',
-                borderRadius: '50%',
-                background: `linear-gradient(180deg, ${char.hairLight} 0%, ${char.hairMain} 50%, ${char.hairDark} 100%)`,
-              }} />
-              <span>{char.name}</span>
-            </button>
+              {ch}
+            </span>
           ))}
         </div>
       )}
+
+      {/* Live FX: Flying Kiss Hearts */}
+      {currentAction === 'flying_kiss' && !isDragging && (
+        <div className="pointer-events-none absolute top-4 left-1/2" style={{ zIndex: 16 }}>
+          {[0, 1, 2].map((idx) => (
+            <span
+              key={idx}
+              className="absolute text-rose-500"
+              style={{
+                fontSize: `${14 + idx * 2}px`,
+                transform: facing === -1 ? 'scaleX(-1)' : undefined,
+                animation: 'chibi-heart-fly 1.5s ease-out infinite',
+                animationDelay: `${idx * 0.38}s`,
+              }}
+            >
+              💖
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Live FX: Book / Cute Work Motes */}
+      {(currentAction === 'read_book' || currentAction === 'cute_work') && !isDragging && (
+        <div className="pointer-events-none absolute -top-1 left-2 right-2 h-8" style={{ zIndex: 16 }}>
+          {[0, 1, 2].map((idx) => (
+            <span
+              key={idx}
+              className="absolute text-xs"
+              style={{
+                left: `${18 + idx * 28}%`,
+                animation: 'chibi-mote-rise 1.8s ease-out infinite',
+                animationDelay: `${idx * 0.45}s`,
+              }}
+            >
+              {currentAction === 'read_book' ? '✨' : '🌸'}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Character Visual Stage (Live 3D GLB / 1:1 Nendoroid Sprite / Custom / Pending Card) */}
+      <div
+        ref={bodyRef}
+        className={`w-full h-full ${isDragging ? 'chibi-anim-dragged' : is3DModel ? '' : `chibi-anim-${currentAction}`}`}
+        style={{
+          transform: is3DModel
+            ? `translate3d(0, ${Math.round(posRef.current.jumpY)}px, 0)`
+            : `perspective(700px) translate3d(0, ${Math.round(posRef.current.jumpY)}px, 0) scaleX(${facing}) rotateY(${facing === 1 ? -4 : 4}deg)`,
+          transformOrigin: 'center bottom',
+          transition: hovered && !isDragging ? 'filter 180ms ease' : undefined,
+          filter: hovered ? 'brightness(1.06)' : currentAction === 'sleep' ? 'brightness(0.86) saturate(0.92)' : undefined,
+        }}
+      >
+        {is3DModel ? (
+          <Mascot3DStage
+            modelUrl={activeModelUrl}
+            action={currentAction}
+            facing={facing}
+            width={stageW}
+            height={stageH}
+            laserColor={character.laserColor}
+            onReady={(ctrl) => { modelCtrlRef.current = ctrl; }}
+            onError={() => setModelBroken(true)}
+          />
+        ) : useSpriteSheet ? (
+          <div
+            key={`${character.id}-${currentAction}`}
+            role="img"
+            aria-label={`${character.name} (${activeMeta.label})`}
+            className="chibi-pose-pop relative"
+            style={{
+              width: `${stageW}px`,
+              height: `${stageH}px`,
+              filter: 'drop-shadow(0 10px 16px rgba(15,23,42,0.32))',
+            }}
+          >
+            {/* 2.5D Puppet Bone Rig: feathered Head, Torso, and Feet slices */}
+            <div
+              className={`puppet-slice puppet-feet ${currentAction === 'walk' ? 'puppet-feet-walk' : ''}`}
+              style={{
+                backgroundImage: `url(${character.spriteSheet})`,
+                backgroundSize: '400% 200%',
+                backgroundPosition: `${(activeMeta.col / 3) * 100}% ${activeMeta.row * 100}%`,
+              }}
+            />
+            <div
+              className="puppet-slice puppet-torso"
+              style={{
+                backgroundImage: `url(${character.spriteSheet})`,
+                backgroundSize: '400% 200%',
+                backgroundPosition: `${(activeMeta.col / 3) * 100}% ${activeMeta.row * 100}%`,
+              }}
+            />
+            <div
+              className={`puppet-slice puppet-head puppet-head-${currentAction}`}
+              style={{
+                backgroundImage: `url(${character.spriteSheet})`,
+                backgroundSize: '400% 200%',
+                backgroundPosition: `${(activeMeta.col / 3) * 100}% ${activeMeta.row * 100}%`,
+              }}
+            />
+            <img
+              src={character.spriteSheet}
+              alt=""
+              className="hidden"
+              onError={() => setSpriteBroken(true)}
+            />
+          </div>
+        ) : fallbackSrc ? (
+          <div
+            className="realistic-stage-card w-full h-full"
+            style={{
+              border: `1.5px solid ${character.laserColor || '#FB7185'}66`,
+              boxShadow: `0 12px 24px rgba(15,23,42,0.36), 0 0 16px ${character.laserColor || '#FB7185'}33`,
+            }}
+          >
+            <img
+              src={fallbackSrc}
+              alt={character.name}
+              className="w-full h-full object-cover object-top select-none pointer-events-none"
+              style={{ transform: facing === -1 ? 'scaleX(-1)' : undefined }}
+            />
+            <div
+              className="absolute inset-x-0 bottom-0 px-2 py-1 text-center text-[10px] font-bold text-white truncate"
+              style={{
+                background: 'linear-gradient(180deg, transparent, rgba(9,5,18,0.82))',
+                transform: facing === -1 ? 'scaleX(-1)' : undefined,
+              }}
+            >
+              {character.name} · {activeMeta.label}
+            </div>
+          </div>
+        ) : (
+          <div
+            className="realistic-stage-card w-full h-full flex flex-col items-center justify-between p-2 text-center"
+            style={{
+              background: `radial-gradient(circle at 50% 24%, ${character.hairLight}44, transparent 60%), linear-gradient(165deg, ${character.hairDark}EE, ${character.outfitMain}EE)`,
+              border: `1.5px solid ${character.laserColor || '#A855F7'}66`,
+              transform: facing === -1 ? 'scaleX(-1)' : undefined,
+            }}
+          >
+            <span className="text-[8px] uppercase tracking-wider font-bold text-white/80 px-1.5 py-0.5 rounded-full bg-black/30">
+              Wave 2
+            </span>
+            <div
+              className="w-10 h-10 rounded-full flex items-center justify-center font-heading font-extrabold text-sm text-white shadow-inner"
+              style={{
+                background: `linear-gradient(145deg, ${character.eyeMain}, ${character.outfitMain})`,
+                boxShadow: `0 0 14px ${character.laserColor || '#A855F7'}66`,
+              }}
+            >
+              {character.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+            </div>
+            <div className="w-full">
+              <div className="text-[10px] font-bold text-white truncate">{character.name}</div>
+              <div className="text-[8px] text-white/75 truncate">{activeMeta.label}</div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Sparkle Burst on Tap */}
+      {sparkles.map((s) => (
+        <div
+          key={s.id}
+          className="pointer-events-none absolute top-1/2 left-1/2 w-2.5 h-2.5"
+          style={{
+            '--angle': `${s.angle}deg`,
+            background: character.laserColor || '#FB7185',
+            clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)',
+            animation: 'chibi-sparkle-burst 0.75s ease-out forwards',
+            animationDelay: `${s.delay}ms`,
+            zIndex: 22,
+          }}
+        />
+      ))}
     </div>
   );
 });

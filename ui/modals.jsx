@@ -308,6 +308,10 @@ const SettingsModal = ({
   setTempOpencodeZenKey,
   tempOpencodeZenModel,
   setTempOpencodeZenModel,
+  tempNvidiaKey,
+  setTempNvidiaKey,
+  tempNvidiaModel,
+  setTempNvidiaModel,
   tempThinkingMode,
   setTempThinkingMode,
   backendProvidersInfo,
@@ -551,6 +555,34 @@ const SettingsModal = ({
             </div>
           )}
 
+          {tempApiProvider === 'nvidia' && (
+            <div className="space-y-2">
+              <label htmlFor="cfg-nvidia-key" className="text-xs font-semibold block">NVIDIA API Key</label>
+              <input
+                id="cfg-nvidia-key"
+                type="password"
+                value={tempNvidiaKey}
+                onChange={(e) => setTempNvidiaKey(e.target.value)}
+                placeholder="nvapi-..."
+                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+              />
+              <label htmlFor="cfg-nvidia-model" className="text-xs font-semibold block">NVIDIA Vision Model</label>
+              <select
+                id="cfg-nvidia-model"
+                value={tempNvidiaModel}
+                onChange={(e) => setTempNvidiaModel(e.target.value)}
+                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+              >
+                {FREE_PROVIDERS.nvidia.models.map((m) => (
+                  <option key={m.id} value={m.id}>{m.label}</option>
+                ))}
+              </select>
+              <p className="text-xs text-cyan-700 dark:text-cyan-300 font-medium">
+                Auto-selected for video calls & image sharing (Nemotron 3 Nano vision-capable)
+              </p>
+            </div>
+          )}
+
           <div className="flex items-center justify-between pt-1">
             <span className="text-xs font-semibold text-slate-800 dark:text-plum-100">Deep Reasoning Mode</span>
             <button
@@ -772,6 +804,29 @@ const CallOverlayModal = ({
   useFocusTrap(!!activeCall, callPanelRef, onEndCall);
   if (!activeCall) return null;
 
+  // Capture current video frame as base64 JPEG from callVideoRef (user's camera feed)
+  const captureVideoFrame = useCallback(() => {
+    if (!callVideoRef || !callVideoRef.current) return null;
+    const video = callVideoRef.current;
+    if (video.readyState < 2 || !video.videoWidth) return null;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      // Mirror for front camera (PiP shows mirrored)
+      if (video.style.transform?.includes('scaleX(-1)')) {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.8).split(',')[1]; // Return base64 without data URL prefix
+    } catch (e) {
+      return null;
+    }
+  }, [callVideoRef]);
+
   const formatted = `${String(Math.floor(callTime / 60)).padStart(2, '0')}:${String(callTime % 60).padStart(2, '0')}`;
   const phaseLabel = callStatus !== 'Connected'
     ? callStatus
@@ -803,7 +858,9 @@ const CallOverlayModal = ({
     const clean = quickSay.trim();
     if (!clean) return;
     setQuickSay('');
-    onSendCallText(clean);
+    const isVideoCall = activeCall === 'Video';
+    const imageBase64 = isVideoCall ? captureVideoFrame() : null;
+    onSendCallText(clean, { isVideoCall, imageBase64 });
   };
 
   return (
@@ -936,7 +993,11 @@ const CallOverlayModal = ({
                 <button
                   key={chip}
                   type="button"
-                  onClick={() => onSendCallText(chip)}
+                  onClick={() => {
+                    const isVideoCall = activeCall === 'Video';
+                    const imageBase64 = isVideoCall ? captureVideoFrame() : null;
+                    onSendCallText(chip, { isVideoCall, imageBase64 });
+                  }}
                   className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-medium text-white/90 btn-press"
                 >
                   {chip}
@@ -1488,6 +1549,257 @@ const TinyTtsModal = ({
             );
           })}
         </div>
+      </div>
+    </ModalDialog>
+  );
+};
+
+// ─── Realistic 3D CGI Companion Gallery Modal ────────────────────────
+const MascotGalleryModal = ({
+  isOpen,
+  onClose,
+  selectedId,
+  onSelectCharacter,
+  customImages = {},
+  onUploadImage,
+  onClearImage,
+  customModelName = '',
+  onImportModel,
+  onClearModel,
+}) => {
+  const [seriesFilter, setSeriesFilter] = useState('All');
+  const [uploadError, setUploadError] = useState('');
+  const fileInputRef = useRef(null);
+  const modelInputRef = useRef(null);
+  const uploadTargetIdRef = useRef('');
+
+  const visibleChars = useMemo(() => {
+    const base = seriesFilter === 'All'
+      ? ANIME_MASCOT_CHARACTERS
+      : ANIME_MASCOT_CHARACTERS.filter((c) => c.seriesGroup === seriesFilter);
+    // Sort playable packs (3D GLB, 8/8 Nendoroid, 4/8 Nendoroid, Custom) first
+    const rank = (c) => {
+      if (customImages[c.id]) return 1;
+      if (c.modelUrl) return 0;
+      if (c.spriteSheet && c.sheetPoses !== 4) return 2;
+      if (c.spriteSheet) return 3;
+      if (c.fallbackPortrait) return 4;
+      return 5;
+    };
+    return [...base].sort((a, b) => rank(a) - rank(b));
+  }, [seriesFilter, customImages]);
+
+  const handlePickModel = (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const lower = (file.name || '').toLowerCase();
+    if (!lower.endsWith('.glb') && !lower.endsWith('.vrm')) {
+      setUploadError('Please select a rigged .glb or .vrm 3D model file.');
+      return;
+    }
+    setUploadError('');
+    onImportModel?.(file);
+    onClose();
+  };
+
+  const handlePickFile = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    const targetId = uploadTargetIdRef.current;
+    if (!file || !targetId) return;
+    setUploadError('');
+    try {
+      const compressed = await compressImageFile(file, 512);
+      onUploadImage?.(targetId, compressed);
+      onSelectCharacter?.(targetId);
+    } catch (err) {
+      setUploadError(err?.message || 'Could not process selected image.');
+    }
+  };
+
+  return (
+    <ModalDialog isOpen={isOpen} onClose={onClose} titleId="mascot-gallery-title" maxWidth="max-w-2xl">
+      <div className="flex items-center justify-between border-b border-pastelPink-200/40 dark:border-plum-800 pb-3 mb-3 shrink-0">
+        <div>
+          <h2 id="mascot-gallery-title" className="font-heading font-bold text-lg text-slate-900 dark:text-white">
+            3D Chibi Character Gallery ({ANIME_MASCOT_CHARACTERS.length})
+          </h2>
+          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+            Active 3D &amp; Nendoroid companions — auto-saves character, pose, position &amp; imported models.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="touch-target rounded-xl flex items-center justify-center hover:bg-pastelPink-50 dark:hover:bg-plum-800"
+          aria-label="Close character gallery"
+        >
+          <Icon name="x" className="w-5 h-5" />
+        </button>
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handlePickFile}
+      />
+      <input
+        ref={modelInputRef}
+        type="file"
+        accept=".glb,.vrm,model/gltf-binary"
+        className="hidden"
+        onChange={handlePickModel}
+      />
+
+      <div className="mb-2.5 flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-cyan-50/70 dark:bg-plum-900/60 border border-cyan-200/70 dark:border-plum-700 shrink-0">
+        <div className="min-w-0">
+          <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
+            {customModelName ? `Auto-saved 3D Model: ${customModelName}` : 'Import Custom 3D Rigged Model (.glb / .vrm)'}
+          </div>
+          <div className="text-[10px]" style={{ color: 'var(--color-text-secondary)' }}>
+            {customModelName
+              ? 'Stored on device · Reloads automatically on reopen'
+              : 'Auto-saved on device · VRoid J_Bip_* & Mixamo bones + hair/skirt sway'}
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => modelInputRef.current?.click()}
+            className="px-2.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-[11px] font-bold btn-press"
+          >
+            Import .glb
+          </button>
+          {customModelName && (
+            <button
+              type="button"
+              onClick={() => onClearModel?.()}
+              className="px-2 py-1.5 rounded-xl border border-slate-300 dark:border-plum-700 text-[11px] font-bold text-slate-700 dark:text-plum-200"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
+
+      {uploadError && (
+        <p role="alert" className="mb-2 text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 px-3 py-2 rounded-xl border border-red-200 dark:border-red-800 shrink-0">
+          {uploadError}
+        </p>
+      )}
+
+      {/* Series Filter Tabs */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-3 shrink-0">
+        {MASCOT_SERIES_GROUPS.map((grp) => (
+          <button
+            key={grp}
+            type="button"
+            onClick={() => setSeriesFilter(grp)}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+              seriesFilter === grp
+                ? 'bg-pastelPink-500 dark:bg-plum-500 text-white'
+                : 'bg-pastelPink-50 dark:bg-plum-900 text-slate-700 dark:text-plum-200 hover:bg-pastelPink-100 dark:hover:bg-plum-800'
+            }`}
+          >
+            {grp}
+          </button>
+        ))}
+      </div>
+
+      {/* Character Cards Grid */}
+      <div className="overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        {visibleChars.map((char) => {
+          const isSelected = char.id === selectedId;
+          const customSrc = customImages[char.id] || '';
+          const previewSrc = customSrc || char.thumbUrl || char.fallbackPortrait || '';
+          return (
+            <div
+              key={char.id}
+              className={`p-3 rounded-2xl border text-left transition-all flex flex-col items-center gap-2 ${
+                isSelected
+                  ? 'border-pastelPink-500 dark:border-plum-400 bg-pastelPink-50/70 dark:bg-plum-900/80 ring-2 ring-pastelPink-400/40'
+                  : 'border-pastelPink-200/70 dark:border-plum-800 bg-white/80 dark:bg-plum-950/60'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectCharacter(char.id);
+                  onClose();
+                }}
+                className="w-full flex flex-col items-center gap-2 btn-press"
+              >
+                <div
+                  className="relative w-24 h-24 rounded-2xl flex items-center justify-center overflow-hidden border border-pastelPink-200/50 dark:border-plum-700/60 shadow-sm"
+                  style={{
+                    background: previewSrc && char.thumbUrl && !customSrc
+                      ? 'radial-gradient(circle at 50% 35%, rgba(255,255,255,0.92), rgba(241,234,248,0.85))'
+                      : `radial-gradient(circle at 50% 24%, ${char.hairLight}44, transparent 65%), linear-gradient(160deg, ${char.hairDark}, ${char.outfitMain})`,
+                  }}
+                >
+                  {previewSrc ? (
+                    <img
+                      src={previewSrc}
+                      alt={char.name}
+                      className={`w-full h-full ${char.thumbUrl && !customSrc ? 'object-contain p-1' : 'object-cover object-top'}`}
+                    />
+                  ) : (
+                    <div className="flex flex-col items-center gap-1 px-1 text-center">
+                      <span
+                        className="w-9 h-9 rounded-full flex items-center justify-center font-heading font-extrabold text-sm text-white"
+                        style={{ background: `linear-gradient(145deg, ${char.eyeMain}, ${char.outfitMain})` }}
+                      >
+                        {char.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+                      </span>
+                      <span className="text-[9px] font-semibold text-white/75">Wave 2</span>
+                    </div>
+                  )}
+                  <span className={`absolute top-1 right-1 px-1.5 py-0.5 rounded-full text-[8px] font-bold text-white shadow ${
+                    customSrc ? 'bg-emerald-600' : char.modelUrl ? 'bg-cyan-600' : char.sheetPoses === 4 ? 'bg-amber-600' : char.spriteSheet ? 'bg-violet-600' : previewSrc ? 'bg-rose-600' : 'bg-slate-700/90'
+                  }`}>
+                    {customSrc ? 'Custom' : char.modelUrl ? '3D GLB' : char.sheetPoses === 4 ? '4/8 3D' : char.spriteSheet ? '3D Chibi' : previewSrc ? 'Portrait' : 'Soon'}
+                  </span>
+                </div>
+                <div className="w-full text-center">
+                  <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{char.name}</div>
+                  <div className="text-[10px] font-semibold text-pastelPink-600 dark:text-plum-300 truncate">{char.anime}</div>
+                  <div className="text-[10px] mt-0.5 line-clamp-1" style={{ color: 'var(--color-text-secondary)' }}>
+                    {char.tagline}
+                  </div>
+                  {char.credit && (
+                    <div className="text-[9px] mt-0.5 opacity-65 truncate">{char.credit}</div>
+                  )}
+                </div>
+              </button>
+
+              <div className="w-full flex items-center gap-1 pt-1 border-t border-pastelPink-100/70 dark:border-plum-800/70">
+                <button
+                  type="button"
+                  onClick={() => {
+                    uploadTargetIdRef.current = char.id;
+                    fileInputRef.current?.click();
+                  }}
+                  className="flex-1 py-1 rounded-lg bg-pastelPink-100 hover:bg-pastelPink-200 dark:bg-plum-800 dark:hover:bg-plum-700 text-[10px] font-bold text-pastelPink-800 dark:text-plum-100"
+                >
+                  {customSrc ? 'Replace Photo' : 'Upload Photo'}
+                </button>
+                {customSrc && (
+                  <button
+                    type="button"
+                    onClick={() => onClearImage?.(char.id)}
+                    aria-label={`Clear custom photo for ${char.name}`}
+                    className="px-2 py-1 rounded-lg border border-pastelPink-200 dark:border-plum-700 text-[10px] font-bold text-red-600 dark:text-red-300"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </ModalDialog>
   );

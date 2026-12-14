@@ -109,14 +109,14 @@ class IndianPersonaAndSelfImprovementLoopTest(unittest.TestCase):
             self.assertNotIn("AI:", docs[0])
 
         bf_prompt = build_girlfriend_system_prompt(
-            {"mod": "tsundere", "gender_mode": "boyfriend", "user_name": "Ananya", "affection": 200},
+            {"mod": "nakhrewali", "gender_mode": "boyfriend", "user_name": "Ananya", "affection": 200},
             deep_emotion={"primary": "happy", "valence": 0.6, "arousal": 0.4, "strategy": "playful_tease", "needs": ["celebration"]},
         )
         self.assertNotIn("his hoodie", bf_prompt.lower())
         self.assertNotIn("him:", bf_prompt.lower())
 
         thought = "[Thinking: She sounds stressed so keep it warm and grounding.]\n\n" + ("word " * 12) + "Arre tension mat le jaan, main hoon na."
-        enforced, _, needs_rewrite = enforce_girlfriend_reply(thought, "Bahut tension ho rahi hai", {"mod": "friendly", "gender_mode": "girlfriend"})
+        enforced, _, needs_rewrite = enforce_girlfriend_reply(thought, "Bahut tension ho rahi hai", {"mod": "pyaari", "gender_mode": "girlfriend"})
         self.assertTrue(enforced.startswith("[Thinking:"))
         self.assertIn("Arre tension mat le jaan", enforced)
 
@@ -130,10 +130,10 @@ class IndianPersonaAndSelfImprovementLoopTest(unittest.TestCase):
         self.assertGreaterEqual(len(held_out), 12)
         self.assertEqual(set(s["id"] for s in held_in) & set(s["id"] for s in held_out), set())
 
-        self.assertFalse(evaluate_reply("Hey User! I'm so glad to see you!", "Hey", "friendly", "girlfriend")["passed"])
-        self.assertFalse(evaluate_reply("You're so wonderful~", "I feel really lonely and tired today", "dere", "girlfriend")["passed"])
-        self.assertFalse(evaluate_reply("Deep. Like ocean trenches.", "It's raining outside", "emo", "girlfriend")["passed"])
-        self.assertFalse(evaluate_reply("Bas chill kar raha tha aaj.", "kya kar rahe ho", "friendly", "girlfriend")["passed"])
+        self.assertFalse(evaluate_reply("Hey User! I'm so glad to see you!", "Hey", "pyaari", "girlfriend")["passed"])
+        self.assertFalse(evaluate_reply("You're so wonderful~", "I feel really lonely and tired today", "softie", "girlfriend")["passed"])
+        self.assertFalse(evaluate_reply("Deep. Like ocean trenches.", "It's raining outside", "raatwali", "girlfriend")["passed"])
+        self.assertFalse(evaluate_reply("Bas chill kar raha tha aaj.", "kya kar rahe ho", "pyaari", "girlfriend")["passed"])
 
         self.assertFalse(accept_candidate({"held_in": 0.90, "held_out": 0.78}, {"held_in": 0.80, "held_out": 0.80}, {"diff_lines": 5, "collapse_ratio": 1.0}))
         self.assertFalse(accept_candidate({"held_in": 0.85, "held_out": 0.85}, {"held_in": 0.85, "held_out": 0.85}, {"diff_lines": 0, "collapse_ratio": 1.0}))
@@ -161,7 +161,7 @@ class IndianPersonaAndSelfImprovementLoopTest(unittest.TestCase):
             "  encrypt: detectLocalIntent('Please encrypt the zip'),"
             "  gloves: detectLocalIntent('Wear gloves outside'),"
             "  proDropFix: fixHinglishGenderClient('bas chill kar raha tha', 'girlfriend'),"
-            "  thinkGuard: enforceGirlfriendReplyClient('[Thinking: quick thought]\\n\\nAs an AI companion I cannot date.', 'hey', 'girlfriend').needsRewrite"
+            "  thinkGuard: enforceGirlfriendReplyClient('[Thinking: quick thought]\\\\n\\\\nAs an AI companion I cannot date.', 'hey', 'girlfriend').needsRewrite"
             "}));"
         )
         out = subprocess.check_output(["node", "-e", node_code], text=True)
@@ -178,7 +178,7 @@ class IndianPersonaAndSelfImprovementLoopTest(unittest.TestCase):
 
         # 1. Boyfriend prompt must not inherit default Sofia name or bio
         bf_sys = build_girlfriend_system_prompt(
-            {"mod": "friendly", "gender_mode": "boyfriend", "user_name": "Riya", "mood_state": "Flirty", "response_style": "teasing"},
+            {"mod": "pyaari", "gender_mode": "boyfriend", "user_name": "Riya", "mood_state": "Flirty", "response_style": "teasing"},
             companion_profile={"name": "Sofia", "bio": "22 · Design student, masala chai & late-night banter ✨"},
         )
         self.assertNotIn("Sofia", bf_sys)
@@ -187,13 +187,13 @@ class IndianPersonaAndSelfImprovementLoopTest(unittest.TestCase):
         self.assertIn("teasing", bf_sys.lower())
 
         # 2. Firewall clapback & apology must pass _WARMTH_MARKERS cleanly
-        fw_ev = evaluate_reply("Excuse me?! Ab mujhe bot bulaoge? 🙄 Text me nicely before I mute you!", "Wait are you just a chatbot?", "friendly", "girlfriend")
+        fw_ev = evaluate_reply("Excuse me?! Ab mujhe bot bulaoge? 🙄 Text me nicely before I mute you!", "Wait are you just a chatbot?", "pyaari", "girlfriend")
         self.assertTrue(fw_ev["passed"], fw_ev)
-        ap_ev = evaluate_reply("Fine, forgiven… on the condition you spoil me later 😉", "Sorry I forgot to text earlier", "dere", "girlfriend")
+        ap_ev = evaluate_reply("Fine, forgiven… on the condition you spoil me later 😉", "Sorry I forgot to text earlier", "softie", "girlfriend")
         self.assertTrue(ap_ev["passed"], ap_ev)
 
-        # 3. Unclosed <think> tags truncated at token budget must strip cleanly
-        _, cleaned = strip_thinking_blocks("Haan batao <think>long internal chain of thought")
+        # 3. Unclosed </think>/think> tags truncated at token budget must strip cleanly
+        _, cleaned = strip_thinking_blocks("Haan batao </think>/think>long internal chain of thought")
         self.assertEqual(cleaned, "Haan batao")
 
         # 4. detectDefaultEngineMode & SofiaAndroid.updateTaskIdentity must exist & execute cleanly
@@ -257,12 +257,12 @@ class IndianPersonaAndSelfImprovementLoopTest(unittest.TestCase):
         # 5. Mod fallback hits gender intent pool + intent guards for quit/pretty/hot
         self.assertEqual(Brain.detect_intent("I didn't quit my job today"), "default")
         self.assertEqual(Brain.detect_intent("Hot coffee pi raha hoon"), "default")
-        pool = Brain._resolve_pool("boyfriend", "tsundere", "apology", prefer_hinglish=True)
+        pool = Brain._resolve_pool("boyfriend", "nakhrewali", "apology", prefer_hinglish=True)
         self.assertTrue(any("maaf" in r.lower() or "gussa" in r.lower() for r in pool), pool)
         fw_bf = Brain.handle_firewall_violation(["JAILBREAK"], gender="boyfriend", prefer_hinglish=True)
         self.assertNotIn("rahungi", fw_bf)
         st = default_state()
-        st["mod"] = "tsundere"
+        st["mod"] = "nakhrewali"
         st["gender_mode"] = "boyfriend"
         r = Brain.build_contextual_response("Hello!", Brain.analyze("Hello!", "greeting"), "greeting", st, [])
         self.assertTrue(r)

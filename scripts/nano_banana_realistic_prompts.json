@@ -1,0 +1,38 @@
+{
+  "styleHeader": "Unreal Engine 5 / Final Fantasy VII Remake AAA 3D CGI character render, realistic human proportions (6.5 to 7 heads tall), realistic subsurface-scattered skin, fine individual hair strands, realistic cloth/leather/silk PBR fabric textures, natural expressive eyes, cinematic soft studio rim lighting, full-body head-to-toe framing in clean equally spaced 2x2 quadrants with generous spacing, NO grid lines, NO text, NO labels, NO floor shadow, NO cartoon, NO 2D cel-shading, NO chibi/big-head toy proportions.",
+  "sheetA_poses": {
+    "top_left": "Full-body standing front-facing 3/4 pose with a warm natural smile",
+    "top_right": "Full-body side-3/4 natural walking mid-stride pose facing right",
+    "bottom_left": "Cozy curled-up / seated resting sleeping pose with peaceful closed eyes",
+    "bottom_right": "Charming winking pose blowing a flying kiss with hand near lips"
+  },
+  "sheetB_poses": {
+    "top_left": "Joyful mid-air leaping/jumping pose with arms raised happily",
+    "top_right": "Full-body standing/seated intently reading an open realistic hardcover book",
+    "bottom_left": "Playful full-body action pose aiming a sleek colorful toy sci-fi laser blaster to the right",
+    "bottom_right": "Cute everyday chore pose happily sweeping with a realistic wooden broom"
+  },
+  "characters": [
+    {
+      "id": "sofia",
+      "name": "Sofia",
+      "anime": "Original Companion",
+      "chromaBg": "#00FF00",
+      "appearance": "Young South Asian / warm brown-haired woman matching realistic portrait sofia_avatar.jpg: soft wavy chestnut hair pinned casually with a small crimson rose hairclip, warm hazel-rose eyes, cream cable-knit cardigan over a soft rose dress and boots, realistic warm smile"
+    },
+    {
+      "id": "yumiella",
+      "name": "Yumiella Dolkness",
+      "anime": "Villainess Level 99",
+      "chromaBg": "#00FF00",
+      "appearance": "Realistic AAA 3D CGI young noblewoman cosplay likeness of Yumiella Dolkness: waist-length silky jet-black straight hair with subtle violet rim reflection, sharp deep violet eyes, tailored dark charcoal-black royal academy uniform jacket and pleated skirt with crimson ribbon and thigh-high dark stockings, faint glowing amethyst magic sphere floating beside palm"
+    },
+    {
+      "id": "hanabi",
+      "name": "Hanabi Hyuga",
+      "anime": "Naruto",
+      "chromaBg": "#00FF00",
+      "appearance": "Realistic AAA 3D CGI kunoichi cosplay likeness of Hanabi Hyuga: silky chestnut-brown hair, pale lavender Byakugan eyes, warm burnt-orange and cream traditional Hyuga layered kimono-tunic with sash and shinobi sandals"
+    }
+  ]
+}

@@ -45,7 +45,8 @@ class BrainLearnerAndSleepConsolidationTest(unittest.TestCase):
         from brain_learner import NeuralTraitMLP, TRAIT_KEYS, extract_turn_features
 
         mlp = NeuralTraitMLP()
-        self.assertEqual(mlp.param_count(), 282)
+        # 17 inputs * 12 hidden + 12 + 12 * 6 + 6 = 204 + 12 + 72 + 6 = 294
+        self.assertEqual(mlp.param_count(), 294)
 
         ep = {
             "user": "Yaar aaj bahut maza aaya, haha love this",
@@ -54,11 +55,12 @@ class BrainLearnerAndSleepConsolidationTest(unittest.TestCase):
             "is_hinglish": True,
             "feedback": 0.65,
             "intent": "joke",
-            "mod": "friendly",
+            "mod": "pyaari",  # canonical key
             "gender": "girlfriend",
         }
         x = extract_turn_features(ep)
         before_pred = mlp.predict_traits(x)
+        # targets: warmth, teasing, hinglish_affinity, brevity, empathy_depth, chaos
         targets = [0.85, 0.80, 0.85, 0.75, 0.60, 0.80]
         losses = [mlp.train_step(x, targets, lr=0.05, salience=1.1, ewc_lambda=0.015) for _ in range(18)]
         after_pred = mlp.predict_traits(x)
@@ -84,7 +86,7 @@ class BrainLearnerAndSleepConsolidationTest(unittest.TestCase):
                 valence=0.0,
                 arousal=0.0,
                 is_hinglish=False,
-                mod="friendly",
+                mod="pyaari",  # canonical key
                 gender="girlfriend",
             ))
             self.assertEqual(sc.pending_count(), 0)
@@ -97,7 +99,7 @@ class BrainLearnerAndSleepConsolidationTest(unittest.TestCase):
                 valence=0.65,
                 arousal=0.45,
                 is_hinglish=True,
-                mod="friendly",
+                mod="pyaari",  # canonical key
                 gender="girlfriend",
                 face_emotion={"emotion": "neutral", "confidence": 0.6},
             ))
@@ -128,7 +130,7 @@ class BrainLearnerAndSleepConsolidationTest(unittest.TestCase):
         c1 = self.client.post("/chat", json={"message": "Yaar aaj coffee pi raha hoon haha"})
         self.assertEqual(c1.status_code, 200)
         st1 = self.client.get("/brain/status").json()
-        self.assertEqual(st1["neural_params"], 282)
+        self.assertEqual(st1["neural_params"], 294)  # 17*12 + 12 + 12*6 + 6 = 294
         self.assertGreaterEqual(st1["pending_episodes"], 1)
 
         # LAN client blocked without token
@@ -162,7 +164,7 @@ class BrainLearnerAndSleepConsolidationTest(unittest.TestCase):
             "global.localStorage = { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };"
             + consts_src.replace("const ", "var ") + "\n"
             + client_src
-            + "\nIdleBrainEngine.recordEpisode({ userText: 'Actually I like momos haha ❤️', aiReply: 'Yum!', intent: 'praise', mod: 'friendly', gender: 'girlfriend' });"
+            + "\nIdleBrainEngine.recordEpisode({ userText: 'Actually I like momos haha ❤️', aiReply: 'Yum!', intent: 'praise', mod: 'pyaari', gender: 'girlfriend' });"
             + "const res = IdleBrainEngine.consolidate(['Dislikes momos']);"
             + "const hint = IdleBrainEngine.summarizePrompt();"
             + "const cleared = IdleBrainEngine.forgetAll();"

@@ -8,19 +8,10 @@ function _possibleConstructorReturn(self, call) { if (call && (_typeof(call) ===
 function _assertThisInitialized(self) { if (self === void 0) { throw new ReferenceError("this hasn't been initialised - super() hasn't been called"); } return self; }
 function _isNativeReflectConstruct() { if (typeof Reflect === "undefined" || !Reflect.construct) return false; if (Reflect.construct.sham) return false; if (typeof Proxy === "function") return true; try { Boolean.prototype.valueOf.call(Reflect.construct(Boolean, [], function () {})); return true; } catch (e) { return false; } }
 function _getPrototypeOf(o) { _getPrototypeOf = Object.setPrototypeOf ? Object.getPrototypeOf.bind() : function _getPrototypeOf(o) { return o.__proto__ || Object.getPrototypeOf(o); }; return _getPrototypeOf(o); }
-function _typeof(obj) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (obj) { return typeof obj; } : function (obj) { return obj && "function" == typeof Symbol && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj; }, _typeof(obj); }
-function _regeneratorRuntime() { "use strict"; _regeneratorRuntime = function _regeneratorRuntime() { return exports; }; var exports = {}, Op = Object.prototype, hasOwn = Op.hasOwnProperty, defineProperty = Object.defineProperty || function (obj, key, desc) { obj[key] = desc.value; }, $Symbol = "function" == typeof Symbol ? Symbol : {}, iteratorSymbol = $Symbol.iterator || "@@iterator", asyncIteratorSymbol = $Symbol.asyncIterator || "@@asyncIterator", toStringTagSymbol = $Symbol.toStringTag || "@@toStringTag"; function define(obj, key, value) { return Object.defineProperty(obj, key, { value: value, enumerable: !0, configurable: !0, writable: !0 }), obj[key]; } try { define({}, ""); } catch (err) { define = function define(obj, key, value) { return obj[key] = value; }; } function wrap(innerFn, outerFn, self, tryLocsList) { var protoGenerator = outerFn && outerFn.prototype instanceof Generator ? outerFn : Generator, generator = Object.create(protoGenerator.prototype), context = new Context(tryLocsList || []); return defineProperty(generator, "_invoke", { value: makeInvokeMethod(innerFn, self, context) }), generator; } function tryCatch(fn, obj, arg) { try { return { type: "normal", arg: fn.call(obj, arg) }; } catch (err) { return { type: "throw", arg: err }; } } exports.wrap = wrap; var ContinueSentinel = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} var IteratorPrototype = {}; define(IteratorPrototype, iteratorSymbol, function () { return this; }); var getProto = Object.getPrototypeOf, NativeIteratorPrototype = getProto && getProto(getProto(values([]))); NativeIteratorPrototype && NativeIteratorPrototype !== Op && hasOwn.call(NativeIteratorPrototype, iteratorSymbol) && (IteratorPrototype = NativeIteratorPrototype); var Gp = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(IteratorPrototype); function defineIteratorMethods(prototype) { ["next", "throw", "return"].forEach(function (method) { define(prototype, method, function (arg) { return this._invoke(method, arg); }); }); } function AsyncIterator(generator, PromiseImpl) { function invoke(method, arg, resolve, reject) { var record = tryCatch(generator[method], generator, arg); if ("throw" !== record.type) { var result = record.arg, value = result.value; return value && "object" == _typeof(value) && hasOwn.call(value, "__await") ? PromiseImpl.resolve(value.__await).then(function (value) { invoke("next", value, resolve, reject); }, function (err) { invoke("throw", err, resolve, reject); }) : PromiseImpl.resolve(value).then(function (unwrapped) { result.value = unwrapped, resolve(result); }, function (error) { return invoke("throw", error, resolve, reject); }); } reject(record.arg); } var previousPromise; defineProperty(this, "_invoke", { value: function value(method, arg) { function callInvokeWithMethodAndArg() { return new PromiseImpl(function (resolve, reject) { invoke(method, arg, resolve, reject); }); } return previousPromise = previousPromise ? previousPromise.then(callInvokeWithMethodAndArg, callInvokeWithMethodAndArg) : callInvokeWithMethodAndArg(); } }); } function makeInvokeMethod(innerFn, self, context) { var state = "suspendedStart"; return function (method, arg) { if ("executing" === state) throw new Error("Generator is already running"); if ("completed" === state) { if ("throw" === method) throw arg; return doneResult(); } for (context.method = method, context.arg = arg;;) { var delegate = context.delegate; if (delegate) { var delegateResult = maybeInvokeDelegate(delegate, context); if (delegateResult) { if (delegateResult === ContinueSentinel) continue; return delegateResult; } } if ("next" === context.method) context.sent = context._sent = context.arg;else if ("throw" === context.method) { if ("suspendedStart" === state) throw state = "completed", context.arg; context.dispatchException(context.arg); } else "return" === context.method && context.abrupt("return", context.arg); state = "executing"; var record = tryCatch(innerFn, self, context); if ("normal" === record.type) { if (state = context.done ? "completed" : "suspendedYield", record.arg === ContinueSentinel) continue; return { value: record.arg, done: context.done }; } "throw" === record.type && (state = "completed", context.method = "throw", context.arg = record.arg); } }; } function maybeInvokeDelegate(delegate, context) { var methodName = context.method, method = delegate.iterator[methodName]; if (undefined === method) return context.delegate = null, "throw" === methodName && delegate.iterator.return && (context.method = "return", context.arg = undefined, maybeInvokeDelegate(delegate, context), "throw" === context.method) || "return" !== methodName && (context.method = "throw", context.arg = new TypeError("The iterator does not provide a '" + methodName + "' method")), ContinueSentinel; var record = tryCatch(method, delegate.iterator, context.arg); if ("throw" === record.type) return context.method = "throw", context.arg = record.arg, context.delegate = null, ContinueSentinel; var info = record.arg; return info ? info.done ? (context[delegate.resultName] = info.value, context.next = delegate.nextLoc, "return" !== context.method && (context.method = "next", context.arg = undefined), context.delegate = null, ContinueSentinel) : info : (context.method = "throw", context.arg = new TypeError("iterator result is not an object"), context.delegate = null, ContinueSentinel); } function pushTryEntry(locs) { var entry = { tryLoc: locs[0] }; 1 in locs && (entry.catchLoc = locs[1]), 2 in locs && (entry.finallyLoc = locs[2], entry.afterLoc = locs[3]), this.tryEntries.push(entry); } function resetTryEntry(entry) { var record = entry.completion || {}; record.type = "normal", delete record.arg, entry.completion = record; } function Context(tryLocsList) { this.tryEntries = [{ tryLoc: "root" }], tryLocsList.forEach(pushTryEntry, this), this.reset(!0); } function values(iterable) { if (iterable) { var iteratorMethod = iterable[iteratorSymbol]; if (iteratorMethod) return iteratorMethod.call(iterable); if ("function" == typeof iterable.next) return iterable; if (!isNaN(iterable.length)) { var i = -1, next = function next() { for (; ++i < iterable.length;) if (hasOwn.call(iterable, i)) return next.value = iterable[i], next.done = !1, next; return next.value = undefined, next.done = !0, next; }; return next.next = next; } } return { next: doneResult }; } function doneResult() { return { value: undefined, done: !0 }; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, defineProperty(Gp, "constructor", { value: GeneratorFunctionPrototype, configurable: !0 }), defineProperty(GeneratorFunctionPrototype, "constructor", { value: GeneratorFunction, configurable: !0 }), GeneratorFunction.displayName = define(GeneratorFunctionPrototype, toStringTagSymbol, "GeneratorFunction"), exports.isGeneratorFunction = function (genFun) { var ctor = "function" == typeof genFun && genFun.constructor; return !!ctor && (ctor === GeneratorFunction || "GeneratorFunction" === (ctor.displayName || ctor.name)); }, exports.mark = function (genFun) { return Object.setPrototypeOf ? Object.setPrototypeOf(genFun, GeneratorFunctionPrototype) : (genFun.__proto__ = GeneratorFunctionPrototype, define(genFun, toStringTagSymbol, "GeneratorFunction")), genFun.prototype = Object.create(Gp), genFun; }, exports.awrap = function (arg) { return { __await: arg }; }, defineIteratorMethods(AsyncIterator.prototype), define(AsyncIterator.prototype, asyncIteratorSymbol, function () { return this; }), exports.AsyncIterator = AsyncIterator, exports.async = function (innerFn, outerFn, self, tryLocsList, PromiseImpl) { void 0 === PromiseImpl && (PromiseImpl = Promise); var iter = new AsyncIterator(wrap(innerFn, outerFn, self, tryLocsList), PromiseImpl); return exports.isGeneratorFunction(outerFn) ? iter : iter.next().then(function (result) { return result.done ? result.value : iter.next(); }); }, defineIteratorMethods(Gp), define(Gp, toStringTagSymbol, "Generator"), define(Gp, iteratorSymbol, function () { return this; }), define(Gp, "toString", function () { return "[object Generator]"; }), exports.keys = function (val) { var object = Object(val), keys = []; for (var key in object) keys.push(key); return keys.reverse(), function next() { for (; keys.length;) { var key = keys.pop(); if (key in object) return next.value = key, next.done = !1, next; } return next.done = !0, next; }; }, exports.values = values, Context.prototype = { constructor: Context, reset: function reset(skipTempReset) { if (this.prev = 0, this.next = 0, this.sent = this._sent = undefined, this.done = !1, this.delegate = null, this.method = "next", this.arg = undefined, this.tryEntries.forEach(resetTryEntry), !skipTempReset) for (var name in this) "t" === name.charAt(0) && hasOwn.call(this, name) && !isNaN(+name.slice(1)) && (this[name] = undefined); }, stop: function stop() { this.done = !0; var rootRecord = this.tryEntries[0].completion; if ("throw" === rootRecord.type) throw rootRecord.arg; return this.rval; }, dispatchException: function dispatchException(exception) { if (this.done) throw exception; var context = this; function handle(loc, caught) { return record.type = "throw", record.arg = exception, context.next = loc, caught && (context.method = "next", context.arg = undefined), !!caught; } for (var i = this.tryEntries.length - 1; i >= 0; --i) { var entry = this.tryEntries[i], record = entry.completion; if ("root" === entry.tryLoc) return handle("end"); if (entry.tryLoc <= this.prev) { var hasCatch = hasOwn.call(entry, "catchLoc"), hasFinally = hasOwn.call(entry, "finallyLoc"); if (hasCatch && hasFinally) { if (this.prev < entry.catchLoc) return handle(entry.catchLoc, !0); if (this.prev < entry.finallyLoc) return handle(entry.finallyLoc); } else if (hasCatch) { if (this.prev < entry.catchLoc) return handle(entry.catchLoc, !0); } else { if (!hasFinally) throw new Error("try statement without catch or finally"); if (this.prev < entry.finallyLoc) return handle(entry.finallyLoc); } } } }, abrupt: function abrupt(type, arg) { for (var i = this.tryEntries.length - 1; i >= 0; --i) { var entry = this.tryEntries[i]; if (entry.tryLoc <= this.prev && hasOwn.call(entry, "finallyLoc") && this.prev < entry.finallyLoc) { var finallyEntry = entry; break; } } finallyEntry && ("break" === type || "continue" === type) && finallyEntry.tryLoc <= arg && arg <= finallyEntry.finallyLoc && (finallyEntry = null); var record = finallyEntry ? finallyEntry.completion : {}; return record.type = type, record.arg = arg, finallyEntry ? (this.method = "next", this.next = finallyEntry.finallyLoc, ContinueSentinel) : this.complete(record); }, complete: function complete(record, afterLoc) { if ("throw" === record.type) throw record.arg; return "break" === record.type || "continue" === record.type ? this.next = record.arg : "return" === record.type ? (this.rval = this.arg = record.arg, this.method = "return", this.next = "end") : "normal" === record.type && afterLoc && (this.next = afterLoc), ContinueSentinel; }, finish: function finish(finallyLoc) { for (var i = this.tryEntries.length - 1; i >= 0; --i) { var entry = this.tryEntries[i]; if (entry.finallyLoc === finallyLoc) return this.complete(entry.completion, entry.afterLoc), resetTryEntry(entry), ContinueSentinel; } }, catch: function _catch(tryLoc) { for (var i = this.tryEntries.length - 1; i >= 0; --i) { var entry = this.tryEntries[i]; if (entry.tryLoc === tryLoc) { var record = entry.completion; if ("throw" === record.type) { var thrown = record.arg; resetTryEntry(entry); } return thrown; } } throw new Error("illegal catch attempt"); }, delegateYield: function delegateYield(iterable, resultName, nextLoc) { return this.delegate = { iterator: values(iterable), resultName: resultName, nextLoc: nextLoc }, "next" === this.method && (this.arg = undefined), ContinueSentinel; } }, exports; }
-function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { Promise.resolve(value).then(_next, _throw); } }
-function _asyncToGenerator(fn) { return function () { var self = this, args = arguments; return new Promise(function (resolve, reject) { var gen = fn.apply(self, args); function _next(value) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value); } function _throw(err) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err); } _next(undefined); }); }; }
 function _toConsumableArray(arr) { return _arrayWithoutHoles(arr) || _iterableToArray(arr) || _unsupportedIterableToArray(arr) || _nonIterableSpread(); }
 function _nonIterableSpread() { throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
 function _iterableToArray(iter) { if (typeof Symbol !== "undefined" && iter[Symbol.iterator] != null || iter["@@iterator"] != null) return Array.from(iter); }
 function _arrayWithoutHoles(arr) { if (Array.isArray(arr)) return _arrayLikeToArray(arr); }
-function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (Object.getOwnPropertySymbols) { var symbols = Object.getOwnPropertySymbols(object); enumerableOnly && (symbols = symbols.filter(function (sym) { return Object.getOwnPropertyDescriptor(object, sym).enumerable; })), keys.push.apply(keys, symbols); } return keys; }
-function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = null != arguments[i] ? arguments[i] : {}; i % 2 ? ownKeys(Object(source), !0).forEach(function (key) { _defineProperty(target, key, source[key]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(target, Object.getOwnPropertyDescriptors(source)) : ownKeys(Object(source)).forEach(function (key) { Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key)); }); } return target; }
-function _defineProperty(obj, key, value) { key = _toPropertyKey(key); if (key in obj) { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } else { obj[key] = value; } return obj; }
-function _toPropertyKey(arg) { var key = _toPrimitive(arg, "string"); return _typeof(key) === "symbol" ? key : String(key); }
-function _toPrimitive(input, hint) { if (_typeof(input) !== "object" || input === null) return input; var prim = input[Symbol.toPrimitive]; if (prim !== undefined) { var res = prim.call(input, hint || "default"); if (_typeof(res) !== "object") return res; throw new TypeError("@@toPrimitive must return a primitive value."); } return (hint === "string" ? String : Number)(input); }
 function _createForOfIteratorHelper(o, allowArrayLike) { var it = typeof Symbol !== "undefined" && o[Symbol.iterator] || o["@@iterator"]; if (!it) { if (Array.isArray(o) || (it = _unsupportedIterableToArray(o)) || allowArrayLike && o && typeof o.length === "number") { if (it) o = it; var i = 0; var F = function F() {}; return { s: F, n: function n() { if (i >= o.length) return { done: true }; return { done: false, value: o[i++] }; }, e: function e(_e2) { throw _e2; }, f: F }; } throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); } var normalCompletion = true, didErr = false, err; return { s: function s() { it = it.call(o); }, n: function n() { var step = it.next(); normalCompletion = step.done; return step; }, e: function e(_e3) { didErr = true; err = _e3; }, f: function f() { try { if (!normalCompletion && it.return != null) it.return(); } finally { if (didErr) throw err; } } }; }
 function _slicedToArray(arr, i) { return _arrayWithHoles(arr) || _iterableToArrayLimit(arr, i) || _unsupportedIterableToArray(arr, i) || _nonIterableRest(); }
 function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
@@ -28,6 +19,15 @@ function _unsupportedIterableToArray(o, minLen) { if (!o) return; if (typeof o =
 function _arrayLikeToArray(arr, len) { if (len == null || len > arr.length) len = arr.length; for (var i = 0, arr2 = new Array(len); i < len; i++) arr2[i] = arr[i]; return arr2; }
 function _iterableToArrayLimit(arr, i) { var _i = null == arr ? null : "undefined" != typeof Symbol && arr[Symbol.iterator] || arr["@@iterator"]; if (null != _i) { var _s, _e, _x, _r, _arr = [], _n = !0, _d = !1; try { if (_x = (_i = _i.call(arr)).next, 0 === i) { if (Object(_i) !== _i) return; _n = !1; } else for (; !(_n = (_s = _x.call(_i)).done) && (_arr.push(_s.value), _arr.length !== i); _n = !0); } catch (err) { _d = !0, _e = err; } finally { try { if (!_n && null != _i.return && (_r = _i.return(), Object(_r) !== _r)) return; } finally { if (_d) throw _e; } } return _arr; } }
 function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
+function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (Object.getOwnPropertySymbols) { var symbols = Object.getOwnPropertySymbols(object); enumerableOnly && (symbols = symbols.filter(function (sym) { return Object.getOwnPropertyDescriptor(object, sym).enumerable; })), keys.push.apply(keys, symbols); } return keys; }
+function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = null != arguments[i] ? arguments[i] : {}; i % 2 ? ownKeys(Object(source), !0).forEach(function (key) { _defineProperty(target, key, source[key]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(target, Object.getOwnPropertyDescriptors(source)) : ownKeys(Object(source)).forEach(function (key) { Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key)); }); } return target; }
+function _defineProperty(obj, key, value) { key = _toPropertyKey(key); if (key in obj) { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } else { obj[key] = value; } return obj; }
+function _toPropertyKey(arg) { var key = _toPrimitive(arg, "string"); return _typeof(key) === "symbol" ? key : String(key); }
+function _toPrimitive(input, hint) { if (_typeof(input) !== "object" || input === null) return input; var prim = input[Symbol.toPrimitive]; if (prim !== undefined) { var res = prim.call(input, hint || "default"); if (_typeof(res) !== "object") return res; throw new TypeError("@@toPrimitive must return a primitive value."); } return (hint === "string" ? String : Number)(input); }
+function _typeof(obj) { "@babel/helpers - typeof"; return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function (obj) { return typeof obj; } : function (obj) { return obj && "function" == typeof Symbol && obj.constructor === Symbol && obj !== Symbol.prototype ? "symbol" : typeof obj; }, _typeof(obj); }
+function _regeneratorRuntime() { "use strict"; _regeneratorRuntime = function _regeneratorRuntime() { return exports; }; var exports = {}, Op = Object.prototype, hasOwn = Op.hasOwnProperty, defineProperty = Object.defineProperty || function (obj, key, desc) { obj[key] = desc.value; }, $Symbol = "function" == typeof Symbol ? Symbol : {}, iteratorSymbol = $Symbol.iterator || "@@iterator", asyncIteratorSymbol = $Symbol.asyncIterator || "@@asyncIterator", toStringTagSymbol = $Symbol.toStringTag || "@@toStringTag"; function define(obj, key, value) { return Object.defineProperty(obj, key, { value: value, enumerable: !0, configurable: !0, writable: !0 }), obj[key]; } try { define({}, ""); } catch (err) { define = function define(obj, key, value) { return obj[key] = value; }; } function wrap(innerFn, outerFn, self, tryLocsList) { var protoGenerator = outerFn && outerFn.prototype instanceof Generator ? outerFn : Generator, generator = Object.create(protoGenerator.prototype), context = new Context(tryLocsList || []); return defineProperty(generator, "_invoke", { value: makeInvokeMethod(innerFn, self, context) }), generator; } function tryCatch(fn, obj, arg) { try { return { type: "normal", arg: fn.call(obj, arg) }; } catch (err) { return { type: "throw", arg: err }; } } exports.wrap = wrap; var ContinueSentinel = {}; function Generator() {} function GeneratorFunction() {} function GeneratorFunctionPrototype() {} var IteratorPrototype = {}; define(IteratorPrototype, iteratorSymbol, function () { return this; }); var getProto = Object.getPrototypeOf, NativeIteratorPrototype = getProto && getProto(getProto(values([]))); NativeIteratorPrototype && NativeIteratorPrototype !== Op && hasOwn.call(NativeIteratorPrototype, iteratorSymbol) && (IteratorPrototype = NativeIteratorPrototype); var Gp = GeneratorFunctionPrototype.prototype = Generator.prototype = Object.create(IteratorPrototype); function defineIteratorMethods(prototype) { ["next", "throw", "return"].forEach(function (method) { define(prototype, method, function (arg) { return this._invoke(method, arg); }); }); } function AsyncIterator(generator, PromiseImpl) { function invoke(method, arg, resolve, reject) { var record = tryCatch(generator[method], generator, arg); if ("throw" !== record.type) { var result = record.arg, value = result.value; return value && "object" == _typeof(value) && hasOwn.call(value, "__await") ? PromiseImpl.resolve(value.__await).then(function (value) { invoke("next", value, resolve, reject); }, function (err) { invoke("throw", err, resolve, reject); }) : PromiseImpl.resolve(value).then(function (unwrapped) { result.value = unwrapped, resolve(result); }, function (error) { return invoke("throw", error, resolve, reject); }); } reject(record.arg); } var previousPromise; defineProperty(this, "_invoke", { value: function value(method, arg) { function callInvokeWithMethodAndArg() { return new PromiseImpl(function (resolve, reject) { invoke(method, arg, resolve, reject); }); } return previousPromise = previousPromise ? previousPromise.then(callInvokeWithMethodAndArg, callInvokeWithMethodAndArg) : callInvokeWithMethodAndArg(); } }); } function makeInvokeMethod(innerFn, self, context) { var state = "suspendedStart"; return function (method, arg) { if ("executing" === state) throw new Error("Generator is already running"); if ("completed" === state) { if ("throw" === method) throw arg; return doneResult(); } for (context.method = method, context.arg = arg;;) { var delegate = context.delegate; if (delegate) { var delegateResult = maybeInvokeDelegate(delegate, context); if (delegateResult) { if (delegateResult === ContinueSentinel) continue; return delegateResult; } } if ("next" === context.method) context.sent = context._sent = context.arg;else if ("throw" === context.method) { if ("suspendedStart" === state) throw state = "completed", context.arg; context.dispatchException(context.arg); } else "return" === context.method && context.abrupt("return", context.arg); state = "executing"; var record = tryCatch(innerFn, self, context); if ("normal" === record.type) { if (state = context.done ? "completed" : "suspendedYield", record.arg === ContinueSentinel) continue; return { value: record.arg, done: context.done }; } "throw" === record.type && (state = "completed", context.method = "throw", context.arg = record.arg); } }; } function maybeInvokeDelegate(delegate, context) { var methodName = context.method, method = delegate.iterator[methodName]; if (undefined === method) return context.delegate = null, "throw" === methodName && delegate.iterator.return && (context.method = "return", context.arg = undefined, maybeInvokeDelegate(delegate, context), "throw" === context.method) || "return" !== methodName && (context.method = "throw", context.arg = new TypeError("The iterator does not provide a '" + methodName + "' method")), ContinueSentinel; var record = tryCatch(method, delegate.iterator, context.arg); if ("throw" === record.type) return context.method = "throw", context.arg = record.arg, context.delegate = null, ContinueSentinel; var info = record.arg; return info ? info.done ? (context[delegate.resultName] = info.value, context.next = delegate.nextLoc, "return" !== context.method && (context.method = "next", context.arg = undefined), context.delegate = null, ContinueSentinel) : info : (context.method = "throw", context.arg = new TypeError("iterator result is not an object"), context.delegate = null, ContinueSentinel); } function pushTryEntry(locs) { var entry = { tryLoc: locs[0] }; 1 in locs && (entry.catchLoc = locs[1]), 2 in locs && (entry.finallyLoc = locs[2], entry.afterLoc = locs[3]), this.tryEntries.push(entry); } function resetTryEntry(entry) { var record = entry.completion || {}; record.type = "normal", delete record.arg, entry.completion = record; } function Context(tryLocsList) { this.tryEntries = [{ tryLoc: "root" }], tryLocsList.forEach(pushTryEntry, this), this.reset(!0); } function values(iterable) { if (iterable) { var iteratorMethod = iterable[iteratorSymbol]; if (iteratorMethod) return iteratorMethod.call(iterable); if ("function" == typeof iterable.next) return iterable; if (!isNaN(iterable.length)) { var i = -1, next = function next() { for (; ++i < iterable.length;) if (hasOwn.call(iterable, i)) return next.value = iterable[i], next.done = !1, next; return next.value = undefined, next.done = !0, next; }; return next.next = next; } } return { next: doneResult }; } function doneResult() { return { value: undefined, done: !0 }; } return GeneratorFunction.prototype = GeneratorFunctionPrototype, defineProperty(Gp, "constructor", { value: GeneratorFunctionPrototype, configurable: !0 }), defineProperty(GeneratorFunctionPrototype, "constructor", { value: GeneratorFunction, configurable: !0 }), GeneratorFunction.displayName = define(GeneratorFunctionPrototype, toStringTagSymbol, "GeneratorFunction"), exports.isGeneratorFunction = function (genFun) { var ctor = "function" == typeof genFun && genFun.constructor; return !!ctor && (ctor === GeneratorFunction || "GeneratorFunction" === (ctor.displayName || ctor.name)); }, exports.mark = function (genFun) { return Object.setPrototypeOf ? Object.setPrototypeOf(genFun, GeneratorFunctionPrototype) : (genFun.__proto__ = GeneratorFunctionPrototype, define(genFun, toStringTagSymbol, "GeneratorFunction")), genFun.prototype = Object.create(Gp), genFun; }, exports.awrap = function (arg) { return { __await: arg }; }, defineIteratorMethods(AsyncIterator.prototype), define(AsyncIterator.prototype, asyncIteratorSymbol, function () { return this; }), exports.AsyncIterator = AsyncIterator, exports.async = function (innerFn, outerFn, self, tryLocsList, PromiseImpl) { void 0 === PromiseImpl && (PromiseImpl = Promise); var iter = new AsyncIterator(wrap(innerFn, outerFn, self, tryLocsList), PromiseImpl); return exports.isGeneratorFunction(outerFn) ? iter : iter.next().then(function (result) { return result.done ? result.value : iter.next(); }); }, defineIteratorMethods(Gp), define(Gp, toStringTagSymbol, "Generator"), define(Gp, iteratorSymbol, function () { return this; }), define(Gp, "toString", function () { return "[object Generator]"; }), exports.keys = function (val) { var object = Object(val), keys = []; for (var key in object) keys.push(key); return keys.reverse(), function next() { for (; keys.length;) { var key = keys.pop(); if (key in object) return next.value = key, next.done = !1, next; } return next.done = !0, next; }; }, exports.values = values, Context.prototype = { constructor: Context, reset: function reset(skipTempReset) { if (this.prev = 0, this.next = 0, this.sent = this._sent = undefined, this.done = !1, this.delegate = null, this.method = "next", this.arg = undefined, this.tryEntries.forEach(resetTryEntry), !skipTempReset) for (var name in this) "t" === name.charAt(0) && hasOwn.call(this, name) && !isNaN(+name.slice(1)) && (this[name] = undefined); }, stop: function stop() { this.done = !0; var rootRecord = this.tryEntries[0].completion; if ("throw" === rootRecord.type) throw rootRecord.arg; return this.rval; }, dispatchException: function dispatchException(exception) { if (this.done) throw exception; var context = this; function handle(loc, caught) { return record.type = "throw", record.arg = exception, context.next = loc, caught && (context.method = "next", context.arg = undefined), !!caught; } for (var i = this.tryEntries.length - 1; i >= 0; --i) { var entry = this.tryEntries[i], record = entry.completion; if ("root" === entry.tryLoc) return handle("end"); if (entry.tryLoc <= this.prev) { var hasCatch = hasOwn.call(entry, "catchLoc"), hasFinally = hasOwn.call(entry, "finallyLoc"); if (hasCatch && hasFinally) { if (this.prev < entry.catchLoc) return handle(entry.catchLoc, !0); if (this.prev < entry.finallyLoc) return handle(entry.finallyLoc); } else if (hasCatch) { if (this.prev < entry.catchLoc) return handle(entry.catchLoc, !0); } else { if (!hasFinally) throw new Error("try statement without catch or finally"); if (this.prev < entry.finallyLoc) return handle(entry.finallyLoc); } } } }, abrupt: function abrupt(type, arg) { for (var i = this.tryEntries.length - 1; i >= 0; --i) { var entry = this.tryEntries[i]; if (entry.tryLoc <= this.prev && hasOwn.call(entry, "finallyLoc") && this.prev < entry.finallyLoc) { var finallyEntry = entry; break; } } finallyEntry && ("break" === type || "continue" === type) && finallyEntry.tryLoc <= arg && arg <= finallyEntry.finallyLoc && (finallyEntry = null); var record = finallyEntry ? finallyEntry.completion : {}; return record.type = type, record.arg = arg, finallyEntry ? (this.method = "next", this.next = finallyEntry.finallyLoc, ContinueSentinel) : this.complete(record); }, complete: function complete(record, afterLoc) { if ("throw" === record.type) throw record.arg; return "break" === record.type || "continue" === record.type ? this.next = record.arg : "return" === record.type ? (this.rval = this.arg = record.arg, this.method = "return", this.next = "end") : "normal" === record.type && afterLoc && (this.next = afterLoc), ContinueSentinel; }, finish: function finish(finallyLoc) { for (var i = this.tryEntries.length - 1; i >= 0; --i) { var entry = this.tryEntries[i]; if (entry.finallyLoc === finallyLoc) return this.complete(entry.completion, entry.afterLoc), resetTryEntry(entry), ContinueSentinel; } }, catch: function _catch(tryLoc) { for (var i = this.tryEntries.length - 1; i >= 0; --i) { var entry = this.tryEntries[i]; if (entry.tryLoc === tryLoc) { var record = entry.completion; if ("throw" === record.type) { var thrown = record.arg; resetTryEntry(entry); } return thrown; } } throw new Error("illegal catch attempt"); }, delegateYield: function delegateYield(iterable, resultName, nextLoc) { return this.delegate = { iterator: values(iterable), resultName: resultName, nextLoc: nextLoc }, "next" === this.method && (this.arg = undefined), ContinueSentinel; } }, exports; }
+function asyncGeneratorStep(gen, resolve, reject, _next, _throw, key, arg) { try { var info = gen[key](arg); var value = info.value; } catch (error) { reject(error); return; } if (info.done) { resolve(value); } else { Promise.resolve(value).then(_next, _throw); } }
+function _asyncToGenerator(fn) { return function () { var self = this, args = arguments; return new Promise(function (resolve, reject) { var gen = fn.apply(self, args); function _next(value) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "next", value); } function _throw(err) { asyncGeneratorStep(gen, resolve, reject, _next, _throw, "throw", err); } _next(undefined); }); }; }
 function compressImageFile(file) {
   var maxDim = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 256;
   return new Promise(function (resolve, reject) {
@@ -179,6 +179,35 @@ var FREE_PROVIDERS = {
     }, {
       id: 'big-pickle',
       label: 'Big Pickle (Free Reasoning)'
+    }]
+  },
+  nvidia: {
+    id: 'nvidia',
+    name: 'NVIDIA',
+    badge: 'Vision + Reasoning',
+    requiresKey: true,
+    keyPlaceholder: 'nvapi-...',
+    url: 'https://api.nvidia.com/v1/chat/completions',
+    signupUrl: 'https://build.nvidia.com/explore/discover',
+    defaultModel: 'nvidia/nemotron-3-nano',
+    models: [{
+      id: 'nvidia/nemotron-3-ultra',
+      label: 'Nemotron 3 Ultra (Free)'
+    }, {
+      id: 'nvidia/nemotron-3.5-super',
+      label: 'Nemotron 3.5 Super (Free)'
+    }, {
+      id: 'nvidia/nemotron-3.5-lightning',
+      label: 'Nemotron 3.5 Lightning (Free)'
+    }, {
+      id: 'nvidia/nemotron-3-nano',
+      label: 'Nemotron 3 Nano (Vision, Free)'
+    }, {
+      id: 'nvidia/llama-3.1-nemotron-70b-instruct',
+      label: 'Llama 3.1 Nemotron 70B (Free)'
+    }, {
+      id: 'nvidia/llama-3.1-nemotron-ultra-253b',
+      label: 'Llama 3.1 Nemotron Ultra 253B (Free)'
     }]
   }
 };
@@ -362,198 +391,359 @@ var SUGGESTED_PROMPTS = [{
 var EMOJI_LIST = ['😊', '💕', '🥰', '😘', '💖', '🌸', '✨', '🌹', '💗', '😍', '😌', '💜', '😏', '🙈', '👀', '😂', '🫂', '🌙', '💀'];
 var MASCOT_ACTIONS = [{
   id: 'walk',
-  label: 'Walk'
+  label: 'Walk',
+  icon: 'footprints',
+  col: 1,
+  row: 0
 }, {
   id: 'smile',
-  label: 'Smile'
+  label: 'Smile',
+  icon: 'smile',
+  col: 0,
+  row: 0
 }, {
   id: 'flying_kiss',
-  label: 'Flying Kiss'
+  label: 'Flying Kiss',
+  icon: 'heart',
+  col: 3,
+  row: 0
 }, {
   id: 'jump',
-  label: 'Jump'
+  label: 'Jump',
+  icon: 'sparkles',
+  col: 0,
+  row: 1
 }, {
   id: 'read_book',
-  label: 'Read Book'
+  label: 'Read Book',
+  icon: 'book',
+  col: 1,
+  row: 1
 }, {
   id: 'laser_toy',
-  label: 'Laser Toy'
+  label: 'Laser Toy',
+  icon: 'zap',
+  col: 2,
+  row: 1
 }, {
   id: 'cute_work',
-  label: 'Cute Work'
+  label: 'Cute Work',
+  icon: 'star',
+  col: 3,
+  row: 1
 }, {
   id: 'sleep',
-  label: 'Sleep'
+  label: 'Sleep',
+  icon: 'moon',
+  col: 2,
+  row: 0
 }];
+var MASCOT_SIZES = [{
+  id: 'tiny',
+  label: 'Tiny (72px)',
+  px: 72
+}, {
+  id: 'cute',
+  label: 'Cute (96px)',
+  px: 96
+}, {
+  id: 'big',
+  label: 'Big (120px)',
+  px: 120
+}];
+var MASCOT_BOREDOM_OPTIONS = [{
+  ms: 15000,
+  label: '15s (Sleepy fast)'
+}, {
+  ms: 25000,
+  label: '25s (Balanced)'
+}, {
+  ms: 45000,
+  label: '45s (Active)'
+}, {
+  ms: 60000,
+  label: '60s (Energetic)'
+}];
+var MASCOT_SERIES_GROUPS = ['All', 'Villainess Level 99', 'Naruto', 'Popular Anime', 'Originals'];
 var ANIME_MASCOT_CHARACTERS = [{
-  "id": "yumiella",
-  "name": "Yumiella Dolkness",
-  "anime": "Villainess Level 99",
-  "seriesGroup": "Villainess Level 99",
-  "tagline": "Lv.99 Dark Magic Hidden Boss",
-  "hairStyle": "long_straight",
-  "hairMain": "#1E1B2E",
-  "hairLight": "#524482",
-  "hairDark": "#0D0B18",
-  "eyeStyle": "sharp_violet",
-  "eyeMain": "#7C3AED",
-  "eyeLight": "#DDD6FE",
-  "outfitStyle": "academy_dark",
-  "outfitMain": "#27203A",
-  "outfitAccent": "#E11D48",
-  "accessory": "dark_orb",
-  "skinMain": "#FFF5F1",
-  "skinShade": "#F4DBD4",
-  "laserColor": "#A855F7",
-  "quotes": ["Level 99 power!", "Black Hole? Just kidding~", "Grinding XP...", "Darkness feels cozy."]
+  id: 'vivy',
+  name: 'Vivy (3D Model)',
+  anime: "Vivy: Fluorite Eye's Song",
+  seriesGroup: 'Popular Anime',
+  tagline: 'Live 3D Rigged AI Songstress',
+  renderStatus: 'glb_3d',
+  modelUrl: 'assets/models/vivy.glb',
+  credit: 'Mark Use Blender (CC-BY-SA-4.0)',
+  hairStyle: 'long_straight',
+  hairMain: '#2563EB',
+  hairLight: '#93C5FD',
+  hairDark: '#1E3A8A',
+  eyeStyle: 'sparkle',
+  eyeMain: '#38BDF8',
+  eyeLight: '#E0F2FE',
+  outfitStyle: 'academy_ribbon',
+  outfitMain: '#1E293B',
+  outfitAccent: '#38BDF8',
+  accessory: 'idol_headset',
+  skinMain: '#FFF5F2',
+  skinShade: '#F5DAD4',
+  laserColor: '#38BDF8',
+  choreLabel: 'Singing & tidying stage~',
+  quotes: ['Mission: make everyone happy!', 'Singing for you~ ♪', 'Laser show ready!', 'Standing by...']
 }, {
-  "id": "sara",
-  "name": "Sara da Odin",
-  "anime": "A Salad Bowl of Eccentrics",
-  "seriesGroup": "A Salad Bowl of Eccentrics",
-  "tagline": "Bright Isekai Princess",
-  "hairStyle": "wavy_long",
-  "hairMain": "#F2BE42",
-  "hairLight": "#FEF08A",
-  "hairDark": "#B87A08",
-  "eyeStyle": "sparkle",
-  "eyeMain": "#10B981",
-  "eyeLight": "#A7F3D0",
-  "outfitStyle": "princess_casual",
-  "outfitMain": "#0EA5E9",
-  "outfitAccent": "#FEF9C3",
-  "accessory": "mini_crown",
-  "skinMain": "#FFF2E6",
-  "skinShade": "#FAD8C0",
-  "laserColor": "#38BDF8",
-  "quotes": ["Detective magic!", "This world is so fun!", "Time for pudding?", "Zap beam!"]
+  id: 'yumiella',
+  name: 'Yumiella Dolkness',
+  anime: 'Villainess Level 99',
+  seriesGroup: 'Villainess Level 99',
+  tagline: 'Lv.99 Dark Magic Hidden Boss',
+  renderStatus: 'nendoroid_ready',
+  spriteSheet: 'assets/mascots/yumiella/sheet.webp',
+  thumbUrl: 'assets/mascots/yumiella/thumb.webp',
+  hairStyle: 'long_straight',
+  hairMain: '#231F36',
+  hairLight: '#5C4F8E',
+  hairDark: '#100E1C',
+  eyeStyle: 'sharp_violet',
+  eyeMain: '#7C3AED',
+  eyeLight: '#DDD6FE',
+  outfitStyle: 'academy_dark',
+  outfitMain: '#27203A',
+  outfitAccent: '#E11D48',
+  accessory: 'dark_orb',
+  skinMain: '#FFF5F1',
+  skinShade: '#F4DBD4',
+  laserColor: '#A855F7',
+  choreLabel: 'Sweeping dark dust~',
+  quotes: ['Level 99 power!', 'Black Hole? Just kidding~', 'Grinding XP...', 'Darkness feels cozy.']
 }, {
-  "id": "livia",
-  "name": "Livia de Udis",
-  "anime": "A Salad Bowl of Eccentrics",
-  "seriesGroup": "A Salad Bowl of Eccentrics",
-  "tagline": "Loyal Goofy Female Knight",
-  "hairStyle": "ponytail",
-  "hairMain": "#262E47",
-  "hairLight": "#4F5C82",
-  "hairDark": "#131726",
-  "eyeStyle": "serene",
-  "eyeMain": "#D97706",
-  "eyeLight": "#FDE68A",
-  "outfitStyle": "knight_cape",
-  "outfitMain": "#475569",
-  "outfitAccent": "#F1F5F9",
-  "accessory": "knight_band",
-  "skinMain": "#FFF1E6",
-  "skinShade": "#F5D3BE",
-  "laserColor": "#F59E0B",
-  "quotes": ["For Lady Sara!", "Knight on patrol!", "Staying loyal!", "Laser blade ready!"]
+  id: 'hanabi',
+  name: 'Hanabi Hyuga',
+  anime: 'Naruto',
+  seriesGroup: 'Naruto',
+  tagline: 'Cheerful Hyuga Prodigy',
+  renderStatus: 'nendoroid_partial',
+  sheetPoses: 4,
+  spriteSheet: 'assets/mascots/hanabi/sheet.webp',
+  thumbUrl: 'assets/mascots/hanabi/thumb.webp',
+  hairStyle: 'soft_long',
+  hairMain: '#4E332D',
+  hairLight: '#825B51',
+  hairDark: '#2B1B18',
+  eyeStyle: 'byakugan',
+  eyeMain: '#DDD6FE',
+  eyeLight: '#FAF5FF',
+  outfitStyle: 'hyuga_kimono',
+  outfitMain: '#F97316',
+  outfitAccent: '#FFF7ED',
+  accessory: 'hyuga_ribbon',
+  skinMain: '#FFF2EA',
+  skinShade: '#F7D5C4',
+  laserColor: '#FB923C',
+  choreLabel: 'Sweeping the dojo!',
+  quotes: ['Big sis, watch this!', 'Hehe gotcha!', 'Byakugan laser!', 'Ready to spar!']
 }, {
-  "id": "hinata",
-  "name": "Hinata Hyuga",
-  "anime": "Naruto",
-  "seriesGroup": "Naruto",
-  "tagline": "Gentle Fist & Byakugan",
-  "hairStyle": "hime_cut",
-  "hairMain": "#282B5E",
-  "hairLight": "#5056A1",
-  "hairDark": "#16183B",
-  "eyeStyle": "byakugan",
-  "eyeMain": "#DDD6FE",
-  "eyeLight": "#F5F3FF",
-  "outfitStyle": "ninja_hoodie",
-  "outfitMain": "#C4B5FD",
-  "outfitAccent": "#FAF5FF",
-  "accessory": "ninja_neck",
-  "skinMain": "#FFF3EC",
-  "skinShade": "#F6D7C8",
-  "laserColor": "#C084FC",
-  "quotes": ["Byakugan!", "E-eh?!", "Gentle Fist style~", "I believe in you!"]
-}, {
-  "id": "hanabi",
-  "name": "Hanabi Hyuga",
-  "anime": "Naruto",
-  "seriesGroup": "Naruto",
-  "tagline": "Cheerful Hyuga Prodigy",
-  "hairStyle": "soft_long",
-  "hairMain": "#4E332D",
-  "hairLight": "#825B51",
-  "hairDark": "#2B1B18",
-  "eyeStyle": "byakugan",
-  "eyeMain": "#DDD6FE",
-  "eyeLight": "#FAF5FF",
-  "outfitStyle": "hyuga_kimono",
-  "outfitMain": "#F97316",
-  "outfitAccent": "#FFF7ED",
-  "accessory": "hyuga_ribbon",
-  "skinMain": "#FFF2EA",
-  "skinShade": "#F7D5C4",
-  "laserColor": "#FB923C",
-  "quotes": ["Big sis, watch this!", "Hehe gotcha!", "Byakugan laser!", "Ready to spar!"]
-}, {
-  "id": "sofia",
-  "name": "Sofia",
-  "anime": "Original Companion",
-  "seriesGroup": "Fantasy & Originals",
-  "tagline": "Cozy Desk Companion",
-  "hairStyle": "soft_long",
-  "hairMain": "#5C3A2E",
-  "hairLight": "#926352",
-  "hairDark": "#382018",
-  "eyeStyle": "sparkle",
-  "eyeMain": "#C25975",
-  "eyeLight": "#FBCFE8",
-  "outfitStyle": "cardigan",
-  "outfitMain": "#E11D48",
-  "outfitAccent": "#FFE4E6",
-  "accessory": "rose_clip",
-  "skinMain": "#FFF1E8",
-  "skinShade": "#F9D6C4",
-  "laserColor": "#FB7185",
-  "quotes": ["Hehe~", "Chai break!", "Right here with you!", "Pew pew!"]
-}, {
-  "id": "elven_mage",
-  "name": "Silver Mage",
-  "anime": "Cozy Fantasy",
-  "seriesGroup": "Fantasy & Originals",
-  "tagline": "Sleepy Grimoire Collector",
-  "hairStyle": "twin_tails",
-  "hairMain": "#DCE3EC",
-  "hairLight": "#FFFFFF",
-  "hairDark": "#8D9BB0",
-  "eyeStyle": "serene",
-  "eyeMain": "#10B981",
-  "eyeLight": "#A7F3D0",
-  "outfitStyle": "mage_cape",
-  "outfitMain": "#F8FAFC",
-  "outfitAccent": "#F59E0B",
-  "accessory": "elf_ears",
-  "skinMain": "#FFF5F2",
-  "skinShade": "#F5DAD4",
-  "laserColor": "#60A5FA",
-  "quotes": ["Five more minutes...", "Rare grimoire found!", "Zoltraak toy beam!", "Flower field magic~"]
-}, {
-  "id": "pink_esper",
-  "name": "Pink Esper",
-  "anime": "Spy Comedy",
-  "seriesGroup": "Fantasy & Originals",
-  "tagline": "Waku Waku Telepath",
-  "hairStyle": "short_bob",
-  "hairMain": "#F9A8D4",
-  "hairLight": "#FCE7F3",
-  "hairDark": "#DB2777",
-  "eyeStyle": "sparkle",
-  "eyeMain": "#16A34A",
-  "eyeLight": "#BBF7D0",
-  "outfitStyle": "academy_ribbon",
-  "outfitMain": "#1E293B",
-  "outfitAccent": "#EF4444",
-  "accessory": "esper_cones",
-  "skinMain": "#FFF3EC",
-  "skinShade": "#FAD8C6",
-  "laserColor": "#F472B6",
-  "quotes": ["Waku waku!", "Heh~", "Silenced laser toy!", "Peanuts please!"]
+  id: 'sofia',
+  name: 'Sofia',
+  anime: 'Original Companion',
+  seriesGroup: 'Originals',
+  tagline: 'Cozy 3D Nendoroid Companion',
+  renderStatus: 'nendoroid_ready',
+  spriteSheet: 'assets/mascots/sofia/sheet.webp',
+  thumbUrl: 'assets/mascots/sofia/thumb.webp',
+  fallbackPortrait: 'sofia_avatar.jpg',
+  hairStyle: 'soft_long',
+  hairMain: '#5C3A2E',
+  hairLight: '#926352',
+  hairDark: '#382018',
+  eyeStyle: 'sparkle',
+  eyeMain: '#C25975',
+  eyeLight: '#FBCFE8',
+  outfitStyle: 'cardigan',
+  outfitMain: '#E11D48',
+  outfitAccent: '#FFE4E6',
+  accessory: 'rose_clip',
+  skinMain: '#FFF1E8',
+  skinShade: '#F9D6C4',
+  laserColor: '#FB7185',
+  choreLabel: 'Brewing warm chai~',
+  quotes: ['Hehe~', 'Chai break!', 'Right here with you!', 'Pew pew!']
 }];
+var MascotAutoSave = {
+  DB_NAME: 'sofia_mascot_db',
+  STORE_NAME: 'custom_models',
+  MODEL_KEY: 'active_model',
+  PREFS_KEY: 'mascotPrefs_v1',
+  _openDb: function _openDb() {
+    var _this = this;
+    return new Promise(function (resolve, reject) {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      var req = indexedDB.open(_this.DB_NAME, 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(_this.STORE_NAME)) {
+          db.createObjectStore(_this.STORE_NAME);
+        }
+      };
+      req.onsuccess = function () {
+        return resolve(req.result);
+      };
+      req.onerror = function () {
+        return reject(req.error || new Error('IndexedDB open failed'));
+      };
+    });
+  },
+  saveCustomModel: function saveCustomModel(file) {
+    var _this2 = this;
+    return _asyncToGenerator(_regeneratorRuntime().mark(function _callee() {
+      var db, record;
+      return _regeneratorRuntime().wrap(function _callee$(_context) {
+        while (1) switch (_context.prev = _context.next) {
+          case 0:
+            if (file) {
+              _context.next = 2;
+              break;
+            }
+            return _context.abrupt("return", false);
+          case 2:
+            _context.prev = 2;
+            _context.next = 5;
+            return _this2._openDb();
+          case 5:
+            db = _context.sent;
+            record = {
+              name: file.name || 'Custom 3D Model',
+              type: file.type || 'model/gltf-binary',
+              blob: file,
+              savedAt: Date.now()
+            };
+            _context.next = 9;
+            return new Promise(function (resolve) {
+              var tx = db.transaction(_this2.STORE_NAME, 'readwrite');
+              tx.objectStore(_this2.STORE_NAME).put(record, _this2.MODEL_KEY);
+              tx.oncomplete = function () {
+                db.close();
+                resolve(true);
+              };
+              tx.onerror = function () {
+                db.close();
+                resolve(false);
+              };
+            });
+          case 9:
+            return _context.abrupt("return", _context.sent);
+          case 12:
+            _context.prev = 12;
+            _context.t0 = _context["catch"](2);
+            return _context.abrupt("return", false);
+          case 15:
+          case "end":
+            return _context.stop();
+        }
+      }, _callee, null, [[2, 12]]);
+    }))();
+  },
+  loadCustomModel: function loadCustomModel() {
+    var _this3 = this;
+    return _asyncToGenerator(_regeneratorRuntime().mark(function _callee2() {
+      var db;
+      return _regeneratorRuntime().wrap(function _callee2$(_context2) {
+        while (1) switch (_context2.prev = _context2.next) {
+          case 0:
+            _context2.prev = 0;
+            _context2.next = 3;
+            return _this3._openDb();
+          case 3:
+            db = _context2.sent;
+            _context2.next = 6;
+            return new Promise(function (resolve) {
+              var tx = db.transaction(_this3.STORE_NAME, 'readonly');
+              var req = tx.objectStore(_this3.STORE_NAME).get(_this3.MODEL_KEY);
+              req.onsuccess = function () {
+                db.close();
+                resolve(req.result || null);
+              };
+              req.onerror = function () {
+                db.close();
+                resolve(null);
+              };
+            });
+          case 6:
+            return _context2.abrupt("return", _context2.sent);
+          case 9:
+            _context2.prev = 9;
+            _context2.t0 = _context2["catch"](0);
+            return _context2.abrupt("return", null);
+          case 12:
+          case "end":
+            return _context2.stop();
+        }
+      }, _callee2, null, [[0, 9]]);
+    }))();
+  },
+  clearCustomModel: function clearCustomModel() {
+    var _this4 = this;
+    return _asyncToGenerator(_regeneratorRuntime().mark(function _callee3() {
+      var db;
+      return _regeneratorRuntime().wrap(function _callee3$(_context3) {
+        while (1) switch (_context3.prev = _context3.next) {
+          case 0:
+            _context3.prev = 0;
+            _context3.next = 3;
+            return _this4._openDb();
+          case 3:
+            db = _context3.sent;
+            _context3.next = 6;
+            return new Promise(function (resolve) {
+              var tx = db.transaction(_this4.STORE_NAME, 'readwrite');
+              tx.objectStore(_this4.STORE_NAME).delete(_this4.MODEL_KEY);
+              tx.oncomplete = function () {
+                db.close();
+                resolve(true);
+              };
+              tx.onerror = function () {
+                db.close();
+                resolve(false);
+              };
+            });
+          case 6:
+            return _context3.abrupt("return", _context3.sent);
+          case 9:
+            _context3.prev = 9;
+            _context3.t0 = _context3["catch"](0);
+            return _context3.abrupt("return", false);
+          case 12:
+          case "end":
+            return _context3.stop();
+        }
+      }, _callee3, null, [[0, 9]]);
+    }))();
+  },
+  loadState: function loadState() {
+    try {
+      var raw = localStorage.getItem(this.PREFS_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && _typeof(parsed) === 'object') return parsed;
+      }
+    } catch (e) {}
+    return {};
+  },
+  saveState: function saveState(partial) {
+    try {
+      var cur = this.loadState();
+      var next = _objectSpread(_objectSpread(_objectSpread({}, cur), partial), {}, {
+        savedAt: Date.now()
+      });
+      localStorage.setItem(this.PREFS_KEY, JSON.stringify(next));
+      return next.savedAt;
+    } catch (e) {
+      return 0;
+    }
+  }
+};
 function detectDefaultEngineMode() {
   if (typeof window === 'undefined') return 'direct';
   var href = window.location && window.location.href || '';
@@ -1496,7 +1686,8 @@ var useCallSession = function useCallSession(_ref7) {
     onGenerateCallReply = _ref7.onGenerateCallReply,
     onCallTranscriptTurn = _ref7.onCallTranscriptTurn,
     onCallSummary = _ref7.onCallSummary,
-    onErrorToast = _ref7.onErrorToast;
+    onErrorToast = _ref7.onErrorToast,
+    videoRef = _ref7.videoRef;
   var _useState5 = useState(null),
     _useState6 = _slicedToArray(_useState5, 2),
     activeCall = _useState6[0],
@@ -1656,17 +1847,17 @@ var useCallSession = function useCallSession(_ref7) {
     }
     setVideoOn(false);
   }, []);
-  var startCallVideo = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee() {
+  var startCallVideo = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee4() {
     var attempts, stream, _i2, _attempts, c;
-    return _regeneratorRuntime().wrap(function _callee$(_context) {
-      while (1) switch (_context.prev = _context.next) {
+    return _regeneratorRuntime().wrap(function _callee4$(_context4) {
+      while (1) switch (_context4.prev = _context4.next) {
         case 0:
-          _context.prev = 0;
+          _context4.prev = 0;
           if (!(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)) {
-            _context.next = 3;
+            _context4.next = 3;
             break;
           }
-          return _context.abrupt("return", false);
+          return _context4.abrupt("return", false);
         case 3:
           attempts = [{
             video: {
@@ -1691,39 +1882,39 @@ var useCallSession = function useCallSession(_ref7) {
           _i2 = 0, _attempts = attempts;
         case 6:
           if (!(_i2 < _attempts.length)) {
-            _context.next = 21;
+            _context4.next = 21;
             break;
           }
           c = _attempts[_i2];
-          _context.prev = 8;
-          _context.next = 11;
+          _context4.prev = 8;
+          _context4.next = 11;
           return navigator.mediaDevices.getUserMedia(c);
         case 11:
-          stream = _context.sent;
+          stream = _context4.sent;
           if (!stream) {
-            _context.next = 14;
+            _context4.next = 14;
             break;
           }
-          return _context.abrupt("break", 21);
+          return _context4.abrupt("break", 21);
         case 14:
-          _context.next = 18;
+          _context4.next = 18;
           break;
         case 16:
-          _context.prev = 16;
-          _context.t0 = _context["catch"](8);
+          _context4.prev = 16;
+          _context4.t0 = _context4["catch"](8);
         case 18:
           _i2++;
-          _context.next = 6;
+          _context4.next = 6;
           break;
         case 21:
           if (stream) {
-            _context.next = 23;
+            _context4.next = 23;
             break;
           }
-          return _context.abrupt("return", false);
+          return _context4.abrupt("return", false);
         case 23:
           if (activeCallRef.current) {
-            _context.next = 26;
+            _context4.next = 26;
             break;
           }
           stream.getTracks().forEach(function (t) {
@@ -1731,21 +1922,21 @@ var useCallSession = function useCallSession(_ref7) {
               t.stop();
             } catch (e) {}
           });
-          return _context.abrupt("return", false);
+          return _context4.abrupt("return", false);
         case 26:
           videoStreamRef.current = stream;
           setVideoOn(true);
-          return _context.abrupt("return", true);
+          return _context4.abrupt("return", true);
         case 31:
-          _context.prev = 31;
-          _context.t1 = _context["catch"](0);
+          _context4.prev = 31;
+          _context4.t1 = _context4["catch"](0);
           setVideoOn(false);
-          return _context.abrupt("return", false);
+          return _context4.abrupt("return", false);
         case 35:
         case "end":
-          return _context.stop();
+          return _context4.stop();
       }
-    }, _callee, null, [[0, 31], [8, 16]]);
+    }, _callee4, null, [[0, 31], [8, 16]]);
   })), []);
   var startListeningRef = useRef(null);
   var speakCallText = useCallback(function (text) {
@@ -1836,56 +2027,67 @@ var useCallSession = function useCallSession(_ref7) {
     fallbackSpeak();
   }, [stopListening, stopSpeaking, currentGenderMode]);
   var sendCallUtterance = useCallback(function () {
-    var _ref9 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee2(rawText) {
-      var text, reply;
-      return _regeneratorRuntime().wrap(function _callee2$(_context2) {
-        while (1) switch (_context2.prev = _context2.next) {
+    var _ref9 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee5(rawText) {
+      var callOpts,
+        text,
+        isVideoCall,
+        imageBase64,
+        reply,
+        _args2 = arguments;
+      return _regeneratorRuntime().wrap(function _callee5$(_context5) {
+        while (1) switch (_context5.prev = _context5.next) {
           case 0:
+            callOpts = _args2.length > 1 && _args2[1] !== undefined ? _args2[1] : {};
             text = (rawText || '').trim();
+            isVideoCall = !!callOpts.isVideoCall;
+            imageBase64 = callOpts.imageBase64 || null;
             if (!(!text || busyTurnRef.current || !activeCallRef.current)) {
-              _context2.next = 3;
+              _context5.next = 6;
               break;
             }
-            return _context2.abrupt("return");
-          case 3:
+            return _context5.abrupt("return");
+          case 6:
             busyTurnRef.current = true;
             emptyRetryCountRef.current = 0;
             stopListening();
             setLiveTranscript(text);
             setSpeechStatusMsg('');
             setCallPhase('thinking');
-            _context2.prev = 9;
-            _context2.next = 12;
-            return onGenerateCallReply(text);
-          case 12:
-            reply = _context2.sent;
+            _context5.prev = 12;
+            _context5.next = 15;
+            return onGenerateCallReply(text, {
+              isVideoCall: isVideoCall,
+              imageBase64: imageBase64
+            });
+          case 15:
+            reply = _context5.sent;
             if (activeCallRef.current) {
-              _context2.next = 15;
+              _context5.next = 18;
               break;
             }
-            return _context2.abrupt("return");
-          case 15:
+            return _context5.abrupt("return");
+          case 18:
             if (onCallTranscriptTurn) onCallTranscriptTurn(text, reply);
             busyTurnRef.current = false;
             speakCallText(reply);
-            _context2.next = 24;
+            _context5.next = 27;
             break;
-          case 20:
-            _context2.prev = 20;
-            _context2.t0 = _context2["catch"](9);
+          case 23:
+            _context5.prev = 23;
+            _context5.t0 = _context5["catch"](12);
             busyTurnRef.current = false;
             if (activeCallRef.current) {
               speakCallText("Wait say that again babe, signal cut out for a second.");
             }
-          case 24:
-            _context2.prev = 24;
-            busyTurnRef.current = false;
-            return _context2.finish(24);
           case 27:
+            _context5.prev = 27;
+            busyTurnRef.current = false;
+            return _context5.finish(27);
+          case 30:
           case "end":
-            return _context2.stop();
+            return _context5.stop();
         }
-      }, _callee2, null, [[9, 20, 24, 27]]);
+      }, _callee5, null, [[12, 23, 27, 30]]);
     }));
     return function (_x2) {
       return _ref9.apply(this, arguments);
@@ -2112,31 +2314,31 @@ var useCallSession = function useCallSession(_ref7) {
       return next;
     });
   }, [stopSpeaking]);
-  var toggleVideo = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee3() {
+  var toggleVideo = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee6() {
     var ok;
-    return _regeneratorRuntime().wrap(function _callee3$(_context3) {
-      while (1) switch (_context3.prev = _context3.next) {
+    return _regeneratorRuntime().wrap(function _callee6$(_context6) {
+      while (1) switch (_context6.prev = _context6.next) {
         case 0:
           if (!videoOn) {
-            _context3.next = 4;
+            _context6.next = 4;
             break;
           }
           stopCallVideo();
-          _context3.next = 8;
+          _context6.next = 8;
           break;
         case 4:
-          _context3.next = 6;
+          _context6.next = 6;
           return startCallVideo();
         case 6:
-          ok = _context3.sent;
+          ok = _context6.sent;
           if (!ok && onErrorToast) {
             onErrorToast('Camera unavailable or permission denied.');
           }
         case 8:
         case "end":
-          return _context3.stop();
+          return _context6.stop();
       }
-    }, _callee3);
+    }, _callee6);
   })), [onErrorToast, startCallVideo, stopCallVideo, videoOn]);
   useEffect(function () {
     if (!activeCall) return;
@@ -2433,6 +2635,42 @@ var Icon = function Icon(_ref11) {
       y: "6",
       rx: "2",
       ry: "2"
+    })),
+    book: React.createElement(React.Fragment, null, React.createElement("path", {
+      d: "M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"
+    })),
+    zap: React.createElement("polygon", {
+      points: "13 2 3 14 12 14 11 22 21 10 12 10 13 2"
+    }),
+    footprints: React.createElement(React.Fragment, null, React.createElement("path", {
+      d: "M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"
+    }), React.createElement("path", {
+      d: "M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"
+    })),
+    grid: React.createElement(React.Fragment, null, React.createElement("rect", {
+      width: "7",
+      height: "7",
+      x: "3",
+      y: "3",
+      rx: "1"
+    }), React.createElement("rect", {
+      width: "7",
+      height: "7",
+      x: "14",
+      y: "3",
+      rx: "1"
+    }), React.createElement("rect", {
+      width: "7",
+      height: "7",
+      x: "14",
+      y: "14",
+      rx: "1"
+    }), React.createElement("rect", {
+      width: "7",
+      height: "7",
+      x: "3",
+      y: "14",
+      rx: "1"
     })),
     videoOff: React.createElement(React.Fragment, null, React.createElement("path", {
       d: "M10.66 6H14a2 2 0 0 1 2 2v2.34l1 1L22 8v8"
@@ -2950,7 +3188,17 @@ var SidebarPanel = memo(function (_ref17) {
     mascotEnabled = _ref17.mascotEnabled,
     onToggleMascot = _ref17.onToggleMascot,
     mascotCharacterId = _ref17.mascotCharacterId,
-    onChangeMascotCharacter = _ref17.onChangeMascotCharacter;
+    onChangeMascotCharacter = _ref17.onChangeMascotCharacter,
+    mascotSize = _ref17.mascotSize,
+    onChangeMascotSize = _ref17.onChangeMascotSize,
+    mascotBoredomMs = _ref17.mascotBoredomMs,
+    onChangeMascotBoredomMs = _ref17.onChangeMascotBoredomMs,
+    customMascotImages = _ref17.customMascotImages,
+    _ref17$mascotAutoSave = _ref17.mascotAutoSavedAt,
+    mascotAutoSavedAt = _ref17$mascotAutoSave === void 0 ? 0 : _ref17$mascotAutoSave,
+    _ref17$customModelNam = _ref17.customModelName,
+    customModelName = _ref17$customModelNam === void 0 ? '' : _ref17$customModelNam,
+    onOpenMascotGallery = _ref17.onOpenMascotGallery;
   var _useState33 = useState('vibe'),
     _useState34 = _slicedToArray(_useState33, 2),
     tab = _useState34[0],
@@ -3379,35 +3627,102 @@ var SidebarPanel = memo(function (_ref17) {
     className: "surface-card rounded-2xl p-4 space-y-3"
   }, React.createElement("div", {
     className: "flex items-center justify-between"
-  }, React.createElement("span", {
-    className: "text-xs font-semibold text-slate-900 dark:text-white"
-  }, "Floating Chibi Mascot"), React.createElement("button", {
+  }, React.createElement("div", null, React.createElement("span", {
+    className: "text-xs font-semibold text-slate-900 dark:text-white block"
+  }, "Floating 3D Chibi Mascot"), React.createElement("span", {
+    className: "text-[11px]",
+    style: {
+      color: 'var(--color-text-secondary)'
+    }
+  }, mascotAutoSavedAt > 0 ? "Auto-saved".concat(customModelName ? " \xB7 ".concat(customModelName) : ' · Position & pose') : '3D Nendoroid style · Auto-saves state')), React.createElement("button", {
     type: "button",
     role: "switch",
     "aria-checked": mascotEnabled,
-    "aria-label": "Enable floating chibi mascot",
+    "aria-label": "Enable floating companion",
     onClick: onToggleMascot,
     className: "w-12 h-7 rounded-full p-1 transition-colors ".concat(mascotEnabled ? 'bg-pastelPink-500 dark:bg-plum-500' : 'bg-slate-300 dark:bg-plum-800')
   }, React.createElement("div", {
     className: "w-5 h-5 rounded-full bg-white transition-transform ".concat(mascotEnabled ? 'translate-x-5' : 'translate-x-0')
-  }))), mascotEnabled && React.createElement("div", {
-    className: "space-y-2"
-  }, React.createElement("label", {
-    htmlFor: "mascot-character",
-    className: "text-xs font-semibold text-slate-800 dark:text-plum-100 block mb-1"
-  }, "Character"), React.createElement("select", {
-    id: "mascot-character",
-    value: mascotCharacterId,
-    onChange: function onChange(e) {
-      return onChangeMascotCharacter(e.target.value);
-    },
-    className: "w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
-  }, ANIME_MASCOT_CHARACTERS.map(function (char) {
-    return React.createElement("option", {
-      key: char.id,
-      value: char.id
-    }, char.name, " \u2014 ", char.tagline);
-  })))))), React.createElement("div", {
+  }))), mascotEnabled && function () {
+    var activeMascot = ANIME_MASCOT_CHARACTERS.find(function (c) {
+      return c.id === mascotCharacterId;
+    }) || ANIME_MASCOT_CHARACTERS[0];
+    var previewSrc = customMascotImages && customMascotImages[activeMascot.id] || activeMascot.thumbUrl || activeMascot.fallbackPortrait || '';
+    return React.createElement("div", {
+      className: "space-y-3 pt-1"
+    }, React.createElement("div", {
+      className: "flex items-center gap-2.5 p-2 rounded-xl bg-white/80 dark:bg-plum-950/70 border border-pastelPink-200/70 dark:border-plum-800"
+    }, React.createElement("div", {
+      className: "w-11 h-11 rounded-xl flex items-center justify-center overflow-hidden shrink-0 border border-white/20",
+      style: {
+        background: "linear-gradient(155deg, ".concat(activeMascot.hairDark, ", ").concat(activeMascot.outfitMain, ")")
+      }
+    }, previewSrc ? React.createElement("img", {
+      src: previewSrc,
+      alt: activeMascot.name,
+      className: "w-full h-full object-contain"
+    }) : React.createElement("span", {
+      className: "text-xs font-extrabold text-white tracking-wider"
+    }, activeMascot.name.split(' ').map(function (w) {
+      return w[0];
+    }).slice(0, 2).join(''))), React.createElement("div", {
+      className: "min-w-0 flex-1"
+    }, React.createElement("div", {
+      className: "text-xs font-bold text-slate-900 dark:text-white truncate"
+    }, activeMascot.name), React.createElement("div", {
+      className: "text-[11px] truncate",
+      style: {
+        color: 'var(--color-text-secondary)'
+      }
+    }, activeMascot.anime)), React.createElement("button", {
+      type: "button",
+      onClick: onOpenMascotGallery,
+      className: "px-2.5 py-1.5 rounded-lg bg-pastelPink-500 hover:bg-pastelPink-600 dark:bg-plum-500 text-white text-[11px] font-bold shrink-0 btn-press"
+    }, "Gallery (", ANIME_MASCOT_CHARACTERS.length, ")")), React.createElement("div", null, React.createElement("label", {
+      htmlFor: "mascot-character",
+      className: "text-[11px] font-semibold text-slate-700 dark:text-plum-200 block mb-1"
+    }, "Quick Switch"), React.createElement("select", {
+      id: "mascot-character",
+      value: mascotCharacterId,
+      onChange: function onChange(e) {
+        return onChangeMascotCharacter(e.target.value);
+      },
+      className: "w-full text-base sm:text-xs px-3 py-2 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+    }, ANIME_MASCOT_CHARACTERS.map(function (char) {
+      return React.createElement("option", {
+        key: char.id,
+        value: char.id
+      }, char.name, " (", char.anime, ")");
+    }))), React.createElement("div", null, React.createElement("span", {
+      className: "text-[11px] font-semibold text-slate-700 dark:text-plum-200 block mb-1"
+    }, "Chibi Size"), React.createElement("div", {
+      className: "grid grid-cols-3 gap-1.5"
+    }, MASCOT_SIZES.map(function (s) {
+      return React.createElement("button", {
+        key: s.id,
+        type: "button",
+        onClick: function onClick() {
+          return onChangeMascotSize === null || onChangeMascotSize === void 0 ? void 0 : onChangeMascotSize(s.px);
+        },
+        className: "py-1.5 rounded-lg text-[11px] font-semibold border transition-colors ".concat(mascotSize === s.px ? 'bg-pastelPink-500 dark:bg-plum-500 text-white border-transparent' : 'border-pastelPink-200 dark:border-plum-700 text-slate-700 dark:text-plum-200')
+      }, s.label.split(' ')[0]);
+    }))), React.createElement("div", null, React.createElement("label", {
+      htmlFor: "mascot-boredom",
+      className: "text-[11px] font-semibold text-slate-700 dark:text-plum-200 block mb-1"
+    }, "Sleep When Bored"), React.createElement("select", {
+      id: "mascot-boredom",
+      value: mascotBoredomMs,
+      onChange: function onChange(e) {
+        return onChangeMascotBoredomMs === null || onChangeMascotBoredomMs === void 0 ? void 0 : onChangeMascotBoredomMs(Number(e.target.value));
+      },
+      className: "w-full text-base sm:text-xs px-3 py-2 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+    }, MASCOT_BOREDOM_OPTIONS.map(function (opt) {
+      return React.createElement("option", {
+        key: opt.ms,
+        value: opt.ms
+      }, opt.label);
+    }))));
+  }()))), React.createElement("div", {
     className: "p-3 border-t border-pastelPink-200/40 dark:border-plum-800 flex items-center justify-between gap-1 shrink-0"
   }, React.createElement("button", {
     type: "button",
@@ -3493,36 +3808,36 @@ var ChatComposer = memo(function (_ref18) {
     accept: "image/*",
     className: "hidden",
     onChange: function () {
-      var _ref19 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee4(e) {
+      var _ref19 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee7(e) {
         var file, compressed;
-        return _regeneratorRuntime().wrap(function _callee4$(_context4) {
-          while (1) switch (_context4.prev = _context4.next) {
+        return _regeneratorRuntime().wrap(function _callee7$(_context7) {
+          while (1) switch (_context7.prev = _context7.next) {
             case 0:
               file = e.target.files && e.target.files[0];
               e.target.value = '';
               if (file) {
-                _context4.next = 4;
+                _context7.next = 4;
                 break;
               }
-              return _context4.abrupt("return");
+              return _context7.abrupt("return");
             case 4:
-              _context4.prev = 4;
-              _context4.next = 7;
+              _context7.prev = 4;
+              _context7.next = 7;
               return compressImageFile(file, 720);
             case 7:
-              compressed = _context4.sent;
+              compressed = _context7.sent;
               if (compressed) onSend('Shared a photo', 'image', compressed);
-              _context4.next = 14;
+              _context7.next = 14;
               break;
             case 11:
-              _context4.prev = 11;
-              _context4.t0 = _context4["catch"](4);
-              if (onErrorToast) onErrorToast(_context4.t0 && _context4.t0.message || 'Could not load photo.');
+              _context7.prev = 11;
+              _context7.t0 = _context7["catch"](4);
+              if (onErrorToast) onErrorToast(_context7.t0 && _context7.t0.message || 'Could not load photo.');
             case 14:
             case "end":
-              return _context4.stop();
+              return _context7.stop();
           }
-        }, _callee4, null, [[4, 11]]);
+        }, _callee7, null, [[4, 11]]);
       }));
       return function (_x3) {
         return _ref19.apply(this, arguments);
@@ -3582,368 +3897,73 @@ var ChatComposer = memo(function (_ref18) {
     className: "w-5 h-5"
   }))));
 });
-var FloatingAnimeGirl = memo(function (_ref20) {
-  var _ref20$size = _ref20.size,
-    size = _ref20$size === void 0 ? 72 : _ref20$size,
-    _ref20$position = _ref20.position,
-    position = _ref20$position === void 0 ? 'bottom-right' : _ref20$position,
-    onClick = _ref20.onClick,
-    _ref20$companionName = _ref20.companionName,
-    companionName = _ref20$companionName === void 0 ? 'Sofia' : _ref20$companionName;
-  var _useState39 = useState('neutral'),
+var Mascot3DStage = memo(function (_ref20) {
+  var modelUrl = _ref20.modelUrl,
+    action = _ref20.action,
+    facing = _ref20.facing,
+    width = _ref20.width,
+    height = _ref20.height,
+    laserColor = _ref20.laserColor,
+    _onError = _ref20.onError,
+    onReady = _ref20.onReady;
+  var hostRef = useRef(null);
+  var ctrlRef = useRef(null);
+  var _useState39 = useState(false),
     _useState40 = _slicedToArray(_useState39, 2),
-    expression = _useState40[0],
-    setExpression = _useState40[1];
-  var _useState41 = useState(false),
-    _useState42 = _slicedToArray(_useState41, 2),
-    hovered = _useState42[0],
-    setHovered = _useState42[1];
-  var _useState43 = useState([]),
-    _useState44 = _slicedToArray(_useState43, 2),
-    sparkles = _useState44[0],
-    setSparkles = _useState44[1];
-  var triggerSparkles = useCallback(function () {
-    var newSparkles = Array.from({
-      length: 6
-    }, function (_, i) {
-      return {
-        id: Date.now() + i,
-        angle: i / 6 * Math.PI * 2,
-        delay: i * 40
-      };
-    });
-    setSparkles(newSparkles);
-    setTimeout(function () {
-      return setSparkles([]);
-    }, 800);
-  }, []);
-  var handleClick = useCallback(function (e) {
-    setExpression('excited');
-    triggerSparkles();
-    if (onClick) onClick(e);
-    setTimeout(function () {
-      return setExpression('happy');
-    }, 300);
-    setTimeout(function () {
-      return setExpression('neutral');
-    }, 1200);
-  }, [onClick, triggerSparkles]);
-  var handleMouseEnter = useCallback(function () {
-    setHovered(true);
-    setExpression('happy');
-  }, []);
-  var handleMouseLeave = useCallback(function () {
-    setHovered(false);
-    setExpression('neutral');
-  }, []);
-  var posStyles = {
-    'bottom-right': {
-      bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
-      right: '20px'
-    },
-    'bottom-left': {
-      bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
-      left: '20px'
-    },
-    'top-right': {
-      top: 'calc(20px + env(safe-area-inset-top, 0px))',
-      right: '20px'
-    },
-    'top-left': {
-      top: 'calc(20px + env(safe-area-inset-top, 0px))',
-      left: '20px'
+    loaded = _useState40[0],
+    setLoaded = _useState40[1];
+  useEffect(function () {
+    setLoaded(false);
+    if (!hostRef.current || !window.Mascot3DEngine) {
+      _onError === null || _onError === void 0 ? void 0 : _onError();
+      return undefined;
     }
-  };
-  var hairColor = 'var(--color-accent)';
-  var eyeColor = 'var(--color-text-primary)';
-  var blushColor = 'var(--color-accent)';
-  var outfitColor = 'var(--color-accent)';
-  var getEyeShape = function getEyeShape() {
-    switch (expression) {
-      case 'happy':
-        return {
-          height: 14,
-          width: 12,
-          yOffset: -2,
-          pupilScale: 0.9
-        };
-      case 'excited':
-        return {
-          height: 16,
-          width: 14,
-          yOffset: -3,
-          pupilScale: 1.1
-        };
-      default:
-        return {
-          height: 12,
-          width: 10,
-          yOffset: 0,
-          pupilScale: 1
-        };
-    }
-  };
-  var eye = getEyeShape();
-  return React.createElement("div", {
-    className: "floating-anime-girl",
-    style: _objectSpread(_objectSpread({}, posStyles[position]), {}, {
-      position: 'fixed',
-      zIndex: 30,
-      pointerEvents: 'auto',
-      transform: 'translateZ(0)'
-    }),
-    onClick: handleClick,
-    onMouseEnter: handleMouseEnter,
-    onMouseLeave: handleMouseLeave,
-    "aria-hidden": "true",
-    title: companionName
-  }, React.createElement("svg", {
-    width: size,
-    height: size,
-    viewBox: "0 0 72 72",
-    className: "anime-girl-svg",
-    style: {
-      filter: 'drop-shadow(0 6px 16px rgba(0,0,0,0.15))',
-      transition: 'transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1)',
-      transform: hovered ? 'scale(1.08)' : 'scale(1)'
-    }
-  }, React.createElement("defs", null, React.createElement("filter", {
-    id: "softGlow",
-    x: "-50%",
-    y: "-50%",
-    width: "200%",
-    height: "200%"
-  }, React.createElement("feGaussianBlur", {
-    stdDeviation: "2",
-    result: "blur"
-  }), React.createElement("feMerge", null, React.createElement("feMergeNode", {
-    in: "blur"
-  }), React.createElement("feMergeNode", {
-    in: "SourceGraphic"
-  }))), React.createElement("radialGradient", {
-    id: "hairGradient",
-    cx: "50%",
-    cy: "30%",
-    r: "70%"
-  }, React.createElement("stop", {
-    offset: "0%",
-    stopColor: hairColor,
-    stopOpacity: "1"
-  }), React.createElement("stop", {
-    offset: "100%",
-    stopColor: hairColor,
-    stopOpacity: "0.7"
-  })), React.createElement("radialGradient", {
-    id: "skinGradient",
-    cx: "50%",
-    cy: "40%",
-    r: "60%"
-  }, React.createElement("stop", {
-    offset: "0%",
-    stopColor: "#FFF5F0"
-  }), React.createElement("stop", {
-    offset: "100%",
-    stopColor: "#FFE0D0"
-  }))), sparkles.map(function (s) {
-    return React.createElement("g", {
-      key: s.id,
-      className: "sparkle-particle"
-    }, React.createElement("polygon", {
-      points: "0,-5 1,-1 5,-1 2,1 3,5 0,3 -3,5 -2,1 -5,-1 -1,-1",
-      transform: "translate(36, 36) rotate(".concat(s.angle * 180 / Math.PI, ") translate(0, -28) scale(0.6)"),
-      fill: "var(--color-accent)",
-      style: {
-        animation: "sparkle-burst 0.8s ease-out forwards",
-        animationDelay: "".concat(s.delay, "ms"),
-        transformOrigin: 'center'
+    var ctrl = window.Mascot3DEngine.mount(hostRef.current, {
+      modelUrl: modelUrl,
+      action: action,
+      facing: facing,
+      size: width,
+      height: height,
+      laserColor: laserColor,
+      onLoad: function onLoad() {
+        setLoaded(true);
+        ctrl.setSize(width, height);
+        onReady === null || onReady === void 0 ? void 0 : onReady(ctrl);
+      },
+      onError: function onError() {
+        return _onError === null || _onError === void 0 ? void 0 : _onError();
       }
-    }));
-  }), React.createElement("ellipse", {
-    cx: "36",
-    cy: "66",
-    rx: "16",
-    ry: "4",
-    fill: "rgba(0,0,0,0.08)",
-    style: {
-      animation: 'shadow-pulse 3.5s ease-in-out infinite'
-    }
-  }), React.createElement("g", {
-    className: "body-group",
-    style: {
-      animation: 'float-bob 3.5s ease-in-out infinite'
-    }
-  }, React.createElement("path", {
-    d: "M24 38 Q20 48 20 56 Q20 62 28 62 Q36 62 36 56 Q36 48 32 38 Z",
-    fill: outfitColor,
-    style: {
-      filter: 'url(#softGlow)'
-    }
-  }), React.createElement("path", {
-    d: "M48 38 Q44 48 44 56 Q44 62 52 62 Q60 62 60 56 Q60 48 52 38 Z",
-    fill: outfitColor,
-    style: {
-      opacity: 0.9
-    }
-  }), React.createElement("path", {
-    d: "M20 62 Q28 66 36 62 Q44 66 52 62",
-    stroke: outfitColor,
-    strokeWidth: "2",
-    fill: "none",
-    strokeLinecap: "round",
-    opacity: "0.7"
-  }), React.createElement("path", {
-    d: "M20 40 Q14 46 12 52",
-    stroke: "url(#skinGradient)",
-    strokeWidth: "6",
-    fill: "none",
-    strokeLinecap: "round"
-  }), React.createElement("path", {
-    d: "M52 40 Q58 46 60 52",
-    stroke: "url(#skinGradient)",
-    strokeWidth: "6",
-    fill: "none",
-    strokeLinecap: "round"
-  }), React.createElement("path", {
-    d: "M30 62 L28 70",
-    stroke: "url(#skinGradient)",
-    strokeWidth: "5",
-    fill: "none",
-    strokeLinecap: "round"
-  }), React.createElement("path", {
-    d: "M42 62 L44 70",
-    stroke: "url(#skinGradient)",
-    strokeWidth: "5",
-    fill: "none",
-    strokeLinecap: "round"
-  }), React.createElement("g", {
-    className: "head-group"
-  }, React.createElement("path", {
-    d: "M16 28 Q10 30 8 38 Q6 44 10 48 Q14 52 20 50 Q24 48 36 44 Q48 48 52 50 Q58 52 62 48 Q66 44 64 38 Q62 30 56 28 Q48 24 36 22 Q24 24 16 28 Z",
-    fill: "url(#hairGradient)",
-    style: {
-      filter: 'url(#softGlow)'
-    }
-  }), React.createElement("path", {
-    d: "M22 22 Q26 26 36 24 Q46 26 50 22",
-    fill: "url(#hairGradient)",
-    opacity: "0.95"
-  }), React.createElement("path", {
-    d: "M28 20 Q32 24 36 23 Q40 24 44 20",
-    fill: "url(#hairGradient)",
-    opacity: "0.85"
-  }), React.createElement("circle", {
-    cx: "36",
-    cy: "36",
-    r: "18",
-    fill: "url(#skinGradient)"
-  }), React.createElement("circle", {
-    cx: "22",
-    cy: "40",
-    r: "4",
-    fill: blushColor,
-    opacity: "0.35"
-  }), React.createElement("circle", {
-    cx: "50",
-    cy: "40",
-    r: "4",
-    fill: blushColor,
-    opacity: "0.35"
-  }), React.createElement("g", {
-    className: "eyes"
-  }, React.createElement("ellipse", {
-    cx: "28",
-    cy: "34",
-    rx: eye.width / 2,
-    ry: eye.height / 2,
-    fill: "white",
-    style: {
-      animation: 'blink 4s ease-in-out infinite'
-    }
-  }), React.createElement("ellipse", {
-    cx: "28",
-    cy: 34 + eye.yOffset,
-    rx: eye.width / 2 * eye.pupilScale,
-    ry: eye.height / 2 * eye.pupilScale,
-    fill: eyeColor,
-    style: {
-      animation: 'blink-pupil 4s ease-in-out infinite'
-    }
-  }), React.createElement("circle", {
-    cx: "26",
-    cy: "32",
-    r: expression === 'excited' ? 3 : 2,
-    fill: "white",
-    opacity: "0.9"
-  }), React.createElement("ellipse", {
-    cx: "44",
-    cy: "34",
-    rx: eye.width / 2,
-    ry: eye.height / 2,
-    fill: "white",
-    style: {
-      animation: 'blink 4s ease-in-out infinite'
-    }
-  }), React.createElement("ellipse", {
-    cx: "44",
-    cy: 34 + eye.yOffset,
-    rx: eye.width / 2 * eye.pupilScale,
-    ry: eye.height / 2 * eye.pupilScale,
-    fill: eyeColor,
-    style: {
-      animation: 'blink-pupil 4s ease-in-out infinite'
-    }
-  }), React.createElement("circle", {
-    cx: "42",
-    cy: "32",
-    r: expression === 'excited' ? 3 : 2,
-    fill: "white",
-    opacity: "0.9"
-  })), React.createElement("g", {
-    className: "mouth"
-  }, expression === 'excited' && React.createElement("path", {
-    d: "M30 46 Q36 54 42 46",
-    stroke: eyeColor,
-    strokeWidth: "2.5",
-    fill: "none",
-    strokeLinecap: "round"
-  }), expression === 'happy' && React.createElement("path", {
-    d: "M30 46 Q36 50 42 46",
-    stroke: eyeColor,
-    strokeWidth: "2",
-    fill: "none",
-    strokeLinecap: "round"
-  }), expression === 'neutral' && React.createElement("ellipse", {
-    cx: "36",
-    cy: "47",
-    rx: "3",
-    ry: "1.5",
-    fill: eyeColor,
-    opacity: "0.6"
-  })), React.createElement("path", {
-    d: "M18 30 Q12 36 14 44 Q16 50 22 52",
-    stroke: "url(#hairGradient)",
-    strokeWidth: "3",
-    fill: "none",
-    strokeLinecap: "round",
-    opacity: "0.8"
-  }), React.createElement("path", {
-    d: "M54 30 Q60 36 58 44 Q56 50 50 52",
-    stroke: "url(#hairGradient)",
-    strokeWidth: "3",
-    fill: "none",
-    strokeLinecap: "round",
-    opacity: "0.8"
-  }), React.createElement("path", {
-    d: "M36 20 Q30 12 34 8 Q38 4 42 6 Q46 8 40 14",
-    fill: "url(#hairGradient)",
-    style: {
-      filter: 'url(#softGlow)',
-      transformOrigin: '36px 20px',
-      animation: 'ahoge-wobble 2.5s ease-in-out infinite'
-    }
-  })))), React.createElement("style", {
-    jsx: true
-  }, "\n        @keyframes float-bob {\n          0%, 100% { transform: translateY(0); }\n          50% { transform: translateY(-4px); }\n        }\n        @keyframes shadow-pulse {\n          0%, 100% { opacity: 0.08; transform: scaleX(1); }\n          50% { opacity: 0.12; transform: scaleX(0.9); }\n        }\n        @keyframes blink {\n          0%, 45%, 55%, 100% { transform: scaleY(1); }\n          50% { transform: scaleY(0.1); }\n        }\n        @keyframes blink-pupil {\n          0%, 45%, 55%, 100% { opacity: 1; }\n          50% { opacity: 0; }\n        }\n        @keyframes ahoge-wobble {\n          0%, 100% { transform: rotate(-3deg); }\n          25% { transform: rotate(3deg); }\n          75% { transform: rotate(-2deg); }\n        }\n        @keyframes sparkle-burst {\n          0% { transform: translate(36px, 36px) rotate(var(--angle)) translate(0, -28px) scale(0.6); opacity: 1; }\n          100% { transform: translate(36px, 36px) rotate(var(--angle)) translate(0, -50px) scale(0); opacity: 0; }\n        }\n        .anime-girl-svg:hover { cursor: pointer; }\n        @media (prefers-reduced-motion: reduce) {\n          .anime-girl-svg *,\n          .sparkle-particle * {\n            animation: none !important;\n          }\n        }\n      "));
+    });
+    ctrlRef.current = ctrl;
+    onReady === null || onReady === void 0 ? void 0 : onReady(ctrl);
+    return function () {
+      onReady === null || onReady === void 0 ? void 0 : onReady(null);
+      ctrl.dispose();
+      ctrlRef.current = null;
+    };
+  }, [modelUrl, laserColor]);
+  useEffect(function () {
+    var _ctrlRef$current;
+    (_ctrlRef$current = ctrlRef.current) === null || _ctrlRef$current === void 0 ? void 0 : _ctrlRef$current.setAction(action);
+  }, [action]);
+  useEffect(function () {
+    var _ctrlRef$current2;
+    (_ctrlRef$current2 = ctrlRef.current) === null || _ctrlRef$current2 === void 0 ? void 0 : _ctrlRef$current2.setFacing(facing);
+  }, [facing]);
+  useEffect(function () {
+    var _ctrlRef$current3;
+    (_ctrlRef$current3 = ctrlRef.current) === null || _ctrlRef$current3 === void 0 ? void 0 : _ctrlRef$current3.setSize(width, height);
+  }, [width, height]);
+  return React.createElement("div", {
+    className: "relative w-full h-full"
+  }, React.createElement("div", {
+    ref: hostRef,
+    className: "w-full h-full"
+  }), !loaded && React.createElement("div", {
+    className: "pointer-events-none absolute inset-0 flex items-center justify-center"
+  }, React.createElement("div", {
+    className: "w-7 h-7 rounded-full border-2 border-cyan-300 border-t-cyan-600 animate-spin"
+  })));
 });
 var ChibiMascot = memo(function (_ref21) {
   var _ref21$enabled = _ref21.enabled,
@@ -3952,469 +3972,666 @@ var ChibiMascot = memo(function (_ref21) {
     characterId = _ref21$characterId === void 0 ? 'sofia' : _ref21$characterId,
     _ref21$size = _ref21.size,
     size = _ref21$size === void 0 ? 96 : _ref21$size,
-    _ref21$position = _ref21.position,
-    position = _ref21$position === void 0 ? 'bottom-right' : _ref21$position,
+    _ref21$boredomMs = _ref21.boredomMs,
+    boredomMs = _ref21$boredomMs === void 0 ? 25000 : _ref21$boredomMs,
+    _ref21$mascotEvent = _ref21.mascotEvent,
+    mascotEvent = _ref21$mascotEvent === void 0 ? null : _ref21$mascotEvent,
+    _ref21$customImageUrl = _ref21.customImageUrl,
+    customImageUrl = _ref21$customImageUrl === void 0 ? '' : _ref21$customImageUrl,
+    _ref21$customModelUrl = _ref21.customModelUrl,
+    customModelUrl = _ref21$customModelUrl === void 0 ? '' : _ref21$customModelUrl,
+    _ref21$savedPos = _ref21.savedPos,
+    savedPos = _ref21$savedPos === void 0 ? null : _ref21$savedPos,
+    _ref21$initialAction = _ref21.initialAction,
+    initialAction = _ref21$initialAction === void 0 ? 'smile' : _ref21$initialAction,
+    _ref21$onAutoSavePos = _ref21.onAutoSavePos,
+    onAutoSavePos = _ref21$onAutoSavePos === void 0 ? null : _ref21$onAutoSavePos,
+    _ref21$onAutoSaveActi = _ref21.onAutoSaveAction,
+    onAutoSaveAction = _ref21$onAutoSaveActi === void 0 ? null : _ref21$onAutoSaveActi,
     onClick = _ref21.onClick,
-    onCharacterChange = _ref21.onCharacterChange,
-    _ref21$showSelector = _ref21.showSelector,
-    showSelector = _ref21$showSelector === void 0 ? false : _ref21$showSelector;
-  if (!enabled) return null;
-  var _useState45 = useState('idle'),
+    onOpenGallery = _ref21.onOpenGallery;
+  var character = useMemo(function () {
+    return ANIME_MASCOT_CHARACTERS.find(function (c) {
+      return c.id === characterId;
+    }) || ANIME_MASCOT_CHARACTERS[0];
+  }, [characterId]);
+  var activeModelUrl = customModelUrl || (!customImageUrl ? character.modelUrl : '');
+  var _useState41 = useState(false),
+    _useState42 = _slicedToArray(_useState41, 2),
+    modelBroken = _useState42[0],
+    setModelBroken = _useState42[1];
+  var is3DModel = !!activeModelUrl && !modelBroken;
+  var stageW = size;
+  var stageH = is3DModel ? Math.round(size * 1.48) : size;
+  var safeInitialAction = MASCOT_ACTIONS.some(function (a) {
+    return a.id === initialAction;
+  }) ? initialAction : 'smile';
+  var safeInitialFacing = savedPos && (savedPos.facing === -1 || savedPos.facing === 1) ? savedPos.facing : 1;
+  var _useState43 = useState(safeInitialAction),
+    _useState44 = _slicedToArray(_useState43, 2),
+    currentAction = _useState44[0],
+    setCurrentAction = _useState44[1];
+  var _useState45 = useState(safeInitialFacing),
     _useState46 = _slicedToArray(_useState45, 2),
-    currentAction = _useState46[0],
-    setCurrentAction = _useState46[1];
-  var _useState47 = useState(null),
+    facing = _useState46[0],
+    setFacing = _useState46[1];
+  var _useState47 = useState(false),
     _useState48 = _slicedToArray(_useState47, 2),
-    actionTimer = _useState48[0],
-    setActionTimer = _useState48[1];
+    hovered = _useState48[0],
+    setHovered = _useState48[1];
   var _useState49 = useState(false),
     _useState50 = _slicedToArray(_useState49, 2),
-    hovered = _useState50[0],
-    setHovered = _useState50[1];
-  var _useState51 = useState([]),
+    isDragging = _useState50[0],
+    setIsDragging = _useState50[1];
+  var _useState51 = useState(false),
     _useState52 = _slicedToArray(_useState51, 2),
-    sparkles = _useState52[0],
-    setSparkles = _useState52[1];
-  var character = ANIME_MASCOT_CHARACTERS.find(function (c) {
-    return c.id === characterId;
-  }) || ANIME_MASCOT_CHARACTERS.find(function (c) {
-    return c.id === 'sofia';
+    showDock = _useState52[0],
+    setShowDock = _useState52[1];
+  var _useState53 = useState(''),
+    _useState54 = _slicedToArray(_useState53, 2),
+    quote = _useState54[0],
+    setQuote = _useState54[1];
+  var _useState55 = useState([]),
+    _useState56 = _slicedToArray(_useState55, 2),
+    sparkles = _useState56[0],
+    setSparkles = _useState56[1];
+  var _useState57 = useState(false),
+    _useState58 = _slicedToArray(_useState57, 2),
+    spriteBroken = _useState58[0],
+    setSpriteBroken = _useState58[1];
+  var stageRef = useRef(null);
+  var bodyRef = useRef(null);
+  var shadowRef = useRef(null);
+  var laserWrapRef = useRef(null);
+  var modelCtrlRef = useRef(null);
+  var is3DModelRef = useRef(is3DModel);
+  useEffect(function () {
+    is3DModelRef.current = is3DModel;
+  }, [is3DModel]);
+  var posRef = useRef(function () {
+    var w = typeof window !== 'undefined' ? window.innerWidth : 400;
+    var h = typeof window !== 'undefined' ? window.innerHeight : 720;
+    var maxX = Math.max(12, w - stageW - 12);
+    var maxY = Math.max(72, h - stageH - 76);
+    var hasSaved = savedPos && Number.isFinite(Number(savedPos.x)) && Number.isFinite(Number(savedPos.y));
+    var startX = hasSaved ? Math.min(Math.max(12, Number(savedPos.x)), maxX) : Math.max(16, w - stageW - 24);
+    var startY = hasSaved ? Math.min(Math.max(72, Number(savedPos.y)), maxY) : Math.max(80, h - stageH - 88);
+    return {
+      x: startX,
+      y: startY,
+      vx: safeInitialFacing === -1 ? -58 : 58,
+      jumpY: 0,
+      jumpVy: 0
+    };
+  }());
+  var facingRef = useRef(safeInitialFacing);
+  var actionRef = useRef(safeInitialAction);
+  var lastPosSaveRef = useRef(0);
+  var manualLockUntilRef = useRef(0);
+  var lastActivityRef = useRef(Date.now());
+  var dragRef = useRef({
+    active: false,
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    origX: 0,
+    origY: 0,
+    moved: false
   });
+  var quoteTimerRef = useRef(null);
+  var persistPos = useCallback(function () {
+    var force = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : false;
+    if (!onAutoSavePos) return;
+    var now = Date.now();
+    if (!force && now - lastPosSaveRef.current < 2500) return;
+    lastPosSaveRef.current = now;
+    onAutoSavePos({
+      x: Math.round(posRef.current.x),
+      y: Math.round(posRef.current.y),
+      facing: facingRef.current
+    });
+  }, [onAutoSavePos]);
+  var syncDomTransforms = useCallback(function () {
+    var p = posRef.current;
+    var f = facingRef.current;
+    if (stageRef.current) {
+      stageRef.current.style.transform = "translate3d(".concat(Math.round(p.x), "px, ").concat(Math.round(p.y), "px, 0)");
+    }
+    if (bodyRef.current) {
+      bodyRef.current.style.transform = is3DModelRef.current ? "translate3d(0, ".concat(Math.round(p.jumpY), "px, 0)") : "perspective(700px) translate3d(0, ".concat(Math.round(p.jumpY), "px, 0) scaleX(").concat(f, ") rotateY(").concat(f === 1 ? -4 : 4, "deg)");
+    }
+    if (shadowRef.current) {
+      var s = Math.max(0.52, 1 + p.jumpY / 130);
+      shadowRef.current.style.transform = "translateX(-50%) scale(".concat(s.toFixed(3), ")");
+    }
+    if (laserWrapRef.current) {
+      var muzzleX = f === 1 ? stageW * 0.84 : stageW * 0.16;
+      var muzzleY = stageH * (is3DModelRef.current ? 0.36 : 0.60);
+      if (is3DModelRef.current && modelCtrlRef.current && modelCtrlRef.current.getMuzzleNormalized) {
+        var m = modelCtrlRef.current.getMuzzleNormalized();
+        if (m) {
+          muzzleX = m.x * stageW;
+          muzzleY = m.y * stageH;
+        }
+      }
+      var len = f === 1 ? Math.max(120, Math.min(360, window.innerWidth - p.x - muzzleX)) : Math.max(120, Math.min(360, p.x + muzzleX));
+      laserWrapRef.current.style.top = "".concat(Math.round(muzzleY), "px");
+      laserWrapRef.current.style.width = "".concat(Math.round(len), "px");
+      laserWrapRef.current.style.left = f === 1 ? "".concat(Math.round(muzzleX), "px") : "".concat(Math.round(muzzleX - len), "px");
+    }
+  }, [stageW, stageH]);
+  useEffect(function () {
+    if (!enabled || !is3DModel) return undefined;
+    var onMove = function onMove(e) {
+      if (!modelCtrlRef.current || !modelCtrlRef.current.setGaze) return;
+      var cx = posRef.current.x + stageW * 0.5;
+      var cy = posRef.current.y + stageH * 0.25;
+      var gx = Math.max(-1, Math.min(1, (e.clientX - cx) / 260));
+      var gy = Math.max(-1, Math.min(1, (e.clientY - cy) / 260));
+      modelCtrlRef.current.setGaze(gx, gy);
+    };
+    window.addEventListener('pointermove', onMove, {
+      passive: true
+    });
+    return function () {
+      return window.removeEventListener('pointermove', onMove);
+    };
+  }, [enabled, is3DModel, stageW, stageH]);
+  useEffect(function () {
+    setSpriteBroken(false);
+    setModelBroken(false);
+  }, [character.id]);
+  useEffect(function () {
+    actionRef.current = currentAction;
+    syncDomTransforms();
+  }, [currentAction, syncDomTransforms]);
+  useEffect(function () {
+    var clampToViewport = function clampToViewport() {
+      var maxX = Math.max(12, window.innerWidth - stageW - 12);
+      var maxY = Math.max(72, window.innerHeight - stageH - 76);
+      posRef.current.x = Math.min(Math.max(12, posRef.current.x), maxX);
+      posRef.current.y = Math.min(Math.max(72, posRef.current.y), maxY);
+      syncDomTransforms();
+    };
+    clampToViewport();
+    window.addEventListener('resize', clampToViewport);
+    return function () {
+      return window.removeEventListener('resize', clampToViewport);
+    };
+  }, [stageW, stageH, syncDomTransforms]);
+  var showBubble = useCallback(function (text) {
+    var durationMs = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 2600;
+    if (!text) return;
+    setQuote(text);
+    if (quoteTimerRef.current) clearTimeout(quoteTimerRef.current);
+    quoteTimerRef.current = setTimeout(function () {
+      return setQuote('');
+    }, durationMs);
+  }, []);
   var triggerSparkles = useCallback(function () {
-    var newSparkles = Array.from({
-      length: 8
+    var count = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : 8;
+    var burst = Array.from({
+      length: count
     }, function (_, i) {
       return {
-        id: Date.now() + i,
-        angle: i / 8 * Math.PI * 2,
-        delay: i * 30
+        id: Date.now() + i + Math.random(),
+        angle: Math.round(i / count * 360),
+        delay: i * 28
       };
     });
-    setSparkles(newSparkles);
+    setSparkles(burst);
     setTimeout(function () {
       return setSparkles([]);
-    }, 1000);
+    }, 900);
   }, []);
-  var handleClick = useCallback(function (e) {
-    setCurrentAction('smile');
-    triggerSparkles();
-    if (onClick) onClick(e);
-    setTimeout(function () {
-      return setCurrentAction('idle');
-    }, 800);
-  }, [onClick, triggerSparkles]);
-  var handleMouseEnter = useCallback(function () {
-    setHovered(true);
-    setCurrentAction('floating_kiss');
-  }, []);
-  var handleMouseLeave = useCallback(function () {
-    setHovered(false);
-    setCurrentAction('idle');
-  }, []);
+  var wakeAndReact = useCallback(function () {
+    var action = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : 'smile';
+    var customQuote = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : '';
+    lastActivityRef.current = Date.now();
+    manualLockUntilRef.current = Date.now() + 4500;
+    setCurrentAction(action);
+    triggerSparkles(8);
+    var pool = character.quotes || ['Hehe~'];
+    var msg = customQuote || (action === 'cute_work' ? character.choreLabel : pool[Math.floor(Math.random() * pool.length)]);
+    showBubble(msg);
+  }, [character, triggerSparkles, showBubble]);
   useEffect(function () {
-    var timer = setTimeout(function () {
-      var actions = ['walk', 'jump', 'read_book', 'laser_toy', 'cute_work', 'sleep'];
-      var randomAction = actions[Math.floor(Math.random() * actions.length)];
-      setCurrentAction(randomAction);
-      setTimeout(function () {
-        return setCurrentAction('idle');
-      }, 3000);
-    }, 25000);
-    setActionTimer(timer);
-    return function () {
-      return clearTimeout(timer);
+    if (!enabled || !mascotEvent) return;
+    wakeAndReact(mascotEvent.type || 'smile', mascotEvent.text || '');
+  }, [enabled, mascotEvent, wakeAndReact]);
+  useEffect(function () {
+    if (!enabled) return;
+    var markActive = function markActive() {
+      lastActivityRef.current = Date.now();
+      if (actionRef.current === 'sleep') {
+        setCurrentAction('smile');
+      }
     };
-  }, []);
-  var posStyles = {
-    'bottom-right': {
-      bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
-      right: '20px'
-    },
-    'bottom-left': {
-      bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
-      left: '20px'
-    },
-    'top-right': {
-      top: 'calc(20px + env(safe-area-inset-top, 0px))',
-      right: '20px'
-    },
-    'top-left': {
-      top: 'calc(20px + env(safe-area-inset-top, 0px))',
-      left: '20px'
-    }
-  };
-  var actionClass = "chibi-anim-".concat(currentAction);
-  var getCharacterSVG = function getCharacterSVG(char) {
-    var hairGradient = "linear-gradient(180deg, ".concat(char.hairLight, " 0%, ").concat(char.hairMain, " 50%, ").concat(char.hairDark, " 100%)");
-    var skinGradient = "linear-gradient(180deg, ".concat(char.skinMain, " 0%, ").concat(char.skinShade, " 100%)");
-    var eyeGradient = "radial-gradient(circle at 30% 30%, ".concat(char.eyeLight, " 0%, ").concat(char.eyeMain, " 70%)");
-    var outfitGradient = "linear-gradient(180deg, ".concat(char.outfitAccent, " 0%, ").concat(char.outfitMain, " 100%)");
-    return React.createElement("svg", {
-      width: size,
-      height: size,
-      viewBox: "0 0 96 96",
-      className: "chibi-mascot-svg",
-      style: {
-        filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.2))',
-        transition: 'transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1)',
-        transform: hovered ? 'scale(1.1)' : 'scale(1)'
-      }
-    }, React.createElement("defs", null, React.createElement("filter", {
-      id: "chibi-glow",
-      x: "-50%",
-      y: "-50%",
-      width: "200%",
-      height: "200%"
-    }, React.createElement("feGaussianBlur", {
-      stdDeviation: "3",
-      result: "blur"
-    }), React.createElement("feMerge", null, React.createElement("feMergeNode", {
-      in: "blur"
-    }), React.createElement("feMergeNode", {
-      in: "SourceGraphic"
-    }))), React.createElement("linearGradient", {
-      id: "hairGrad",
-      x1: "0%",
-      y1: "0%",
-      x2: "0%",
-      y2: "100%"
-    }, React.createElement("stop", {
-      offset: "0%",
-      stopColor: char.hairLight
-    }), React.createElement("stop", {
-      offset: "50%",
-      stopColor: char.hairMain
-    }), React.createElement("stop", {
-      offset: "100%",
-      stopColor: char.hairDark
-    })), React.createElement("linearGradient", {
-      id: "skinGrad",
-      x1: "0%",
-      y1: "0%",
-      x2: "0%",
-      y2: "100%"
-    }, React.createElement("stop", {
-      offset: "0%",
-      stopColor: char.skinMain
-    }), React.createElement("stop", {
-      offset: "100%",
-      stopColor: char.skinShade
-    })), React.createElement("radialGradient", {
-      id: "eyeGrad",
-      cx: "30%",
-      cy: "30%",
-      r: "70%"
-    }, React.createElement("stop", {
-      offset: "0%",
-      stopColor: char.eyeLight
-    }), React.createElement("stop", {
-      offset: "70%",
-      stopColor: char.eyeMain
-    })), React.createElement("linearGradient", {
-      id: "outfitGrad",
-      x1: "0%",
-      y1: "0%",
-      x2: "0%",
-      y2: "100%"
-    }, React.createElement("stop", {
-      offset: "0%",
-      stopColor: char.outfitAccent
-    }), React.createElement("stop", {
-      offset: "100%",
-      stopColor: char.outfitMain
-    }))), React.createElement("ellipse", {
-      cx: "48",
-      cy: "88",
-      rx: "24",
-      ry: "6",
-      fill: "rgba(0,0,0,0.1)",
-      style: {
-        animation: 'chibi-sleep-bob 3.6s ease-in-out infinite'
-      }
-    }), React.createElement("g", {
-      className: "chibi-body ".concat(actionClass),
-      style: {
-        transformOrigin: '48px 80px'
-      }
-    }, React.createElement("path", {
-      d: "M28 52 Q22 68 22 80 Q22 88 34 88 Q52 88 62 80 Q62 68 56 52 Q52 50 48 48 Q44 50 28 52 Z",
-      fill: "url(#outfitGrad)",
-      style: {
-        filter: 'url(#chibi-glow)'
-      }
-    }), React.createElement("path", {
-      d: "M18 52 Q10 58 8 66",
-      stroke: "url(#skinGrad)",
-      strokeWidth: "10",
-      fill: "none",
-      strokeLinecap: "round"
-    }), React.createElement("path", {
-      d: "M78 52 Q86 58 88 66",
-      stroke: "url(#skinGrad)",
-      strokeWidth: "10",
-      fill: "none",
-      strokeLinecap: "round"
-    }), React.createElement("path", {
-      d: "M36 80 L34 92",
-      stroke: "url(#skinGrad)",
-      strokeWidth: "10",
-      fill: "none",
-      strokeLinecap: "round"
-    }), React.createElement("path", {
-      d: "M62 80 L64 92",
-      stroke: "url(#skinGrad)",
-      strokeWidth: "10",
-      fill: "none",
-      strokeLinecap: "round"
-    }), React.createElement("g", {
-      className: "chibi-head"
-    }, React.createElement("path", {
-      d: "M12 30 Q4 32 0 42 Q-2 50 6 56 Q16 62 28 58 Q40 54 48 48 Q56 54 70 58 Q82 62 92 56 Q98 50 96 42 Q94 32 88 30 Q78 26 66 22 Q54 18 48 16 Q42 18 30 22 Q18 26 12 30 Z",
-      fill: "url(#hairGrad)",
-      style: {
-        filter: 'url(#chibi-glow)'
-      }
-    }), React.createElement("ellipse", {
-      cx: "48",
-      cy: "38",
-      rx: "26",
-      ry: "24",
-      fill: "url(#skinGrad)"
-    }), React.createElement("ellipse", {
-      cx: "24",
-      cy: "44",
-      rx: "8",
-      ry: "5",
-      fill: char.eyeMain,
-      opacity: "0.3"
-    }), React.createElement("ellipse", {
-      cx: "72",
-      cy: "44",
-      rx: "8",
-      ry: "5",
-      fill: char.eyeMain,
-      opacity: "0.3"
-    }), React.createElement("g", {
-      className: "chibi-eyes"
-    }, React.createElement("ellipse", {
-      cx: "34",
-      cy: "36",
-      rx: "14",
-      ry: "16",
-      fill: "white"
-    }), React.createElement("ellipse", {
-      cx: "34",
-      cy: "36",
-      rx: "10",
-      ry: "12",
-      fill: "url(#eyeGrad)"
-    }), React.createElement("ellipse", {
-      cx: "31",
-      cy: "32",
-      rx: "5",
-      ry: "6",
-      fill: "white"
-    }), React.createElement("ellipse", {
-      cx: "38",
-      cy: "38",
-      rx: "3",
-      ry: "4",
-      fill: "white",
-      opacity: "0.7"
-    }), React.createElement("ellipse", {
-      cx: "62",
-      cy: "36",
-      rx: "14",
-      ry: "16",
-      fill: "white"
-    }), React.createElement("ellipse", {
-      cx: "62",
-      cy: "36",
-      rx: "10",
-      ry: "12",
-      fill: "url(#eyeGrad)"
-    }), React.createElement("ellipse", {
-      cx: "59",
-      cy: "32",
-      rx: "5",
-      ry: "6",
-      fill: "white"
-    }), React.createElement("ellipse", {
-      cx: "66",
-      cy: "38",
-      rx: "3",
-      ry: "4",
-      fill: "white",
-      opacity: "0.7"
-    })), React.createElement("ellipse", {
-      cx: "48",
-      cy: "52",
-      rx: "6",
-      ry: "3",
-      fill: "#3D2B35",
-      opacity: "0.8"
-    }), React.createElement("path", {
-      d: "M28 22 Q34 28 48 26 Q62 28 68 22",
-      fill: "url(#hairGrad)",
-      opacity: "0.95"
-    }), React.createElement("path", {
-      d: "M36 18 Q42 24 48 23 Q54 24 60 18",
-      fill: "url(#hairGrad)",
-      opacity: "0.85"
-    }), char.accessory === 'dark_orb' && React.createElement("ellipse", {
-      cx: "78",
-      cy: "18",
-      rx: "8",
-      ry: "8",
-      fill: char.eyeMain,
-      opacity: "0.9",
-      style: {
-        filter: 'drop-shadow(0 0 8px ' + char.eyeMain + ')'
-      }
-    }), char.accessory === 'mini_crown' && React.createElement("path", {
-      d: "M72 16 L76 8 L80 16 L84 8 L88 16",
-      stroke: char.outfitAccent,
-      strokeWidth: "3",
-      fill: "none",
-      strokeLinecap: "round",
-      strokeLinejoin: "round"
-    }), char.accessory === 'knight_band' && React.createElement("rect", {
-      x: "66",
-      y: "14",
-      width: "24",
-      height: "6",
-      rx: "3",
-      fill: char.outfitAccent
-    }), char.accessory === 'ninja_neck' && React.createElement("path", {
-      d: "M60 42 Q70 38 80 42",
-      stroke: char.outfitMain,
-      strokeWidth: "4",
-      fill: "none",
-      strokeLinecap: "round"
-    }), char.accessory === 'hyuga_ribbon' && React.createElement("ellipse", {
-      cx: "76",
-      cy: "20",
-      rx: "10",
-      ry: "6",
-      fill: char.outfitMain,
-      transform: "rotate(-15 76 20)"
-    }), char.accessory === 'rose_clip' && React.createElement("g", null, React.createElement("ellipse", {
-      cx: "74",
-      cy: "22",
-      rx: "6",
-      ry: "4",
-      fill: "#E11D48",
-      transform: "rotate(-20 74 22)"
-    }), React.createElement("ellipse", {
-      cx: "70",
-      cy: "26",
-      rx: "4",
-      ry: "3",
-      fill: "#E11D48",
-      transform: "rotate(10 70 26)"
-    })), char.accessory === 'elf_ears' && React.createElement(React.Fragment, null, React.createElement("path", {
-      d: "M14 38 Q4 32 6 24 Q10 18 18 22",
-      fill: "url(#skinGrad)"
-    }), React.createElement("path", {
-      d: "M82 38 Q94 32 90 24 Q86 18 78 22",
-      fill: "url(#skinGrad)"
-    })), char.accessory === 'esper_cones' && React.createElement(React.Fragment, null, React.createElement("path", {
-      d: "M28 24 L24 8 L32 24 Z",
-      fill: char.outfitAccent
-    }), React.createElement("path", {
-      d: "M68 24 L64 8 L72 24 Z",
-      fill: char.outfitAccent
-    })), char.accessory === 'dark_orb' && React.createElement("ellipse", {
-      cx: "78",
-      cy: "18",
-      rx: "8",
-      ry: "8",
-      fill: char.eyeMain,
-      opacity: "0.9",
-      style: {
-        filter: 'drop-shadow(0 0 8px ' + char.eyeMain + ')'
-      }
-    }))));
-  };
-  return React.createElement("div", {
-    className: "chibi-widget-stage",
-    style: _objectSpread(_objectSpread({}, posStyles[position]), {}, {
-      position: 'fixed',
-      zIndex: 9999,
-      pointerEvents: 'auto',
-      transform: 'translateZ(0)'
-    }),
-    onClick: handleClick,
-    onMouseEnter: handleMouseEnter,
-    onMouseLeave: handleMouseLeave,
-    "aria-hidden": "true",
-    title: character.name
-  }, getCharacterSVG(character), sparkles.map(function (s) {
-    return React.createElement("div", {
-      key: s.id,
-      className: "sparkle",
-      style: {
-        position: 'absolute',
-        top: '50%',
-        left: '50%',
-        width: '10px',
-        height: '10px',
-        background: character.laserColor || character.eyeMain,
-        clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)',
-        animation: 'sparkle-burst 0.8s ease-out forwards',
-        animationDelay: "".concat(s.delay, "ms"),
-        transformOrigin: 'center',
-        transform: "translate(-50%, -50%) rotate(".concat(s.angle * 180 / Math.PI, "deg) translate(0, -36px) scale(0.6)"),
-        pointerEvents: 'none'
-      }
+    window.addEventListener('pointerdown', markActive, {
+      passive: true
     });
-  }), showSelector && React.createElement("div", {
-    className: "chibi-selector",
-    style: {
-      position: 'absolute',
-      bottom: '100%',
-      right: 0,
-      marginBottom: '12px',
-      padding: '8px',
-      background: 'var(--color-bg-elevated)',
-      border: '1px solid var(--color-border)',
-      borderRadius: '16px',
-      boxShadow: 'var(--shadow-xl)',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '4px',
-      minWidth: '160px',
-      zIndex: 10000
+    window.addEventListener('keydown', markActive, {
+      passive: true
+    });
+    window.addEventListener('touchstart', markActive, {
+      passive: true
+    });
+    return function () {
+      window.removeEventListener('pointerdown', markActive);
+      window.removeEventListener('keydown', markActive);
+      window.removeEventListener('touchstart', markActive);
+    };
+  }, [enabled]);
+  useEffect(function () {
+    if (!enabled) return;
+    var interval = setInterval(function () {
+      if (dragRef.current.active) return;
+      var now = Date.now();
+      var idleFor = now - lastActivityRef.current;
+      if (idleFor >= boredomMs) {
+        if (actionRef.current !== 'sleep') {
+          setCurrentAction('sleep');
+          showBubble('*yawn* So sleepy... Zzz', 2400);
+        }
+        return;
+      }
+      if (now < manualLockUntilRef.current) return;
+      var autonomousPool = ['walk', 'walk', 'smile', 'read_book', 'cute_work', 'laser_toy', 'flying_kiss', 'jump'];
+      var next = autonomousPool[Math.floor(Math.random() * autonomousPool.length)];
+      setCurrentAction(next);
+      if (next === 'laser_toy') showBubble('Pew pew~!');else if (next === 'cute_work' && character.choreLabel) showBubble(character.choreLabel);
+    }, 5200);
+    return function () {
+      return clearInterval(interval);
+    };
+  }, [enabled, boredomMs, character, showBubble]);
+  useEffect(function () {
+    if (!enabled) return;
+    var rafId = 0;
+    var lastTs = performance.now();
+    var step = function step(ts) {
+      var dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      if (!dragRef.current.active) {
+        var act = actionRef.current;
+        var dirty = false;
+        if (act === 'walk') {
+          var minX = 12;
+          var maxX = Math.max(minX + 10, window.innerWidth - stageW - 12);
+          posRef.current.x += posRef.current.vx * dt;
+          var nextFacing = facingRef.current;
+          if (posRef.current.x <= minX) {
+            posRef.current.x = minX;
+            posRef.current.vx = Math.abs(posRef.current.vx);
+            nextFacing = 1;
+          } else if (posRef.current.x >= maxX) {
+            posRef.current.x = maxX;
+            posRef.current.vx = -Math.abs(posRef.current.vx);
+            nextFacing = -1;
+          } else {
+            nextFacing = posRef.current.vx >= 0 ? 1 : -1;
+          }
+          if (nextFacing !== facingRef.current) {
+            facingRef.current = nextFacing;
+            setFacing(nextFacing);
+            persistPos(true);
+          } else {
+            persistPos(false);
+          }
+          dirty = true;
+        }
+        if (act === 'jump' || posRef.current.jumpY < 0) {
+          if (act === 'jump' && posRef.current.jumpY === 0 && posRef.current.jumpVy === 0) {
+            posRef.current.jumpVy = -270;
+          }
+          posRef.current.jumpVy += 740 * dt;
+          posRef.current.jumpY += posRef.current.jumpVy * dt;
+          if (posRef.current.jumpY >= 0) {
+            posRef.current.jumpY = 0;
+            posRef.current.jumpVy = act === 'jump' ? -270 : 0;
+          }
+          dirty = true;
+        }
+        if (dirty) {
+          syncDomTransforms();
+        }
+      }
+      rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+    return function () {
+      return cancelAnimationFrame(rafId);
+    };
+  }, [enabled, stageW, syncDomTransforms, persistPos]);
+  var handlePointerDown = useCallback(function (e) {
+    if (e.target && e.target.closest && e.target.closest('button')) return;
+    lastActivityRef.current = Date.now();
+    dragRef.current = {
+      active: true,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: posRef.current.x,
+      origY: posRef.current.y,
+      moved: false
+    };
+    setIsDragging(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch (err) {}
+  }, []);
+  var handlePointerMove = useCallback(function (e) {
+    if (!dragRef.current.active) return;
+    var dx = e.clientX - dragRef.current.startX;
+    var dy = e.clientY - dragRef.current.startY;
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+      dragRef.current.moved = true;
     }
-  }, ANIME_MASCOT_CHARACTERS.map(function (char) {
+    var maxX = Math.max(12, window.innerWidth - stageW - 12);
+    var maxY = Math.max(64, window.innerHeight - stageH - 68);
+    posRef.current.x = Math.min(Math.max(12, dragRef.current.origX + dx), maxX);
+    posRef.current.y = Math.min(Math.max(64, dragRef.current.origY + dy), maxY);
+    posRef.current.jumpY = 0;
+    posRef.current.jumpVy = 0;
+    syncDomTransforms();
+  }, [stageW, stageH, syncDomTransforms]);
+  var handlePointerUp = useCallback(function (e) {
+    if (!dragRef.current.active) return;
+    var wasMoved = dragRef.current.moved;
+    dragRef.current.active = false;
+    setIsDragging(false);
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch (err) {}
+    if (wasMoved) {
+      persistPos(true);
+    } else {
+      var nextAct = actionRef.current === 'sleep' ? 'smile' : actionRef.current === 'smile' ? 'flying_kiss' : 'smile';
+      wakeAndReact(nextAct);
+      onAutoSaveAction === null || onAutoSaveAction === void 0 ? void 0 : onAutoSaveAction(nextAct);
+      if (onClick) onClick(e);
+    }
+  }, [wakeAndReact, onAutoSaveAction, persistPos, onClick]);
+  if (!enabled) return null;
+  var activeMeta = MASCOT_ACTIONS.find(function (a) {
+    return a.id === currentAction;
+  }) || MASCOT_ACTIONS[1];
+  var useSpriteSheet = !customImageUrl && !!character.spriteSheet && !spriteBroken;
+  var fallbackSrc = customImageUrl || character.fallbackPortrait || '';
+  var initialLaserLen = facing === 1 ? Math.max(120, Math.min(360, (typeof window !== 'undefined' ? window.innerWidth : 480) - posRef.current.x - stageW)) : Math.max(120, Math.min(360, posRef.current.x));
+  return React.createElement("div", {
+    ref: stageRef,
+    className: "chibi-widget-stage",
+    style: {
+      left: 0,
+      top: 0,
+      width: "".concat(stageW, "px"),
+      height: "".concat(stageH, "px"),
+      transform: "translate3d(".concat(Math.round(posRef.current.x), "px, ").concat(Math.round(posRef.current.y), "px, 0)"),
+      cursor: isDragging ? 'grabbing' : 'grab'
+    },
+    onPointerDown: handlePointerDown,
+    onPointerMove: handlePointerMove,
+    onPointerUp: handlePointerUp,
+    onMouseEnter: function onMouseEnter() {
+      return setHovered(true);
+    },
+    onMouseLeave: function onMouseLeave() {
+      return setHovered(false);
+    },
+    "aria-label": "".concat(character.name, " floating chibi companion")
+  }, quote && React.createElement("div", {
+    className: "chibi-quote-bubble pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md border border-pastelPink-200 dark:border-plum-700 bg-white/95 dark:bg-plum-900/95 text-slate-900 dark:text-white",
+    style: {
+      zIndex: 20
+    }
+  }, quote), React.createElement("button", {
+    type: "button",
+    onClick: function onClick(e) {
+      e.stopPropagation();
+      setShowDock(function (v) {
+        return !v;
+      });
+    },
+    "aria-label": "Toggle mascot actions",
+    title: "Chibi actions & characters",
+    className: "absolute -top-2 -right-2 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shadow border border-pastelPink-200 dark:border-plum-600 bg-white/95 dark:bg-plum-900/95 text-pastelPink-600 dark:text-plum-200 transition-opacity btn-press ".concat(hovered || showDock ? 'opacity-100' : 'opacity-65'),
+    style: {
+      zIndex: 25
+    }
+  }, "\u2726"), showDock && React.createElement("div", {
+    className: "absolute bottom-full mb-2 right-0 w-56 p-2 rounded-2xl surface-modal shadow-xl border border-pastelPink-200/80 dark:border-plum-700",
+    style: {
+      zIndex: 30
+    },
+    onPointerDown: function onPointerDown(e) {
+      return e.stopPropagation();
+    }
+  }, React.createElement("div", {
+    className: "flex items-center justify-between px-1 pb-1.5 mb-1.5 border-b border-pastelPink-100 dark:border-plum-800"
+  }, React.createElement("span", {
+    className: "text-[11px] font-bold text-slate-800 dark:text-plum-100 truncate"
+  }, character.name), React.createElement("button", {
+    type: "button",
+    onClick: function onClick() {
+      setShowDock(false);
+      onOpenGallery === null || onOpenGallery === void 0 ? void 0 : onOpenGallery();
+    },
+    className: "text-[10px] font-bold px-2 py-0.5 rounded-full bg-pastelPink-500 text-white hover:bg-pastelPink-600"
+  }, "Switch")), React.createElement("div", {
+    className: "grid grid-cols-4 gap-1"
+  }, MASCOT_ACTIONS.map(function (act) {
     return React.createElement("button", {
-      key: char.id,
+      key: act.id,
       type: "button",
       onClick: function onClick() {
-        return onCharacterChange === null || onCharacterChange === void 0 ? void 0 : onCharacterChange(char.id);
+        if (act.id === 'sleep') {
+          lastActivityRef.current = Date.now() - boredomMs - 1000;
+          setCurrentAction('sleep');
+          showBubble('Zzz...');
+        } else {
+          wakeAndReact(act.id);
+        }
+        onAutoSaveAction === null || onAutoSaveAction === void 0 ? void 0 : onAutoSaveAction(act.id);
       },
+      className: "px-1 py-1.5 rounded-lg text-[10px] font-semibold text-center transition-colors ".concat(currentAction === act.id ? 'bg-pastelPink-500 dark:bg-plum-500 text-white' : 'bg-pastelPink-50/70 dark:bg-plum-900/70 text-slate-700 dark:text-plum-200 hover:bg-pastelPink-100 dark:hover:bg-plum-800')
+    }, act.label.split(' ')[0]);
+  }))), React.createElement("div", {
+    ref: shadowRef,
+    className: "pointer-events-none absolute left-1/2 -bottom-1.5 rounded-full",
+    style: {
+      width: "".concat(Math.round(stageW * 0.58), "px"),
+      height: "".concat(Math.round(stageW * 0.13), "px"),
+      background: 'rgba(15, 23, 42, 0.28)',
+      filter: 'blur(4px)',
+      transform: 'translateX(-50%) scale(1)'
+    }
+  }), currentAction === 'laser_toy' && !isDragging && React.createElement("div", {
+    ref: laserWrapRef,
+    className: "pointer-events-none absolute",
+    style: {
+      top: "".concat(Math.round(stageH * (is3DModel ? 0.36 : 0.60)), "px"),
+      left: facing === 1 ? "".concat(Math.round(stageW * 0.84), "px") : "".concat(Math.round(stageW * 0.16 - initialLaserLen), "px"),
+      width: "".concat(Math.round(initialLaserLen), "px"),
+      height: '18px',
+      transform: 'translateY(-50%)',
+      zIndex: 15
+    }
+  }, React.createElement("div", {
+    className: "chibi-laser-beam w-full h-1.5 mt-1.5 rounded-full",
+    style: {
+      background: "linear-gradient(90deg, #FFFFFF, ".concat(character.laserColor || '#A855F7', ")"),
+      boxShadow: "0 0 10px 3px ".concat(character.laserColor || '#A855F7', ", 0 0 22px 6px ").concat(character.laserColor || '#A855F7', "66")
+    }
+  }), React.createElement("div", {
+    className: "absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full animate-ping",
+    style: {
+      left: facing === 1 ? 'calc(100% - 6px)' : '-4px',
+      background: character.laserColor || '#A855F7'
+    }
+  })), currentAction === 'sleep' && !isDragging && React.createElement("div", {
+    className: "pointer-events-none absolute -top-2 right-1",
+    style: {
+      zIndex: 16
+    }
+  }, ['Z', 'z', 'z'].map(function (ch, idx) {
+    return React.createElement("span", {
+      key: idx,
+      className: "absolute font-black text-indigo-500 dark:text-plum-200",
       style: {
-        padding: '8px 12px',
-        background: characterId === char.id ? 'var(--color-accent)' : 'transparent',
-        color: characterId === char.id ? 'white' : 'var(--color-text-primary)',
-        border: 'none',
-        borderRadius: '8px',
-        textAlign: 'left',
-        fontSize: '12px',
-        cursor: 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px'
+        fontSize: "".concat(15 - idx * 2, "px"),
+        right: "".concat(idx * 6, "px"),
+        animation: 'chibi-zzz-float 2.4s ease-in-out infinite',
+        animationDelay: "".concat(idx * 0.65, "s")
       }
-    }, React.createElement("span", {
+    }, ch);
+  })), currentAction === 'flying_kiss' && !isDragging && React.createElement("div", {
+    className: "pointer-events-none absolute top-4 left-1/2",
+    style: {
+      zIndex: 16
+    }
+  }, [0, 1, 2].map(function (idx) {
+    return React.createElement("span", {
+      key: idx,
+      className: "absolute text-rose-500",
       style: {
-        width: '20px',
-        height: '20px',
-        borderRadius: '50%',
-        background: "linear-gradient(180deg, ".concat(char.hairLight, " 0%, ").concat(char.hairMain, " 50%, ").concat(char.hairDark, " 100%)")
+        fontSize: "".concat(14 + idx * 2, "px"),
+        transform: facing === -1 ? 'scaleX(-1)' : undefined,
+        animation: 'chibi-heart-fly 1.5s ease-out infinite',
+        animationDelay: "".concat(idx * 0.38, "s")
       }
-    }), React.createElement("span", null, char.name));
-  })));
+    }, "\uD83D\uDC96");
+  })), (currentAction === 'read_book' || currentAction === 'cute_work') && !isDragging && React.createElement("div", {
+    className: "pointer-events-none absolute -top-1 left-2 right-2 h-8",
+    style: {
+      zIndex: 16
+    }
+  }, [0, 1, 2].map(function (idx) {
+    return React.createElement("span", {
+      key: idx,
+      className: "absolute text-xs",
+      style: {
+        left: "".concat(18 + idx * 28, "%"),
+        animation: 'chibi-mote-rise 1.8s ease-out infinite',
+        animationDelay: "".concat(idx * 0.45, "s")
+      }
+    }, currentAction === 'read_book' ? '✨' : '🌸');
+  })), React.createElement("div", {
+    ref: bodyRef,
+    className: "w-full h-full ".concat(isDragging ? 'chibi-anim-dragged' : is3DModel ? '' : "chibi-anim-".concat(currentAction)),
+    style: {
+      transform: is3DModel ? "translate3d(0, ".concat(Math.round(posRef.current.jumpY), "px, 0)") : "perspective(700px) translate3d(0, ".concat(Math.round(posRef.current.jumpY), "px, 0) scaleX(").concat(facing, ") rotateY(").concat(facing === 1 ? -4 : 4, "deg)"),
+      transformOrigin: 'center bottom',
+      transition: hovered && !isDragging ? 'filter 180ms ease' : undefined,
+      filter: hovered ? 'brightness(1.06)' : currentAction === 'sleep' ? 'brightness(0.86) saturate(0.92)' : undefined
+    }
+  }, is3DModel ? React.createElement(Mascot3DStage, {
+    modelUrl: activeModelUrl,
+    action: currentAction,
+    facing: facing,
+    width: stageW,
+    height: stageH,
+    laserColor: character.laserColor,
+    onReady: function onReady(ctrl) {
+      modelCtrlRef.current = ctrl;
+    },
+    onError: function onError() {
+      return setModelBroken(true);
+    }
+  }) : useSpriteSheet ? React.createElement("div", {
+    key: "".concat(character.id, "-").concat(currentAction),
+    role: "img",
+    "aria-label": "".concat(character.name, " (").concat(activeMeta.label, ")"),
+    className: "chibi-pose-pop relative",
+    style: {
+      width: "".concat(stageW, "px"),
+      height: "".concat(stageH, "px"),
+      filter: 'drop-shadow(0 10px 16px rgba(15,23,42,0.32))'
+    }
+  }, React.createElement("div", {
+    className: "puppet-slice puppet-feet ".concat(currentAction === 'walk' ? 'puppet-feet-walk' : ''),
+    style: {
+      backgroundImage: "url(".concat(character.spriteSheet, ")"),
+      backgroundSize: '400% 200%',
+      backgroundPosition: "".concat(activeMeta.col / 3 * 100, "% ").concat(activeMeta.row * 100, "%")
+    }
+  }), React.createElement("div", {
+    className: "puppet-slice puppet-torso",
+    style: {
+      backgroundImage: "url(".concat(character.spriteSheet, ")"),
+      backgroundSize: '400% 200%',
+      backgroundPosition: "".concat(activeMeta.col / 3 * 100, "% ").concat(activeMeta.row * 100, "%")
+    }
+  }), React.createElement("div", {
+    className: "puppet-slice puppet-head puppet-head-".concat(currentAction),
+    style: {
+      backgroundImage: "url(".concat(character.spriteSheet, ")"),
+      backgroundSize: '400% 200%',
+      backgroundPosition: "".concat(activeMeta.col / 3 * 100, "% ").concat(activeMeta.row * 100, "%")
+    }
+  }), React.createElement("img", {
+    src: character.spriteSheet,
+    alt: "",
+    className: "hidden",
+    onError: function onError() {
+      return setSpriteBroken(true);
+    }
+  })) : fallbackSrc ? React.createElement("div", {
+    className: "realistic-stage-card w-full h-full",
+    style: {
+      border: "1.5px solid ".concat(character.laserColor || '#FB7185', "66"),
+      boxShadow: "0 12px 24px rgba(15,23,42,0.36), 0 0 16px ".concat(character.laserColor || '#FB7185', "33")
+    }
+  }, React.createElement("img", {
+    src: fallbackSrc,
+    alt: character.name,
+    className: "w-full h-full object-cover object-top select-none pointer-events-none",
+    style: {
+      transform: facing === -1 ? 'scaleX(-1)' : undefined
+    }
+  }), React.createElement("div", {
+    className: "absolute inset-x-0 bottom-0 px-2 py-1 text-center text-[10px] font-bold text-white truncate",
+    style: {
+      background: 'linear-gradient(180deg, transparent, rgba(9,5,18,0.82))',
+      transform: facing === -1 ? 'scaleX(-1)' : undefined
+    }
+  }, character.name, " \xB7 ", activeMeta.label)) : React.createElement("div", {
+    className: "realistic-stage-card w-full h-full flex flex-col items-center justify-between p-2 text-center",
+    style: {
+      background: "radial-gradient(circle at 50% 24%, ".concat(character.hairLight, "44, transparent 60%), linear-gradient(165deg, ").concat(character.hairDark, "EE, ").concat(character.outfitMain, "EE)"),
+      border: "1.5px solid ".concat(character.laserColor || '#A855F7', "66"),
+      transform: facing === -1 ? 'scaleX(-1)' : undefined
+    }
+  }, React.createElement("span", {
+    className: "text-[8px] uppercase tracking-wider font-bold text-white/80 px-1.5 py-0.5 rounded-full bg-black/30"
+  }, "Wave 2"), React.createElement("div", {
+    className: "w-10 h-10 rounded-full flex items-center justify-center font-heading font-extrabold text-sm text-white shadow-inner",
+    style: {
+      background: "linear-gradient(145deg, ".concat(character.eyeMain, ", ").concat(character.outfitMain, ")"),
+      boxShadow: "0 0 14px ".concat(character.laserColor || '#A855F7', "66")
+    }
+  }, character.name.split(' ').map(function (w) {
+    return w[0];
+  }).slice(0, 2).join('')), React.createElement("div", {
+    className: "w-full"
+  }, React.createElement("div", {
+    className: "text-[10px] font-bold text-white truncate"
+  }, character.name), React.createElement("div", {
+    className: "text-[8px] text-white/75 truncate"
+  }, activeMeta.label)))), sparkles.map(function (s) {
+    return React.createElement("div", {
+      key: s.id,
+      className: "pointer-events-none absolute top-1/2 left-1/2 w-2.5 h-2.5",
+      style: {
+        '--angle': "".concat(s.angle, "deg"),
+        background: character.laserColor || '#FB7185',
+        clipPath: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)',
+        animation: 'chibi-sparkle-burst 0.75s ease-out forwards',
+        animationDelay: "".concat(s.delay, "ms"),
+        zIndex: 22
+      }
+    });
+  }));
 });
 var ToastBanner = function ToastBanner(_ref22) {
   var toast = _ref22.toast,
@@ -4746,6 +4963,10 @@ var SettingsModal = function SettingsModal(_ref27) {
     setTempOpencodeZenKey = _ref27.setTempOpencodeZenKey,
     tempOpencodeZenModel = _ref27.tempOpencodeZenModel,
     setTempOpencodeZenModel = _ref27.setTempOpencodeZenModel,
+    tempNvidiaKey = _ref27.tempNvidiaKey,
+    setTempNvidiaKey = _ref27.setTempNvidiaKey,
+    tempNvidiaModel = _ref27.tempNvidiaModel,
+    setTempNvidiaModel = _ref27.setTempNvidiaModel,
     tempThinkingMode = _ref27.tempThinkingMode,
     setTempThinkingMode = _ref27.setTempThinkingMode,
     backendProvidersInfo = _ref27.backendProvidersInfo,
@@ -4987,7 +5208,38 @@ var SettingsModal = function SettingsModal(_ref27) {
       key: m.id,
       value: m.id
     }, m.label);
-  }))), React.createElement("div", {
+  }))), tempApiProvider === 'nvidia' && React.createElement("div", {
+    className: "space-y-2"
+  }, React.createElement("label", {
+    htmlFor: "cfg-nvidia-key",
+    className: "text-xs font-semibold block"
+  }, "NVIDIA API Key"), React.createElement("input", {
+    id: "cfg-nvidia-key",
+    type: "password",
+    value: tempNvidiaKey,
+    onChange: function onChange(e) {
+      return setTempNvidiaKey(e.target.value);
+    },
+    placeholder: "nvapi-...",
+    className: "w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+  }), React.createElement("label", {
+    htmlFor: "cfg-nvidia-model",
+    className: "text-xs font-semibold block"
+  }, "NVIDIA Vision Model"), React.createElement("select", {
+    id: "cfg-nvidia-model",
+    value: tempNvidiaModel,
+    onChange: function onChange(e) {
+      return setTempNvidiaModel(e.target.value);
+    },
+    className: "w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+  }, FREE_PROVIDERS.nvidia.models.map(function (m) {
+    return React.createElement("option", {
+      key: m.id,
+      value: m.id
+    }, m.label);
+  })), React.createElement("p", {
+    className: "text-xs text-cyan-700 dark:text-cyan-300 font-medium"
+  }, "Auto-selected for video calls & image sharing (Nemotron 3 Nano vision-capable)")), React.createElement("div", {
     className: "flex items-center justify-between pt-1"
   }, React.createElement("span", {
     className: "text-xs font-semibold text-slate-800 dark:text-plum-100"
@@ -5055,10 +5307,10 @@ var EditProfileModal = function EditProfileModal(_ref28) {
     tempUserBio = _ref28.tempUserBio,
     setTempUserBio = _ref28.setTempUserBio,
     onSave = _ref28.onSave;
-  var _useState53 = useState(''),
-    _useState54 = _slicedToArray(_useState53, 2),
-    avatarError = _useState54[0],
-    setAvatarError = _useState54[1];
+  var _useState59 = useState(''),
+    _useState60 = _slicedToArray(_useState59, 2),
+    avatarError = _useState60[0],
+    setAvatarError = _useState60[1];
   return React.createElement(ModalDialog, {
     isOpen: isOpen,
     onClose: onClose,
@@ -5097,47 +5349,47 @@ var EditProfileModal = function EditProfileModal(_ref28) {
     accept: "image/*",
     className: "hidden",
     onChange: function () {
-      var _ref29 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee5(e) {
+      var _ref29 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee8(e) {
         var _e$target$files;
         var f, compressed;
-        return _regeneratorRuntime().wrap(function _callee5$(_context5) {
-          while (1) switch (_context5.prev = _context5.next) {
+        return _regeneratorRuntime().wrap(function _callee8$(_context8) {
+          while (1) switch (_context8.prev = _context8.next) {
             case 0:
               f = (_e$target$files = e.target.files) === null || _e$target$files === void 0 ? void 0 : _e$target$files[0];
               if (f) {
-                _context5.next = 3;
+                _context8.next = 3;
                 break;
               }
-              return _context5.abrupt("return");
+              return _context8.abrupt("return");
             case 3:
               setAvatarError('');
-              _context5.prev = 4;
-              _context5.next = 7;
+              _context8.prev = 4;
+              _context8.next = 7;
               return compressImageFile(f, 256);
             case 7:
-              compressed = _context5.sent;
+              compressed = _context8.sent;
               if (compressed) {
-                _context5.next = 10;
+                _context8.next = 10;
                 break;
               }
               throw new Error('Image too large — choose a smaller photo.');
             case 10:
               setTempCompanionAvatar(compressed);
-              _context5.next = 16;
+              _context8.next = 16;
               break;
             case 13:
-              _context5.prev = 13;
-              _context5.t0 = _context5["catch"](4);
-              setAvatarError((_context5.t0 === null || _context5.t0 === void 0 ? void 0 : _context5.t0.message) || 'Could not load image.');
+              _context8.prev = 13;
+              _context8.t0 = _context8["catch"](4);
+              setAvatarError((_context8.t0 === null || _context8.t0 === void 0 ? void 0 : _context8.t0.message) || 'Could not load image.');
             case 16:
-              _context5.prev = 16;
+              _context8.prev = 16;
               e.target.value = '';
-              return _context5.finish(16);
+              return _context8.finish(16);
             case 19:
             case "end":
-              return _context5.stop();
+              return _context8.stop();
           }
-        }, _callee5, null, [[4, 13, 16, 19]]);
+        }, _callee8, null, [[4, 13, 16, 19]]);
       }));
       return function (_x4) {
         return _ref29.apply(this, arguments);
@@ -5233,13 +5485,34 @@ var CallOverlayModal = function CallOverlayModal(_ref30) {
     onToggleVideo = _ref30.onToggleVideo,
     onSendCallText = _ref30.onSendCallText,
     onEndCall = _ref30.onEndCall;
-  var _useState55 = useState(''),
-    _useState56 = _slicedToArray(_useState55, 2),
-    quickSay = _useState56[0],
-    setQuickSay = _useState56[1];
+  var _useState61 = useState(''),
+    _useState62 = _slicedToArray(_useState61, 2),
+    quickSay = _useState62[0],
+    setQuickSay = _useState62[1];
   var callPanelRef = useRef(null);
   useFocusTrap(!!activeCall, callPanelRef, onEndCall);
   if (!activeCall) return null;
+  var captureVideoFrame = useCallback(function () {
+    if (!callVideoRef || !callVideoRef.current) return null;
+    var video = callVideoRef.current;
+    if (video.readyState < 2 || !video.videoWidth) return null;
+    try {
+      var _video$style$transfor;
+      var canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      if ((_video$style$transfor = video.style.transform) !== null && _video$style$transfor !== void 0 && _video$style$transfor.includes('scaleX(-1)')) {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+    } catch (e) {
+      return null;
+    }
+  }, [callVideoRef]);
   var formatted = "".concat(String(Math.floor(callTime / 60)).padStart(2, '0'), ":").concat(String(callTime % 60).padStart(2, '0'));
   var phaseLabel = callStatus !== 'Connected' ? callStatus : callPhase === 'speaking' ? "".concat(companionName, " speaking \xB7 tap orb to interrupt") : callPhase === 'thinking' ? "".concat(companionName, " thinking...") : callPhase === 'muted' ? 'Microphone muted' : callPhase === 'permission_needed' ? 'Mic permission needed · tap orb' : callPhase === 'unavailable' ? 'Voice mic unavailable · type below' : callPhase === 'paused' ? 'Listening paused · tap orb to speak' : 'Listening... speak naturally';
   var orbRingClass = callStatus !== 'Connected' ? 'border-white/30' : callPhase === 'speaking' ? 'border-pastelPink-400 scale-105 shadow-[0_0_28px_rgba(244,63,94,0.45)]' : callPhase === 'listening' ? 'border-emerald-400 shadow-[0_0_28px_rgba(52,211,153,0.4)]' : callPhase === 'permission_needed' || callPhase === 'unavailable' || callPhase === 'paused' ? 'border-amber-400 border-dashed' : 'border-white/30';
@@ -5247,7 +5520,12 @@ var CallOverlayModal = function CallOverlayModal(_ref30) {
     var clean = quickSay.trim();
     if (!clean) return;
     setQuickSay('');
-    onSendCallText(clean);
+    var isVideoCall = activeCall === 'Video';
+    var imageBase64 = isVideoCall ? captureVideoFrame() : null;
+    onSendCallText(clean, {
+      isVideoCall: isVideoCall,
+      imageBase64: imageBase64
+    });
   };
   return React.createElement("div", {
     ref: callPanelRef,
@@ -5345,7 +5623,12 @@ var CallOverlayModal = function CallOverlayModal(_ref30) {
       key: chip,
       type: "button",
       onClick: function onClick() {
-        return onSendCallText(chip);
+        var isVideoCall = activeCall === 'Video';
+        var imageBase64 = isVideoCall ? captureVideoFrame() : null;
+        onSendCallText(chip, {
+          isVideoCall: isVideoCall,
+          imageBase64: imageBase64
+        });
       },
       className: "px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-medium text-white/90 btn-press"
     }, chip);
@@ -5450,10 +5733,10 @@ var TinyAiModal = function TinyAiModal(_ref32) {
     onCancelDownload = _ref32.onCancelDownload,
     onDeleteModel = _ref32.onDeleteModel,
     onLoadLocalFile = _ref32.onLoadLocalFile;
-  var _useState57 = useState(''),
-    _useState58 = _slicedToArray(_useState57, 2),
-    customUrl = _useState58[0],
-    setCustomUrl = _useState58[1];
+  var _useState63 = useState(''),
+    _useState64 = _slicedToArray(_useState63, 2),
+    customUrl = _useState64[0],
+    setCustomUrl = _useState64[1];
   var catalog = window.LocalTinyAI && window.LocalTinyAI.CATALOG || [];
   var cachedSet = new Set((cachedModels || []).map(function (c) {
     return c.url;
@@ -5791,32 +6074,270 @@ var TinyTtsModal = function TinyTtsModal(_ref33) {
     }))));
   }))));
 };
+var MascotGalleryModal = function MascotGalleryModal(_ref34) {
+  var isOpen = _ref34.isOpen,
+    onClose = _ref34.onClose,
+    selectedId = _ref34.selectedId,
+    onSelectCharacter = _ref34.onSelectCharacter,
+    _ref34$customImages = _ref34.customImages,
+    customImages = _ref34$customImages === void 0 ? {} : _ref34$customImages,
+    onUploadImage = _ref34.onUploadImage,
+    onClearImage = _ref34.onClearImage,
+    _ref34$customModelNam = _ref34.customModelName,
+    customModelName = _ref34$customModelNam === void 0 ? '' : _ref34$customModelNam,
+    onImportModel = _ref34.onImportModel,
+    onClearModel = _ref34.onClearModel;
+  var _useState65 = useState('All'),
+    _useState66 = _slicedToArray(_useState65, 2),
+    seriesFilter = _useState66[0],
+    setSeriesFilter = _useState66[1];
+  var _useState67 = useState(''),
+    _useState68 = _slicedToArray(_useState67, 2),
+    uploadError = _useState68[0],
+    setUploadError = _useState68[1];
+  var fileInputRef = useRef(null);
+  var modelInputRef = useRef(null);
+  var uploadTargetIdRef = useRef('');
+  var visibleChars = useMemo(function () {
+    var base = seriesFilter === 'All' ? ANIME_MASCOT_CHARACTERS : ANIME_MASCOT_CHARACTERS.filter(function (c) {
+      return c.seriesGroup === seriesFilter;
+    });
+    var rank = function rank(c) {
+      if (customImages[c.id]) return 1;
+      if (c.modelUrl) return 0;
+      if (c.spriteSheet && c.sheetPoses !== 4) return 2;
+      if (c.spriteSheet) return 3;
+      if (c.fallbackPortrait) return 4;
+      return 5;
+    };
+    return _toConsumableArray(base).sort(function (a, b) {
+      return rank(a) - rank(b);
+    });
+  }, [seriesFilter, customImages]);
+  var handlePickModel = function handlePickModel(e) {
+    var file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    var lower = (file.name || '').toLowerCase();
+    if (!lower.endsWith('.glb') && !lower.endsWith('.vrm')) {
+      setUploadError('Please select a rigged .glb or .vrm 3D model file.');
+      return;
+    }
+    setUploadError('');
+    onImportModel === null || onImportModel === void 0 ? void 0 : onImportModel(file);
+    onClose();
+  };
+  var handlePickFile = function () {
+    var _ref35 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee9(e) {
+      var file, targetId, compressed;
+      return _regeneratorRuntime().wrap(function _callee9$(_context9) {
+        while (1) switch (_context9.prev = _context9.next) {
+          case 0:
+            file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            targetId = uploadTargetIdRef.current;
+            if (!(!file || !targetId)) {
+              _context9.next = 5;
+              break;
+            }
+            return _context9.abrupt("return");
+          case 5:
+            setUploadError('');
+            _context9.prev = 6;
+            _context9.next = 9;
+            return compressImageFile(file, 512);
+          case 9:
+            compressed = _context9.sent;
+            onUploadImage === null || onUploadImage === void 0 ? void 0 : onUploadImage(targetId, compressed);
+            onSelectCharacter === null || onSelectCharacter === void 0 ? void 0 : onSelectCharacter(targetId);
+            _context9.next = 17;
+            break;
+          case 14:
+            _context9.prev = 14;
+            _context9.t0 = _context9["catch"](6);
+            setUploadError((_context9.t0 === null || _context9.t0 === void 0 ? void 0 : _context9.t0.message) || 'Could not process selected image.');
+          case 17:
+          case "end":
+            return _context9.stop();
+        }
+      }, _callee9, null, [[6, 14]]);
+    }));
+    return function handlePickFile(_x5) {
+      return _ref35.apply(this, arguments);
+    };
+  }();
+  return React.createElement(ModalDialog, {
+    isOpen: isOpen,
+    onClose: onClose,
+    titleId: "mascot-gallery-title",
+    maxWidth: "max-w-2xl"
+  }, React.createElement("div", {
+    className: "flex items-center justify-between border-b border-pastelPink-200/40 dark:border-plum-800 pb-3 mb-3 shrink-0"
+  }, React.createElement("div", null, React.createElement("h2", {
+    id: "mascot-gallery-title",
+    className: "font-heading font-bold text-lg text-slate-900 dark:text-white"
+  }, "3D Chibi Character Gallery (", ANIME_MASCOT_CHARACTERS.length, ")"), React.createElement("p", {
+    className: "text-xs",
+    style: {
+      color: 'var(--color-text-secondary)'
+    }
+  }, "Active 3D & Nendoroid companions \u2014 auto-saves character, pose, position & imported models.")), React.createElement("button", {
+    type: "button",
+    onClick: onClose,
+    className: "touch-target rounded-xl flex items-center justify-center hover:bg-pastelPink-50 dark:hover:bg-plum-800",
+    "aria-label": "Close character gallery"
+  }, React.createElement(Icon, {
+    name: "x",
+    className: "w-5 h-5"
+  }))), React.createElement("input", {
+    ref: fileInputRef,
+    type: "file",
+    accept: "image/*",
+    className: "hidden",
+    onChange: handlePickFile
+  }), React.createElement("input", {
+    ref: modelInputRef,
+    type: "file",
+    accept: ".glb,.vrm,model/gltf-binary",
+    className: "hidden",
+    onChange: handlePickModel
+  }), React.createElement("div", {
+    className: "mb-2.5 flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-cyan-50/70 dark:bg-plum-900/60 border border-cyan-200/70 dark:border-plum-700 shrink-0"
+  }, React.createElement("div", {
+    className: "min-w-0"
+  }, React.createElement("div", {
+    className: "text-xs font-bold text-slate-900 dark:text-white truncate"
+  }, customModelName ? "Auto-saved 3D Model: ".concat(customModelName) : 'Import Custom 3D Rigged Model (.glb / .vrm)'), React.createElement("div", {
+    className: "text-[10px]",
+    style: {
+      color: 'var(--color-text-secondary)'
+    }
+  }, customModelName ? 'Stored on device · Reloads automatically on reopen' : 'Auto-saved on device · VRoid J_Bip_* & Mixamo bones + hair/skirt sway')), React.createElement("div", {
+    className: "flex items-center gap-1.5 shrink-0"
+  }, React.createElement("button", {
+    type: "button",
+    onClick: function onClick() {
+      var _modelInputRef$curren;
+      return (_modelInputRef$curren = modelInputRef.current) === null || _modelInputRef$curren === void 0 ? void 0 : _modelInputRef$curren.click();
+    },
+    className: "px-2.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-[11px] font-bold btn-press"
+  }, "Import .glb"), customModelName && React.createElement("button", {
+    type: "button",
+    onClick: function onClick() {
+      return onClearModel === null || onClearModel === void 0 ? void 0 : onClearModel();
+    },
+    className: "px-2 py-1.5 rounded-xl border border-slate-300 dark:border-plum-700 text-[11px] font-bold text-slate-700 dark:text-plum-200"
+  }, "Clear"))), uploadError && React.createElement("p", {
+    role: "alert",
+    className: "mb-2 text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 px-3 py-2 rounded-xl border border-red-200 dark:border-red-800 shrink-0"
+  }, uploadError), React.createElement("div", {
+    className: "flex items-center gap-1.5 overflow-x-auto pb-2 mb-3 shrink-0"
+  }, MASCOT_SERIES_GROUPS.map(function (grp) {
+    return React.createElement("button", {
+      key: grp,
+      type: "button",
+      onClick: function onClick() {
+        return setSeriesFilter(grp);
+      },
+      className: "px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ".concat(seriesFilter === grp ? 'bg-pastelPink-500 dark:bg-plum-500 text-white' : 'bg-pastelPink-50 dark:bg-plum-900 text-slate-700 dark:text-plum-200 hover:bg-pastelPink-100 dark:hover:bg-plum-800')
+    }, grp);
+  })), React.createElement("div", {
+    className: "overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 gap-2.5"
+  }, visibleChars.map(function (char) {
+    var isSelected = char.id === selectedId;
+    var customSrc = customImages[char.id] || '';
+    var previewSrc = customSrc || char.thumbUrl || char.fallbackPortrait || '';
+    return React.createElement("div", {
+      key: char.id,
+      className: "p-3 rounded-2xl border text-left transition-all flex flex-col items-center gap-2 ".concat(isSelected ? 'border-pastelPink-500 dark:border-plum-400 bg-pastelPink-50/70 dark:bg-plum-900/80 ring-2 ring-pastelPink-400/40' : 'border-pastelPink-200/70 dark:border-plum-800 bg-white/80 dark:bg-plum-950/60')
+    }, React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        onSelectCharacter(char.id);
+        onClose();
+      },
+      className: "w-full flex flex-col items-center gap-2 btn-press"
+    }, React.createElement("div", {
+      className: "relative w-24 h-24 rounded-2xl flex items-center justify-center overflow-hidden border border-pastelPink-200/50 dark:border-plum-700/60 shadow-sm",
+      style: {
+        background: previewSrc && char.thumbUrl && !customSrc ? 'radial-gradient(circle at 50% 35%, rgba(255,255,255,0.92), rgba(241,234,248,0.85))' : "radial-gradient(circle at 50% 24%, ".concat(char.hairLight, "44, transparent 65%), linear-gradient(160deg, ").concat(char.hairDark, ", ").concat(char.outfitMain, ")")
+      }
+    }, previewSrc ? React.createElement("img", {
+      src: previewSrc,
+      alt: char.name,
+      className: "w-full h-full ".concat(char.thumbUrl && !customSrc ? 'object-contain p-1' : 'object-cover object-top')
+    }) : React.createElement("div", {
+      className: "flex flex-col items-center gap-1 px-1 text-center"
+    }, React.createElement("span", {
+      className: "w-9 h-9 rounded-full flex items-center justify-center font-heading font-extrabold text-sm text-white",
+      style: {
+        background: "linear-gradient(145deg, ".concat(char.eyeMain, ", ").concat(char.outfitMain, ")")
+      }
+    }, char.name.split(' ').map(function (w) {
+      return w[0];
+    }).slice(0, 2).join('')), React.createElement("span", {
+      className: "text-[9px] font-semibold text-white/75"
+    }, "Wave 2")), React.createElement("span", {
+      className: "absolute top-1 right-1 px-1.5 py-0.5 rounded-full text-[8px] font-bold text-white shadow ".concat(customSrc ? 'bg-emerald-600' : char.modelUrl ? 'bg-cyan-600' : char.sheetPoses === 4 ? 'bg-amber-600' : char.spriteSheet ? 'bg-violet-600' : previewSrc ? 'bg-rose-600' : 'bg-slate-700/90')
+    }, customSrc ? 'Custom' : char.modelUrl ? '3D GLB' : char.sheetPoses === 4 ? '4/8 3D' : char.spriteSheet ? '3D Chibi' : previewSrc ? 'Portrait' : 'Soon')), React.createElement("div", {
+      className: "w-full text-center"
+    }, React.createElement("div", {
+      className: "text-xs font-bold text-slate-900 dark:text-white truncate"
+    }, char.name), React.createElement("div", {
+      className: "text-[10px] font-semibold text-pastelPink-600 dark:text-plum-300 truncate"
+    }, char.anime), React.createElement("div", {
+      className: "text-[10px] mt-0.5 line-clamp-1",
+      style: {
+        color: 'var(--color-text-secondary)'
+      }
+    }, char.tagline), char.credit && React.createElement("div", {
+      className: "text-[9px] mt-0.5 opacity-65 truncate"
+    }, char.credit))), React.createElement("div", {
+      className: "w-full flex items-center gap-1 pt-1 border-t border-pastelPink-100/70 dark:border-plum-800/70"
+    }, React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        var _fileInputRef$current;
+        uploadTargetIdRef.current = char.id;
+        (_fileInputRef$current = fileInputRef.current) === null || _fileInputRef$current === void 0 ? void 0 : _fileInputRef$current.click();
+      },
+      className: "flex-1 py-1 rounded-lg bg-pastelPink-100 hover:bg-pastelPink-200 dark:bg-plum-800 dark:hover:bg-plum-700 text-[10px] font-bold text-pastelPink-800 dark:text-plum-100"
+    }, customSrc ? 'Replace Photo' : 'Upload Photo'), customSrc && React.createElement("button", {
+      type: "button",
+      onClick: function onClick() {
+        return onClearImage === null || onClearImage === void 0 ? void 0 : onClearImage(char.id);
+      },
+      "aria-label": "Clear custom photo for ".concat(char.name),
+      className: "px-2 py-1 rounded-lg border border-pastelPink-200 dark:border-plum-700 text-[10px] font-bold text-red-600 dark:text-red-300"
+    }, "Reset")));
+  })));
+};
 var App = function App() {
-  var _useState59 = useState(function () {
+  var _useState69 = useState(function () {
       return localStorage.getItem('theme') || 'light';
     }),
-    _useState60 = _slicedToArray(_useState59, 2),
-    theme = _useState60[0],
-    setTheme = _useState60[1];
-  var _useState61 = useState(function () {
+    _useState70 = _slicedToArray(_useState69, 2),
+    theme = _useState70[0],
+    setTheme = _useState70[1];
+  var _useState71 = useState(function () {
       return localStorage.getItem('mode') || detectDefaultEngineMode();
     }),
-    _useState62 = _slicedToArray(_useState61, 2),
-    mode = _useState62[0],
-    setMode = _useState62[1];
-  var _useState63 = useState(function () {
+    _useState72 = _slicedToArray(_useState71, 2),
+    mode = _useState72[0],
+    setMode = _useState72[1];
+  var _useState73 = useState(function () {
       return localStorage.getItem('currentMod') || 'friendly';
     }),
-    _useState64 = _slicedToArray(_useState63, 2),
-    currentMod = _useState64[0],
-    setCurrentMod = _useState64[1];
-  var _useState65 = useState(function () {
+    _useState74 = _slicedToArray(_useState73, 2),
+    currentMod = _useState74[0],
+    setCurrentMod = _useState74[1];
+  var _useState75 = useState(function () {
       return localStorage.getItem('genderMode') || 'girlfriend';
     }),
-    _useState66 = _slicedToArray(_useState65, 2),
-    currentGenderMode = _useState66[0],
-    setCurrentGenderMode = _useState66[1];
-  var _useState67 = useState(function () {
+    _useState76 = _slicedToArray(_useState75, 2),
+    currentGenderMode = _useState76[0],
+    setCurrentGenderMode = _useState76[1];
+  var _useState77 = useState(function () {
       try {
         var saved = localStorage.getItem('localChatHistory');
         if (saved) {
@@ -5826,66 +6347,239 @@ var App = function App() {
       } catch (e) {}
       return [];
     }),
-    _useState68 = _slicedToArray(_useState67, 2),
-    messages = _useState68[0],
-    setMessages = _useState68[1];
-  var _useState69 = useState(''),
-    _useState70 = _slicedToArray(_useState69, 2),
-    inputValue = _useState70[0],
-    setInputValue = _useState70[1];
-  var _useState71 = useState(false),
-    _useState72 = _slicedToArray(_useState71, 2),
-    isTyping = _useState72[0],
-    setIsTyping = _useState72[1];
-  var _useState73 = useState(false),
-    _useState74 = _slicedToArray(_useState73, 2),
-    sidebarOpen = _useState74[0],
-    setSidebarOpen = _useState74[1];
-  var _useState75 = useState('Ready'),
-    _useState76 = _slicedToArray(_useState75, 2),
-    lastActiveModeLabel = _useState76[0],
-    setLastActiveModeLabel = _useState76[1];
-  var _useState77 = useState(false),
     _useState78 = _slicedToArray(_useState77, 2),
-    showScrollBottom = _useState78[0],
-    setShowScrollBottom = _useState78[1];
+    messages = _useState78[0],
+    setMessages = _useState78[1];
   var _useState79 = useState(''),
     _useState80 = _slicedToArray(_useState79, 2),
-    toastMsg = _useState80[0],
-    setToastMsg = _useState80[1];
+    inputValue = _useState80[0],
+    setInputValue = _useState80[1];
   var _useState81 = useState(false),
     _useState82 = _slicedToArray(_useState81, 2),
-    showSettingsModal = _useState82[0],
-    setShowSettingsModal = _useState82[1];
+    isTyping = _useState82[0],
+    setIsTyping = _useState82[1];
   var _useState83 = useState(false),
     _useState84 = _slicedToArray(_useState83, 2),
-    showEditProfile = _useState84[0],
-    setShowEditProfile = _useState84[1];
-  var _useState85 = useState(false),
+    sidebarOpen = _useState84[0],
+    setSidebarOpen = _useState84[1];
+  var _useState85 = useState('Ready'),
     _useState86 = _slicedToArray(_useState85, 2),
-    showGiftModal = _useState86[0],
-    setShowGiftModal = _useState86[1];
+    lastActiveModeLabel = _useState86[0],
+    setLastActiveModeLabel = _useState86[1];
   var _useState87 = useState(false),
     _useState88 = _slicedToArray(_useState87, 2),
-    showFerModal = _useState88[0],
-    setShowFerModal = _useState88[1];
-  var _useState89 = useState(false),
+    showScrollBottom = _useState88[0],
+    setShowScrollBottom = _useState88[1];
+  var _useState89 = useState(''),
     _useState90 = _slicedToArray(_useState89, 2),
-    showTinyAiModal = _useState90[0],
-    setShowTinyAiModal = _useState90[1];
-  var _useState91 = useState(false),
+    toastMsg = _useState90[0],
+    setToastMsg = _useState90[1];
+  var initialMascotPrefs = useMemo(function () {
+    return MascotAutoSave.loadState();
+  }, []);
+  var _useState91 = useState(function () {
+      return typeof initialMascotPrefs.enabled === 'boolean' ? initialMascotPrefs.enabled : localStorage.getItem('mascotEnabled') !== 'false';
+    }),
     _useState92 = _slicedToArray(_useState91, 2),
-    showTinyTtsModal = _useState92[0],
-    setShowTinyTtsModal = _useState92[1];
-  var _useState93 = useState(null),
+    mascotEnabled = _useState92[0],
+    setMascotEnabled = _useState92[1];
+  var _useState93 = useState(function () {
+      var saved = initialMascotPrefs.characterId || localStorage.getItem('mascotCharacterId') || 'sofia';
+      return ANIME_MASCOT_CHARACTERS.some(function (c) {
+        return c.id === saved;
+      }) ? saved : 'sofia';
+    }),
     _useState94 = _slicedToArray(_useState93, 2),
-    activeLightboxImage = _useState94[0],
-    setActiveLightboxImage = _useState94[1];
-  var _useState95 = useState(false),
+    mascotCharacterId = _useState94[0],
+    setMascotCharacterId = _useState94[1];
+  var _useState95 = useState(function () {
+      var saved = Number(initialMascotPrefs.size || localStorage.getItem('mascotSize'));
+      return [72, 96, 120].includes(saved) ? saved : 96;
+    }),
     _useState96 = _slicedToArray(_useState95, 2),
-    showEmojiPicker = _useState96[0],
-    setShowEmojiPicker = _useState96[1];
+    mascotSize = _useState96[0],
+    setMascotSize = _useState96[1];
   var _useState97 = useState(function () {
+      return Number(initialMascotPrefs.boredomMs || localStorage.getItem('mascotBoredomMs')) || 25000;
+    }),
+    _useState98 = _slicedToArray(_useState97, 2),
+    mascotBoredomMs = _useState98[0],
+    setMascotBoredomMs = _useState98[1];
+  var mascotSavedPosRef = useRef(initialMascotPrefs.position && _typeof(initialMascotPrefs.position) === 'object' ? initialMascotPrefs.position : null);
+  var mascotInitialActionRef = useRef(typeof initialMascotPrefs.action === 'string' && MASCOT_ACTIONS.some(function (a) {
+    return a.id === initialMascotPrefs.action;
+  }) ? initialMascotPrefs.action : 'smile');
+  var _useState99 = useState(function () {
+      return Number(initialMascotPrefs.savedAt) || 0;
+    }),
+    _useState100 = _slicedToArray(_useState99, 2),
+    mascotAutoSavedAt = _useState100[0],
+    setMascotAutoSavedAt = _useState100[1];
+  var _useState101 = useState(function () {
+      try {
+        var raw = localStorage.getItem('customMascotImages');
+        var parsed = raw ? JSON.parse(raw) : {};
+        return parsed && _typeof(parsed) === 'object' ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }),
+    _useState102 = _slicedToArray(_useState101, 2),
+    customMascotImages = _useState102[0],
+    setCustomMascotImages = _useState102[1];
+  var _useState103 = useState(false),
+    _useState104 = _slicedToArray(_useState103, 2),
+    showMascotGallery = _useState104[0],
+    setShowMascotGallery = _useState104[1];
+  var _useState105 = useState(null),
+    _useState106 = _slicedToArray(_useState105, 2),
+    mascotEvent = _useState106[0],
+    setMascotEvent = _useState106[1];
+  var _useState107 = useState(''),
+    _useState108 = _slicedToArray(_useState107, 2),
+    customModelUrl = _useState108[0],
+    setCustomModelUrl = _useState108[1];
+  var _useState109 = useState(''),
+    _useState110 = _slicedToArray(_useState109, 2),
+    customModelName = _useState110[0],
+    setCustomModelName = _useState110[1];
+  useEffect(function () {
+    var cancelled = false;
+    MascotAutoSave.loadCustomModel().then(function (rec) {
+      if (cancelled || !rec || !rec.blob) return;
+      var url = URL.createObjectURL(rec.blob);
+      setCustomModelUrl(function (prev) {
+        if (prev && prev !== url) try {
+          URL.revokeObjectURL(prev);
+        } catch (e) {}
+        return url;
+      });
+      setCustomModelName(rec.name || 'Custom 3D Model');
+      if (rec.savedAt) setMascotAutoSavedAt(function (t) {
+        return Math.max(t, Number(rec.savedAt) || 0);
+      });
+    });
+    return function () {
+      cancelled = true;
+    };
+  }, []);
+  var handleImportMascotModel = useCallback(function (file) {
+    var modelName = file.name || 'Custom 3D Model';
+    setCustomModelUrl(function (prev) {
+      if (prev) try {
+        URL.revokeObjectURL(prev);
+      } catch (e) {}
+      return URL.createObjectURL(file);
+    });
+    setCustomModelName(modelName);
+    setMascotEnabled(true);
+    MascotAutoSave.saveCustomModel(file).then(function (ok) {
+      var ts = MascotAutoSave.saveState({
+        customModelName: ok ? modelName : ''
+      });
+      if (ts) setMascotAutoSavedAt(ts);
+    });
+  }, []);
+  var handleClearMascotModel = useCallback(function () {
+    setCustomModelUrl(function (prev) {
+      if (prev) try {
+        URL.revokeObjectURL(prev);
+      } catch (e) {}
+      return '';
+    });
+    setCustomModelName('');
+    MascotAutoSave.clearCustomModel();
+    var ts = MascotAutoSave.saveState({
+      customModelName: ''
+    });
+    if (ts) setMascotAutoSavedAt(ts);
+  }, []);
+  var handleAutoSaveMascotPos = useCallback(function (pos) {
+    mascotSavedPosRef.current = pos;
+    var ts = MascotAutoSave.saveState({
+      position: pos
+    });
+    if (ts) setMascotAutoSavedAt(ts);
+  }, []);
+  var handleAutoSaveMascotAction = useCallback(function (action) {
+    mascotInitialActionRef.current = action;
+    var ts = MascotAutoSave.saveState({
+      action: action
+    });
+    if (ts) setMascotAutoSavedAt(ts);
+  }, []);
+  useEffect(function () {
+    return function () {
+      if (customModelUrl) try {
+        URL.revokeObjectURL(customModelUrl);
+      } catch (e) {}
+    };
+  }, [customModelUrl]);
+  var onToggleMascot = useCallback(function () {
+    setMascotEnabled(function (v) {
+      return !v;
+    });
+  }, []);
+  var onChangeMascotCharacter = useCallback(function (id) {
+    var safeId = ANIME_MASCOT_CHARACTERS.some(function (c) {
+      return c.id === id;
+    }) ? id : 'sofia';
+    handleClearMascotModel();
+    setMascotCharacterId(safeId);
+    setMascotEnabled(true);
+  }, [handleClearMascotModel]);
+  var handleUploadMascotImage = useCallback(function (charId, dataUrl) {
+    setCustomMascotImages(function (prev) {
+      var next = _objectSpread(_objectSpread({}, prev), {}, _defineProperty({}, charId, dataUrl));
+      try {
+        localStorage.setItem('customMascotImages', JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
+  }, []);
+  var handleClearMascotImage = useCallback(function (charId) {
+    setCustomMascotImages(function (prev) {
+      var next = _objectSpread({}, prev);
+      delete next[charId];
+      try {
+        localStorage.setItem('customMascotImages', JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
+  }, []);
+  var _useState111 = useState(false),
+    _useState112 = _slicedToArray(_useState111, 2),
+    showSettingsModal = _useState112[0],
+    setShowSettingsModal = _useState112[1];
+  var _useState113 = useState(false),
+    _useState114 = _slicedToArray(_useState113, 2),
+    showEditProfile = _useState114[0],
+    setShowEditProfile = _useState114[1];
+  var _useState115 = useState(false),
+    _useState116 = _slicedToArray(_useState115, 2),
+    showGiftModal = _useState116[0],
+    setShowGiftModal = _useState116[1];
+  var _useState117 = useState(false),
+    _useState118 = _slicedToArray(_useState117, 2),
+    showFerModal = _useState118[0],
+    setShowFerModal = _useState118[1];
+  var _useState119 = useState(false),
+    _useState120 = _slicedToArray(_useState119, 2),
+    showTinyAiModal = _useState120[0],
+    setShowTinyAiModal = _useState120[1];
+  var _useState121 = useState(false),
+    _useState122 = _slicedToArray(_useState121, 2),
+    showTinyTtsModal = _useState122[0],
+    setShowTinyTtsModal = _useState122[1];
+  var _useState123 = useState(null),
+    _useState124 = _slicedToArray(_useState123, 2),
+    activeLightboxImage = _useState124[0],
+    setActiveLightboxImage = _useState124[1];
+  var _useState125 = useState(false),
+    _useState126 = _slicedToArray(_useState125, 2),
+    showEmojiPicker = _useState126[0],
+    setShowEmojiPicker = _useState126[1];
+  var _useState127 = useState(function () {
       return window.LocalTinyAI ? window.LocalTinyAI.getStatus() : {
         loaded: false,
         url: '',
@@ -5893,26 +6587,26 @@ var App = function App() {
         savedUrl: ''
       };
     }),
-    _useState98 = _slicedToArray(_useState97, 2),
-    tinyAiStatus = _useState98[0],
-    setTinyAiStatus = _useState98[1];
-  var _useState99 = useState([]),
-    _useState100 = _slicedToArray(_useState99, 2),
-    cachedTinyModels = _useState100[0],
-    setCachedTinyModels = _useState100[1];
-  var _useState101 = useState(null),
-    _useState102 = _slicedToArray(_useState101, 2),
-    tinyDownloadProgress = _useState102[0],
-    setTinyDownloadProgress = _useState102[1];
-  var _useState103 = useState(''),
-    _useState104 = _slicedToArray(_useState103, 2),
-    tinyDownloadingId = _useState104[0],
-    setTinyDownloadingId = _useState104[1];
-  var _useState105 = useState(''),
-    _useState106 = _slicedToArray(_useState105, 2),
-    tinyError = _useState106[0],
-    setTinyError = _useState106[1];
-  var _useState107 = useState(function () {
+    _useState128 = _slicedToArray(_useState127, 2),
+    tinyAiStatus = _useState128[0],
+    setTinyAiStatus = _useState128[1];
+  var _useState129 = useState([]),
+    _useState130 = _slicedToArray(_useState129, 2),
+    cachedTinyModels = _useState130[0],
+    setCachedTinyModels = _useState130[1];
+  var _useState131 = useState(null),
+    _useState132 = _slicedToArray(_useState131, 2),
+    tinyDownloadProgress = _useState132[0],
+    setTinyDownloadProgress = _useState132[1];
+  var _useState133 = useState(''),
+    _useState134 = _slicedToArray(_useState133, 2),
+    tinyDownloadingId = _useState134[0],
+    setTinyDownloadingId = _useState134[1];
+  var _useState135 = useState(''),
+    _useState136 = _slicedToArray(_useState135, 2),
+    tinyError = _useState136[0],
+    setTinyError = _useState136[1];
+  var _useState137 = useState(function () {
       return window.LocalTinyTTS ? window.LocalTinyTTS.getStatus() : {
         loaded: false,
         voiceId: '',
@@ -5920,273 +6614,293 @@ var App = function App() {
         savedId: ''
       };
     }),
-    _useState108 = _slicedToArray(_useState107, 2),
-    tinyTtsStatus = _useState108[0],
-    setTinyTtsStatus = _useState108[1];
-  var _useState109 = useState([]),
-    _useState110 = _slicedToArray(_useState109, 2),
-    cachedTtsVoices = _useState110[0],
-    setCachedTtsVoices = _useState110[1];
-  var _useState111 = useState(null),
-    _useState112 = _slicedToArray(_useState111, 2),
-    ttsDownloadProgress = _useState112[0],
-    setTtsDownloadProgress = _useState112[1];
-  var _useState113 = useState(''),
-    _useState114 = _slicedToArray(_useState113, 2),
-    ttsDownloadingId = _useState114[0],
-    setTtsDownloadingId = _useState114[1];
-  var _useState115 = useState(''),
-    _useState116 = _slicedToArray(_useState115, 2),
-    ttsError = _useState116[0],
-    setTtsError = _useState116[1];
-  var _useState117 = useState(function () {
-      return typeof IdleBrainEngine !== 'undefined' ? IdleBrainEngine.getStatus() : null;
-    }),
-    _useState118 = _slicedToArray(_useState117, 2),
-    brainStatus = _useState118[0],
-    setBrainStatus = _useState118[1];
-  var _useState119 = useState(function () {
-      return localStorage.getItem('backendUrl') || window.location.origin;
-    }),
-    _useState120 = _slicedToArray(_useState119, 2),
-    backendUrl = _useState120[0],
-    setBackendUrl = _useState120[1];
-  var _useState121 = useState(function () {
-      return localStorage.getItem('appAuthToken') || '';
-    }),
-    _useState122 = _slicedToArray(_useState121, 2),
-    authToken = _useState122[0],
-    setAuthToken = _useState122[1];
-  var _useState123 = useState(function () {
-      return localStorage.getItem('apiProvider') || 'pollinations';
-    }),
-    _useState124 = _slicedToArray(_useState123, 2),
-    apiProvider = _useState124[0],
-    setApiProvider = _useState124[1];
-  var _useState125 = useState(function () {
-      return localStorage.getItem('thinkingMode') === 'true';
-    }),
-    _useState126 = _slicedToArray(_useState125, 2),
-    thinkingMode = _useState126[0],
-    setThinkingMode = _useState126[1];
-  var _useState127 = useState(function () {
-      return localStorage.getItem('pollinationsModel') || 'openai-fast';
-    }),
-    _useState128 = _slicedToArray(_useState127, 2),
-    pollinationsModel = _useState128[0],
-    setPollinationsModel = _useState128[1];
-  var _useState129 = useState(function () {
-      return localStorage.getItem('groqKey') || '';
-    }),
-    _useState130 = _slicedToArray(_useState129, 2),
-    groqKey = _useState130[0],
-    setGroqKey = _useState130[1];
-  var _useState131 = useState(function () {
-      return localStorage.getItem('groqModel') || 'qwen/qwen3.8-27b';
-    }),
-    _useState132 = _slicedToArray(_useState131, 2),
-    groqModel = _useState132[0],
-    setGroqModel = _useState132[1];
-  var _useState133 = useState(function () {
-      return localStorage.getItem('openrouterKey') || '';
-    }),
-    _useState134 = _slicedToArray(_useState133, 2),
-    openrouterKey = _useState134[0],
-    setOpenrouterKey = _useState134[1];
-  var _useState135 = useState(function () {
-      return localStorage.getItem('openrouterModel') || 'google/gemma-4-31b-it:free';
-    }),
-    _useState136 = _slicedToArray(_useState135, 2),
-    openrouterModel = _useState136[0],
-    setOpenrouterModel = _useState136[1];
-  var _useState137 = useState(function () {
-      return localStorage.getItem('opencodeZenKey') || '';
-    }),
     _useState138 = _slicedToArray(_useState137, 2),
-    opencodeZenKey = _useState138[0],
-    setOpencodeZenKey = _useState138[1];
-  var _useState139 = useState(function () {
-      return localStorage.getItem('opencodeZenModel') || 'deepseek-v4.1-flash-free';
-    }),
+    tinyTtsStatus = _useState138[0],
+    setTinyTtsStatus = _useState138[1];
+  var _useState139 = useState([]),
     _useState140 = _slicedToArray(_useState139, 2),
-    opencodeZenModel = _useState140[0],
-    setOpencodeZenModel = _useState140[1];
+    cachedTtsVoices = _useState140[0],
+    setCachedTtsVoices = _useState140[1];
   var _useState141 = useState(null),
     _useState142 = _slicedToArray(_useState141, 2),
-    backendProvidersInfo = _useState142[0],
-    setBackendProvidersInfo = _useState142[1];
-  var _useState143 = useState(null),
+    ttsDownloadProgress = _useState142[0],
+    setTtsDownloadProgress = _useState142[1];
+  var _useState143 = useState(''),
     _useState144 = _slicedToArray(_useState143, 2),
-    apiTestStatus = _useState144[0],
-    setApiTestStatus = _useState144[1];
-  var _useState145 = useState(backendUrl),
+    ttsDownloadingId = _useState144[0],
+    setTtsDownloadingId = _useState144[1];
+  var _useState145 = useState(''),
     _useState146 = _slicedToArray(_useState145, 2),
-    tempBackendUrl = _useState146[0],
-    setTempBackendUrl = _useState146[1];
-  var _useState147 = useState(authToken),
+    ttsError = _useState146[0],
+    setTtsError = _useState146[1];
+  var _useState147 = useState(function () {
+      return typeof IdleBrainEngine !== 'undefined' ? IdleBrainEngine.getStatus() : null;
+    }),
     _useState148 = _slicedToArray(_useState147, 2),
-    tempAuthToken = _useState148[0],
-    setTempAuthToken = _useState148[1];
-  var _useState149 = useState(apiProvider),
+    brainStatus = _useState148[0],
+    setBrainStatus = _useState148[1];
+  var _useState149 = useState(function () {
+      return localStorage.getItem('backendUrl') || window.location.origin;
+    }),
     _useState150 = _slicedToArray(_useState149, 2),
-    tempApiProvider = _useState150[0],
-    setTempApiProvider = _useState150[1];
-  var _useState151 = useState(thinkingMode),
+    backendUrl = _useState150[0],
+    setBackendUrl = _useState150[1];
+  var _useState151 = useState(function () {
+      return localStorage.getItem('appAuthToken') || '';
+    }),
     _useState152 = _slicedToArray(_useState151, 2),
-    tempThinkingMode = _useState152[0],
-    setTempThinkingMode = _useState152[1];
-  var _useState153 = useState(pollinationsModel),
+    authToken = _useState152[0],
+    setAuthToken = _useState152[1];
+  var _useState153 = useState(function () {
+      return localStorage.getItem('apiProvider') || 'pollinations';
+    }),
     _useState154 = _slicedToArray(_useState153, 2),
-    tempPollinationsModel = _useState154[0],
-    setTempPollinationsModel = _useState154[1];
-  var _useState155 = useState(groqKey),
+    apiProvider = _useState154[0],
+    setApiProvider = _useState154[1];
+  var _useState155 = useState(function () {
+      return localStorage.getItem('thinkingMode') === 'true';
+    }),
     _useState156 = _slicedToArray(_useState155, 2),
-    tempGroqKey = _useState156[0],
-    setTempGroqKey = _useState156[1];
-  var _useState157 = useState(groqModel),
+    thinkingMode = _useState156[0],
+    setThinkingMode = _useState156[1];
+  var _useState157 = useState(function () {
+      return localStorage.getItem('pollinationsModel') || 'openai-fast';
+    }),
     _useState158 = _slicedToArray(_useState157, 2),
-    tempGroqModel = _useState158[0],
-    setTempGroqModel = _useState158[1];
-  var _useState159 = useState(openrouterKey),
+    pollinationsModel = _useState158[0],
+    setPollinationsModel = _useState158[1];
+  var _useState159 = useState(function () {
+      return localStorage.getItem('groqKey') || '';
+    }),
     _useState160 = _slicedToArray(_useState159, 2),
-    tempOpenrouterKey = _useState160[0],
-    setTempOpenrouterKey = _useState160[1];
-  var _useState161 = useState(openrouterModel),
+    groqKey = _useState160[0],
+    setGroqKey = _useState160[1];
+  var _useState161 = useState(function () {
+      return localStorage.getItem('groqModel') || 'qwen/qwen3.8-27b';
+    }),
     _useState162 = _slicedToArray(_useState161, 2),
-    tempOpenrouterModel = _useState162[0],
-    setTempOpenrouterModel = _useState162[1];
-  var _useState163 = useState(opencodeZenKey),
+    groqModel = _useState162[0],
+    setGroqModel = _useState162[1];
+  var _useState163 = useState(function () {
+      return localStorage.getItem('openrouterKey') || '';
+    }),
     _useState164 = _slicedToArray(_useState163, 2),
-    tempOpencodeZenKey = _useState164[0],
-    setTempOpencodeZenKey = _useState164[1];
-  var _useState165 = useState(opencodeZenModel),
+    openrouterKey = _useState164[0],
+    setOpenrouterKey = _useState164[1];
+  var _useState165 = useState(function () {
+      return localStorage.getItem('openrouterModel') || 'google/gemma-4-31b-it:free';
+    }),
     _useState166 = _slicedToArray(_useState165, 2),
-    tempOpencodeZenModel = _useState166[0],
-    setTempOpencodeZenModel = _useState166[1];
-  var _useState167 = useState(mode),
+    openrouterModel = _useState166[0],
+    setOpenrouterModel = _useState166[1];
+  var _useState167 = useState(function () {
+      return localStorage.getItem('opencodeZenKey') || '';
+    }),
     _useState168 = _slicedToArray(_useState167, 2),
-    tempMode = _useState168[0],
-    setTempMode = _useState168[1];
-  var _useState169 = useState(theme),
+    opencodeZenKey = _useState168[0],
+    setOpencodeZenKey = _useState168[1];
+  var _useState169 = useState(function () {
+      return localStorage.getItem('opencodeZenModel') || 'deepseek-v4.1-flash-free';
+    }),
     _useState170 = _slicedToArray(_useState169, 2),
-    tempTheme = _useState170[0],
-    setTempTheme = _useState170[1];
+    opencodeZenModel = _useState170[0],
+    setOpencodeZenModel = _useState170[1];
   var _useState171 = useState(function () {
+      return localStorage.getItem('nvidiaKey') || '';
+    }),
+    _useState172 = _slicedToArray(_useState171, 2),
+    nvidiaKey = _useState172[0],
+    setNvidiaKey = _useState172[1];
+  var _useState173 = useState(function () {
+      return localStorage.getItem('nvidiaModel') || 'nvidia/nemotron-3-nano';
+    }),
+    _useState174 = _slicedToArray(_useState173, 2),
+    nvidiaModel = _useState174[0],
+    setNvidiaModel = _useState174[1];
+  var _useState175 = useState(null),
+    _useState176 = _slicedToArray(_useState175, 2),
+    backendProvidersInfo = _useState176[0],
+    setBackendProvidersInfo = _useState176[1];
+  var _useState177 = useState(null),
+    _useState178 = _slicedToArray(_useState177, 2),
+    apiTestStatus = _useState178[0],
+    setApiTestStatus = _useState178[1];
+  var _useState179 = useState(backendUrl),
+    _useState180 = _slicedToArray(_useState179, 2),
+    tempBackendUrl = _useState180[0],
+    setTempBackendUrl = _useState180[1];
+  var _useState181 = useState(authToken),
+    _useState182 = _slicedToArray(_useState181, 2),
+    tempAuthToken = _useState182[0],
+    setTempAuthToken = _useState182[1];
+  var _useState183 = useState(apiProvider),
+    _useState184 = _slicedToArray(_useState183, 2),
+    tempApiProvider = _useState184[0],
+    setTempApiProvider = _useState184[1];
+  var _useState185 = useState(thinkingMode),
+    _useState186 = _slicedToArray(_useState185, 2),
+    tempThinkingMode = _useState186[0],
+    setTempThinkingMode = _useState186[1];
+  var _useState187 = useState(pollinationsModel),
+    _useState188 = _slicedToArray(_useState187, 2),
+    tempPollinationsModel = _useState188[0],
+    setTempPollinationsModel = _useState188[1];
+  var _useState189 = useState(groqKey),
+    _useState190 = _slicedToArray(_useState189, 2),
+    tempGroqKey = _useState190[0],
+    setTempGroqKey = _useState190[1];
+  var _useState191 = useState(groqModel),
+    _useState192 = _slicedToArray(_useState191, 2),
+    tempGroqModel = _useState192[0],
+    setTempGroqModel = _useState192[1];
+  var _useState193 = useState(openrouterKey),
+    _useState194 = _slicedToArray(_useState193, 2),
+    tempOpenrouterKey = _useState194[0],
+    setTempOpenrouterKey = _useState194[1];
+  var _useState195 = useState(openrouterModel),
+    _useState196 = _slicedToArray(_useState195, 2),
+    tempOpenrouterModel = _useState196[0],
+    setTempOpenrouterModel = _useState196[1];
+  var _useState197 = useState(opencodeZenKey),
+    _useState198 = _slicedToArray(_useState197, 2),
+    tempOpencodeZenKey = _useState198[0],
+    setTempOpencodeZenKey = _useState198[1];
+  var _useState199 = useState(opencodeZenModel),
+    _useState200 = _slicedToArray(_useState199, 2),
+    tempOpencodeZenModel = _useState200[0],
+    setTempOpencodeZenModel = _useState200[1];
+  var _useState201 = useState(nvidiaKey),
+    _useState202 = _slicedToArray(_useState201, 2),
+    tempNvidiaKey = _useState202[0],
+    setTempNvidiaKey = _useState202[1];
+  var _useState203 = useState(nvidiaModel),
+    _useState204 = _slicedToArray(_useState203, 2),
+    tempNvidiaModel = _useState204[0],
+    setTempNvidiaModel = _useState204[1];
+  var _useState205 = useState(mode),
+    _useState206 = _slicedToArray(_useState205, 2),
+    tempMode = _useState206[0],
+    setTempMode = _useState206[1];
+  var _useState207 = useState(theme),
+    _useState208 = _slicedToArray(_useState207, 2),
+    tempTheme = _useState208[0],
+    setTempTheme = _useState208[1];
+  var _useState209 = useState(function () {
       try {
         var saved = localStorage.getItem('userMemories');
         if (saved) return JSON.parse(saved);
       } catch (e) {}
       return ['Masala chai', 'Late-night drives'];
     }),
-    _useState172 = _slicedToArray(_useState171, 2),
-    memories = _useState172[0],
-    setMemories = _useState172[1];
-  var _useState173 = useState(function () {
+    _useState210 = _slicedToArray(_useState209, 2),
+    memories = _useState210[0],
+    setMemories = _useState210[1];
+  var _useState211 = useState(function () {
       return localStorage.getItem('responseStyle') || 'cozy';
     }),
-    _useState174 = _slicedToArray(_useState173, 2),
-    responseStyle = _useState174[0],
-    setResponseStyle = _useState174[1];
-  var _useState175 = useState(function () {
+    _useState212 = _slicedToArray(_useState211, 2),
+    responseStyle = _useState212[0],
+    setResponseStyle = _useState212[1];
+  var _useState213 = useState(function () {
       return localStorage.getItem('ttsEnabled') === 'true';
     }),
-    _useState176 = _slicedToArray(_useState175, 2),
-    ttsEnabled = _useState176[0],
-    setTtsEnabled = _useState176[1];
-  var _useState177 = useState(function () {
+    _useState214 = _slicedToArray(_useState213, 2),
+    ttsEnabled = _useState214[0],
+    setTtsEnabled = _useState214[1];
+  var _useState215 = useState(function () {
       return localStorage.getItem('userName') || '';
     }),
-    _useState178 = _slicedToArray(_useState177, 2),
-    userName = _useState178[0],
-    setUserName = _useState178[1];
-  var _useState179 = useState(function () {
+    _useState216 = _slicedToArray(_useState215, 2),
+    userName = _useState216[0],
+    setUserName = _useState216[1];
+  var _useState217 = useState(function () {
       return localStorage.getItem('userBio') || '';
     }),
-    _useState180 = _slicedToArray(_useState179, 2),
-    userBio = _useState180[0],
-    setUserBio = _useState180[1];
-  var _useState181 = useState(function () {
+    _useState218 = _slicedToArray(_useState217, 2),
+    userBio = _useState218[0],
+    setUserBio = _useState218[1];
+  var _useState219 = useState(function () {
       return localStorage.getItem('companionName') || 'Sofia';
     }),
-    _useState182 = _slicedToArray(_useState181, 2),
-    companionName = _useState182[0],
-    setCompanionName = _useState182[1];
-  var _useState183 = useState(function () {
+    _useState220 = _slicedToArray(_useState219, 2),
+    companionName = _useState220[0],
+    setCompanionName = _useState220[1];
+  var _useState221 = useState(function () {
       return localStorage.getItem('companionBio') || '22 · Design student, masala chai & late-night banter ✨';
     }),
-    _useState184 = _slicedToArray(_useState183, 2),
-    companionBio = _useState184[0],
-    setCompanionBio = _useState184[1];
-  var _useState185 = useState(function () {
+    _useState222 = _slicedToArray(_useState221, 2),
+    companionBio = _useState222[0],
+    setCompanionBio = _useState222[1];
+  var _useState223 = useState(function () {
       return localStorage.getItem('companionGreeting') || '';
     }),
-    _useState186 = _slicedToArray(_useState185, 2),
-    companionGreeting = _useState186[0],
-    setCompanionGreeting = _useState186[1];
-  var _useState187 = useState(function () {
+    _useState224 = _slicedToArray(_useState223, 2),
+    companionGreeting = _useState224[0],
+    setCompanionGreeting = _useState224[1];
+  var _useState225 = useState(function () {
       return localStorage.getItem('companionAvatar') || 'sofia_avatar.jpg';
     }),
-    _useState188 = _slicedToArray(_useState187, 2),
-    companionAvatar = _useState188[0],
-    setCompanionAvatar = _useState188[1];
-  var _useState189 = useState(userName),
-    _useState190 = _slicedToArray(_useState189, 2),
-    tempUserName = _useState190[0],
-    setTempUserName = _useState190[1];
-  var _useState191 = useState(userBio),
-    _useState192 = _slicedToArray(_useState191, 2),
-    tempUserBio = _useState192[0],
-    setTempUserBio = _useState192[1];
-  var _useState193 = useState(companionName),
-    _useState194 = _slicedToArray(_useState193, 2),
-    tempCompanionName = _useState194[0],
-    setTempCompanionName = _useState194[1];
-  var _useState195 = useState(companionBio),
-    _useState196 = _slicedToArray(_useState195, 2),
-    tempCompanionBio = _useState196[0],
-    setTempCompanionBio = _useState196[1];
-  var _useState197 = useState(companionAvatar),
-    _useState198 = _slicedToArray(_useState197, 2),
-    tempCompanionAvatar = _useState198[0],
-    setTempCompanionAvatar = _useState198[1];
-  var _useState199 = useState(0),
-    _useState200 = _slicedToArray(_useState199, 2),
-    moodVal = _useState200[0],
-    setMoodVal = _useState200[1];
-  var _useState201 = useState(null),
-    _useState202 = _slicedToArray(_useState201, 2),
-    ferResult = _useState202[0],
-    setFerResult = _useState202[1];
-  var _useState203 = useState(false),
-    _useState204 = _slicedToArray(_useState203, 2),
-    ferBusy = _useState204[0],
-    setFerBusy = _useState204[1];
-  var _useState205 = useState(''),
-    _useState206 = _slicedToArray(_useState205, 2),
-    ferError = _useState206[0],
-    setFerError = _useState206[1];
-  var _useState207 = useState(''),
-    _useState208 = _slicedToArray(_useState207, 2),
-    ferPreviewUrl = _useState208[0],
-    setFerPreviewUrl = _useState208[1];
-  var _useState209 = useState(false),
-    _useState210 = _slicedToArray(_useState209, 2),
-    cameraActive = _useState210[0],
-    setCameraActive = _useState210[1];
-  var _useState211 = useState('user'),
-    _useState212 = _slicedToArray(_useState211, 2),
-    cameraFacing = _useState212[0],
-    setCameraFacing = _useState212[1];
-  var _useState213 = useState(false),
-    _useState214 = _slicedToArray(_useState213, 2),
-    liveScanActive = _useState214[0],
-    setLiveScanActive = _useState214[1];
+    _useState226 = _slicedToArray(_useState225, 2),
+    companionAvatar = _useState226[0],
+    setCompanionAvatar = _useState226[1];
+  var _useState227 = useState(userName),
+    _useState228 = _slicedToArray(_useState227, 2),
+    tempUserName = _useState228[0],
+    setTempUserName = _useState228[1];
+  var _useState229 = useState(userBio),
+    _useState230 = _slicedToArray(_useState229, 2),
+    tempUserBio = _useState230[0],
+    setTempUserBio = _useState230[1];
+  var _useState231 = useState(companionName),
+    _useState232 = _slicedToArray(_useState231, 2),
+    tempCompanionName = _useState232[0],
+    setTempCompanionName = _useState232[1];
+  var _useState233 = useState(companionBio),
+    _useState234 = _slicedToArray(_useState233, 2),
+    tempCompanionBio = _useState234[0],
+    setTempCompanionBio = _useState234[1];
+  var _useState235 = useState(companionAvatar),
+    _useState236 = _slicedToArray(_useState235, 2),
+    tempCompanionAvatar = _useState236[0],
+    setTempCompanionAvatar = _useState236[1];
+  var _useState237 = useState(0),
+    _useState238 = _slicedToArray(_useState237, 2),
+    moodVal = _useState238[0],
+    setMoodVal = _useState238[1];
+  var _useState239 = useState(null),
+    _useState240 = _slicedToArray(_useState239, 2),
+    ferResult = _useState240[0],
+    setFerResult = _useState240[1];
+  var _useState241 = useState(false),
+    _useState242 = _slicedToArray(_useState241, 2),
+    ferBusy = _useState242[0],
+    setFerBusy = _useState242[1];
+  var _useState243 = useState(''),
+    _useState244 = _slicedToArray(_useState243, 2),
+    ferError = _useState244[0],
+    setFerError = _useState244[1];
+  var _useState245 = useState(''),
+    _useState246 = _slicedToArray(_useState245, 2),
+    ferPreviewUrl = _useState246[0],
+    setFerPreviewUrl = _useState246[1];
+  var _useState247 = useState(false),
+    _useState248 = _slicedToArray(_useState247, 2),
+    cameraActive = _useState248[0],
+    setCameraActive = _useState248[1];
+  var _useState249 = useState('user'),
+    _useState250 = _slicedToArray(_useState249, 2),
+    cameraFacing = _useState250[0],
+    setCameraFacing = _useState250[1];
+  var _useState251 = useState(false),
+    _useState252 = _slicedToArray(_useState251, 2),
+    liveScanActive = _useState252[0],
+    setLiveScanActive = _useState252[1];
   var ferEmaRef = useRef(null);
-  var _useState215 = useState(''),
-    _useState216 = _slicedToArray(_useState215, 2),
-    giftNote = _useState216[0],
-    setGiftNote = _useState216[1];
-  var _useState217 = useState(function () {
+  var _useState253 = useState(''),
+    _useState254 = _slicedToArray(_useState253, 2),
+    giftNote = _useState254[0],
+    setGiftNote = _useState254[1];
+  var _useState255 = useState(function () {
       try {
         var saved = localStorage.getItem('localState');
         if (saved) return JSON.parse(saved);
@@ -6200,9 +6914,9 @@ var App = function App() {
         achievements: []
       };
     }),
-    _useState218 = _slicedToArray(_useState217, 2),
-    localState = _useState218[0],
-    setLocalState = _useState218[1];
+    _useState256 = _slicedToArray(_useState255, 2),
+    localState = _useState256[0],
+    setLocalState = _useState256[1];
   var chatContainerRef = useRef(null);
   var textareaRef = useRef(null);
   var videoRef = useRef(null);
@@ -6274,6 +6988,19 @@ var App = function App() {
     localStorage.setItem('ttsEnabled', ttsEnabled ? 'true' : 'false');
   }, [responseStyle, ttsEnabled]);
   useEffect(function () {
+    localStorage.setItem('mascotEnabled', mascotEnabled ? 'true' : 'false');
+    localStorage.setItem('mascotCharacterId', mascotCharacterId);
+    localStorage.setItem('mascotSize', String(mascotSize));
+    localStorage.setItem('mascotBoredomMs', String(mascotBoredomMs));
+    var ts = MascotAutoSave.saveState({
+      enabled: mascotEnabled,
+      characterId: mascotCharacterId,
+      size: mascotSize,
+      boredomMs: mascotBoredomMs
+    });
+    if (ts) setMascotAutoSavedAt(ts);
+  }, [mascotEnabled, mascotCharacterId, mascotSize, mascotBoredomMs]);
+  useEffect(function () {
     var slice = messages.slice(-80);
     try {
       localStorage.setItem('localChatHistory', JSON.stringify(slice));
@@ -6288,51 +7015,51 @@ var App = function App() {
       } catch (inner) {}
     }
   }, [messages]);
-  var refreshTinyCache = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee6() {
+  var refreshTinyCache = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee10() {
     var list;
-    return _regeneratorRuntime().wrap(function _callee6$(_context6) {
-      while (1) switch (_context6.prev = _context6.next) {
+    return _regeneratorRuntime().wrap(function _callee10$(_context10) {
+      while (1) switch (_context10.prev = _context10.next) {
         case 0:
           if (window.LocalTinyAI) {
-            _context6.next = 2;
+            _context10.next = 2;
             break;
           }
-          return _context6.abrupt("return");
+          return _context10.abrupt("return");
         case 2:
-          _context6.next = 4;
+          _context10.next = 4;
           return window.LocalTinyAI.listCachedModels();
         case 4:
-          list = _context6.sent;
+          list = _context10.sent;
           setCachedTinyModels(list);
           setTinyAiStatus(window.LocalTinyAI.getStatus());
         case 7:
         case "end":
-          return _context6.stop();
+          return _context10.stop();
       }
-    }, _callee6);
+    }, _callee10);
   })), []);
-  var refreshTinyTtsCache = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee7() {
+  var refreshTinyTtsCache = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee11() {
     var list;
-    return _regeneratorRuntime().wrap(function _callee7$(_context7) {
-      while (1) switch (_context7.prev = _context7.next) {
+    return _regeneratorRuntime().wrap(function _callee11$(_context11) {
+      while (1) switch (_context11.prev = _context11.next) {
         case 0:
           if (window.LocalTinyTTS) {
-            _context7.next = 2;
+            _context11.next = 2;
             break;
           }
-          return _context7.abrupt("return");
+          return _context11.abrupt("return");
         case 2:
-          _context7.next = 4;
+          _context11.next = 4;
           return window.LocalTinyTTS.listCachedVoices();
         case 4:
-          list = _context7.sent;
+          list = _context11.sent;
           setCachedTtsVoices(list);
           setTinyTtsStatus(window.LocalTinyTTS.getStatus());
         case 7:
         case "end":
-          return _context7.stop();
+          return _context11.stop();
       }
-    }, _callee7);
+    }, _callee11);
   })), []);
   useEffect(function () {
     syncDynamicAppIdentity(companionName, companionAvatar);
@@ -6397,26 +7124,26 @@ var App = function App() {
     }
   }, [showEditProfile]);
   var fetchBackendState = useCallback(function () {
-    var _ref36 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee8(url) {
+    var _ref38 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee12(url) {
       var res, data;
-      return _regeneratorRuntime().wrap(function _callee8$(_context8) {
-        while (1) switch (_context8.prev = _context8.next) {
+      return _regeneratorRuntime().wrap(function _callee12$(_context12) {
+        while (1) switch (_context12.prev = _context12.next) {
           case 0:
-            _context8.prev = 0;
-            _context8.next = 3;
+            _context12.prev = 0;
+            _context12.next = 3;
             return fetch("".concat(url, "/state"), {
               headers: getAuthHeaders()
             });
           case 3:
-            res = _context8.sent;
+            res = _context12.sent;
             if (!res.ok) {
-              _context8.next = 11;
+              _context12.next = 11;
               break;
             }
-            _context8.next = 7;
+            _context12.next = 7;
             return res.json();
           case 7:
-            data = _context8.sent;
+            data = _context12.sent;
             setLocalState({
               affection: data.affection,
               level: data.level,
@@ -6430,42 +7157,42 @@ var App = function App() {
               setCurrentGenderMode(data.gender_mode);
             }
           case 11:
-            _context8.next = 15;
+            _context12.next = 15;
             break;
           case 13:
-            _context8.prev = 13;
-            _context8.t0 = _context8["catch"](0);
+            _context12.prev = 13;
+            _context12.t0 = _context12["catch"](0);
           case 15:
           case "end":
-            return _context8.stop();
+            return _context12.stop();
         }
-      }, _callee8, null, [[0, 13]]);
+      }, _callee12, null, [[0, 13]]);
     }));
-    return function (_x5) {
-      return _ref36.apply(this, arguments);
+    return function (_x6) {
+      return _ref38.apply(this, arguments);
     };
   }(), [getAuthHeaders]);
   var fetchBackendProviders = useCallback(function () {
-    var _ref37 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee9(url) {
+    var _ref39 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee13(url) {
       var res, data;
-      return _regeneratorRuntime().wrap(function _callee9$(_context9) {
-        while (1) switch (_context9.prev = _context9.next) {
+      return _regeneratorRuntime().wrap(function _callee13$(_context13) {
+        while (1) switch (_context13.prev = _context13.next) {
           case 0:
-            _context9.prev = 0;
-            _context9.next = 3;
+            _context13.prev = 0;
+            _context13.next = 3;
             return fetch("".concat(url, "/providers"), {
               headers: getAuthHeaders()
             });
           case 3:
-            res = _context9.sent;
+            res = _context13.sent;
             if (!res.ok) {
-              _context9.next = 11;
+              _context13.next = 11;
               break;
             }
-            _context9.next = 7;
+            _context13.next = 7;
             return res.json();
           case 7:
-            data = _context9.sent;
+            data = _context13.sent;
             setBackendProvidersInfo(data);
             if (data.active_provider && !localStorage.getItem('apiProviderUserSet')) {
               setApiProvider(data.active_provider);
@@ -6475,46 +7202,47 @@ var App = function App() {
               if (data.selected_models.openrouter) setOpenrouterModel(data.selected_models.openrouter);
               if (data.selected_models.opencode_zen) setOpencodeZenModel(data.selected_models.opencode_zen);
               if (data.selected_models.pollinations) setPollinationsModel(data.selected_models.pollinations);
+              if (data.selected_models.nvidia) setNvidiaModel(data.selected_models.nvidia);
             }
           case 11:
-            _context9.next = 15;
+            _context13.next = 15;
             break;
           case 13:
-            _context9.prev = 13;
-            _context9.t0 = _context9["catch"](0);
+            _context13.prev = 13;
+            _context13.t0 = _context13["catch"](0);
           case 15:
           case "end":
-            return _context9.stop();
+            return _context13.stop();
         }
-      }, _callee9, null, [[0, 13]]);
+      }, _callee13, null, [[0, 13]]);
     }));
-    return function (_x6) {
-      return _ref37.apply(this, arguments);
+    return function (_x7) {
+      return _ref39.apply(this, arguments);
     };
   }(), [getAuthHeaders]);
   var loadChatHistory = useCallback(function () {
-    var _ref38 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee10(url) {
+    var _ref40 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee14(url) {
       var res, data;
-      return _regeneratorRuntime().wrap(function _callee10$(_context10) {
-        while (1) switch (_context10.prev = _context10.next) {
+      return _regeneratorRuntime().wrap(function _callee14$(_context14) {
+        while (1) switch (_context14.prev = _context14.next) {
           case 0:
-            _context10.prev = 0;
-            _context10.next = 3;
+            _context14.prev = 0;
+            _context14.next = 3;
             return fetch("".concat(url, "/history"), {
               headers: getAuthHeaders()
             });
           case 3:
-            res = _context10.sent;
+            res = _context14.sent;
             if (!res.ok) {
-              _context10.next = 11;
+              _context14.next = 11;
               break;
             }
-            _context10.next = 7;
+            _context14.next = 7;
             return res.json();
           case 7:
-            data = _context10.sent;
+            data = _context14.sent;
             if (!(data.history && data.history.length > 0)) {
-              _context10.next = 11;
+              _context14.next = 11;
               break;
             }
             setMessages(data.history.map(function (entry, i) {
@@ -6526,46 +7254,46 @@ var App = function App() {
                 timestamp: new Date(entry.timestamp || Date.now())
               };
             }));
-            return _context10.abrupt("return", true);
+            return _context14.abrupt("return", true);
           case 11:
-            _context10.next = 15;
+            _context14.next = 15;
             break;
           case 13:
-            _context10.prev = 13;
-            _context10.t0 = _context10["catch"](0);
+            _context14.prev = 13;
+            _context14.t0 = _context14["catch"](0);
           case 15:
-            return _context10.abrupt("return", false);
+            return _context14.abrupt("return", false);
           case 16:
           case "end":
-            return _context10.stop();
+            return _context14.stop();
         }
-      }, _callee10, null, [[0, 13]]);
+      }, _callee14, null, [[0, 13]]);
     }));
-    return function (_x7) {
-      return _ref38.apply(this, arguments);
+    return function (_x8) {
+      return _ref40.apply(this, arguments);
     };
   }(), [getAuthHeaders]);
   var fetchProfile = useCallback(function () {
-    var _ref39 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee11(url) {
+    var _ref41 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee15(url) {
       var res, data;
-      return _regeneratorRuntime().wrap(function _callee11$(_context11) {
-        while (1) switch (_context11.prev = _context11.next) {
+      return _regeneratorRuntime().wrap(function _callee15$(_context15) {
+        while (1) switch (_context15.prev = _context15.next) {
           case 0:
-            _context11.prev = 0;
-            _context11.next = 3;
+            _context15.prev = 0;
+            _context15.next = 3;
             return fetch("".concat(url, "/profile/me"), {
               headers: getAuthHeaders()
             });
           case 3:
-            res = _context11.sent;
+            res = _context15.sent;
             if (!res.ok) {
-              _context11.next = 10;
+              _context15.next = 10;
               break;
             }
-            _context11.next = 7;
+            _context15.next = 7;
             return res.json();
           case 7:
-            data = _context11.sent;
+            data = _context15.sent;
             if (data.user) {
               setUserName(data.user.user_name || '');
               setUserBio(data.user.bio || '');
@@ -6577,103 +7305,103 @@ var App = function App() {
               if (data.companion.avatar) setCompanionAvatar(data.companion.avatar.replace(/^\//, ''));
             }
           case 10:
-            _context11.next = 14;
+            _context15.next = 14;
             break;
           case 12:
-            _context11.prev = 12;
-            _context11.t0 = _context11["catch"](0);
+            _context15.prev = 12;
+            _context15.t0 = _context15["catch"](0);
           case 14:
           case "end":
-            return _context11.stop();
+            return _context15.stop();
         }
-      }, _callee11, null, [[0, 12]]);
+      }, _callee15, null, [[0, 12]]);
     }));
-    return function (_x8) {
-      return _ref39.apply(this, arguments);
+    return function (_x9) {
+      return _ref41.apply(this, arguments);
     };
   }(), [getAuthHeaders]);
   var fetchBrainStatus = useCallback(function () {
-    var _ref40 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee12(url) {
+    var _ref42 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee16(url) {
       var res;
-      return _regeneratorRuntime().wrap(function _callee12$(_context12) {
-        while (1) switch (_context12.prev = _context12.next) {
+      return _regeneratorRuntime().wrap(function _callee16$(_context16) {
+        while (1) switch (_context16.prev = _context16.next) {
           case 0:
             if (!(mode === 'backend')) {
-              _context12.next = 16;
+              _context16.next = 16;
               break;
             }
-            _context12.prev = 1;
-            _context12.next = 4;
+            _context16.prev = 1;
+            _context16.next = 4;
             return fetch("".concat(url, "/brain/status"), {
               headers: getAuthHeaders()
             });
           case 4:
-            res = _context12.sent;
+            res = _context16.sent;
             if (!res.ok) {
-              _context12.next = 12;
+              _context16.next = 12;
               break;
             }
-            _context12.t0 = setBrainStatus;
-            _context12.next = 9;
+            _context16.t0 = setBrainStatus;
+            _context16.next = 9;
             return res.json();
           case 9:
-            _context12.t1 = _context12.sent;
-            (0, _context12.t0)(_context12.t1);
-            return _context12.abrupt("return");
+            _context16.t1 = _context16.sent;
+            (0, _context16.t0)(_context16.t1);
+            return _context16.abrupt("return");
           case 12:
-            _context12.next = 16;
+            _context16.next = 16;
             break;
           case 14:
-            _context12.prev = 14;
-            _context12.t2 = _context12["catch"](1);
+            _context16.prev = 14;
+            _context16.t2 = _context16["catch"](1);
           case 16:
             setBrainStatus(IdleBrainEngine.getStatus());
           case 17:
           case "end":
-            return _context12.stop();
+            return _context16.stop();
         }
-      }, _callee12, null, [[1, 14]]);
+      }, _callee16, null, [[1, 14]]);
     }));
-    return function (_x9) {
-      return _ref40.apply(this, arguments);
+    return function (_x10) {
+      return _ref42.apply(this, arguments);
     };
   }(), [mode, getAuthHeaders]);
-  var handleConsolidateBrain = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee13() {
+  var handleConsolidateBrain = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee17() {
     var _res, data, res;
-    return _regeneratorRuntime().wrap(function _callee13$(_context13) {
-      while (1) switch (_context13.prev = _context13.next) {
+    return _regeneratorRuntime().wrap(function _callee17$(_context17) {
+      while (1) switch (_context17.prev = _context17.next) {
         case 0:
           if (!(mode === 'backend')) {
-            _context13.next = 17;
+            _context17.next = 17;
             break;
           }
-          _context13.prev = 1;
-          _context13.next = 4;
+          _context17.prev = 1;
+          _context17.next = 4;
           return fetch("".concat(backendUrl, "/brain/consolidate"), {
             method: 'POST',
             headers: getAuthHeaders()
           });
         case 4:
-          _res = _context13.sent;
+          _res = _context17.sent;
           if (!_res.ok) {
-            _context13.next = 13;
+            _context17.next = 13;
             break;
           }
-          _context13.next = 8;
+          _context17.next = 8;
           return _res.json();
         case 8:
-          data = _context13.sent;
-          _context13.next = 11;
+          data = _context17.sent;
+          _context17.next = 11;
           return fetchBrainStatus(backendUrl);
         case 11:
           showToast(data.replayed > 0 ? "Learned from ".concat(data.replayed, " chat turns") : 'Brain is already up to date');
-          return _context13.abrupt("return");
+          return _context17.abrupt("return");
         case 13:
-          _context13.next = 17;
+          _context17.next = 17;
           break;
         case 15:
-          _context13.prev = 15;
-          _context13.t0 = _context13["catch"](1);
+          _context17.prev = 15;
+          _context17.t0 = _context17["catch"](1);
         case 17:
           res = IdleBrainEngine.consolidate(memories);
           if (Array.isArray(res.memories)) setMemories(res.memories);
@@ -6681,52 +7409,52 @@ var App = function App() {
           showToast(res.replayed > 0 ? "Idle brain learned from ".concat(res.replayed, " turns") : 'Brain is already up to date');
         case 21:
         case "end":
-          return _context13.stop();
+          return _context17.stop();
       }
-    }, _callee13, null, [[1, 15]]);
+    }, _callee17, null, [[1, 15]]);
   })), [mode, backendUrl, getAuthHeaders, fetchBrainStatus, memories, showToast]);
-  var handleForgetBrain = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee14() {
+  var handleForgetBrain = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee18() {
     var res, d;
-    return _regeneratorRuntime().wrap(function _callee14$(_context14) {
-      while (1) switch (_context14.prev = _context14.next) {
+    return _regeneratorRuntime().wrap(function _callee18$(_context18) {
+      while (1) switch (_context18.prev = _context18.next) {
         case 0:
           if (!(mode === 'backend')) {
-            _context14.next = 16;
+            _context18.next = 16;
             break;
           }
-          _context14.prev = 1;
-          _context14.next = 4;
+          _context18.prev = 1;
+          _context18.next = 4;
           return fetch("".concat(backendUrl, "/brain/forget"), {
             method: 'POST',
             headers: getAuthHeaders()
           });
         case 4:
-          res = _context14.sent;
+          res = _context18.sent;
           if (!res.ok) {
-            _context14.next = 12;
+            _context18.next = 12;
             break;
           }
-          _context14.next = 8;
+          _context18.next = 8;
           return res.json();
         case 8:
-          d = _context14.sent;
+          d = _context18.sent;
           if (d.brain) setBrainStatus(d.brain);
           showToast('Learned brain memory cleared');
-          return _context14.abrupt("return");
+          return _context18.abrupt("return");
         case 12:
-          _context14.next = 16;
+          _context18.next = 16;
           break;
         case 14:
-          _context14.prev = 14;
-          _context14.t0 = _context14["catch"](1);
+          _context18.prev = 14;
+          _context18.t0 = _context18["catch"](1);
         case 16:
           setBrainStatus(IdleBrainEngine.forgetAll());
           showToast('Learned brain memory cleared');
         case 18:
         case "end":
-          return _context14.stop();
+          return _context18.stop();
       }
-    }, _callee14, null, [[1, 14]]);
+    }, _callee18, null, [[1, 14]]);
   })), [mode, backendUrl, getAuthHeaders, showToast]);
   useEffect(function () {
     if (mode === 'backend') {
@@ -6872,19 +7600,21 @@ var App = function App() {
       pollinations: pollinationsModel,
       groq: groqModel,
       openrouter: openrouterModel,
-      opencode_zen: opencodeZenModel
+      opencode_zen: opencodeZenModel,
+      nvidia: 'nvidia/nemotron-3-nano'
     };
     var keyMap = {
       pollinations: '',
       groq: groqKey,
       openrouter: openrouterKey,
-      opencode_zen: opencodeZenKey
+      opencode_zen: opencodeZenKey,
+      nvidia: nvidiaKey
     };
     return _objectSpread(_objectSpread({}, def), {}, {
       model: modelMap[def.id] || def.defaultModel,
       apiKey: (keyMap[def.id] || '').trim()
     });
-  }, [apiProvider, pollinationsModel, groqModel, openrouterModel, opencodeZenModel, groqKey, openrouterKey, opencodeZenKey]);
+  }, [apiProvider, pollinationsModel, groqModel, openrouterModel, opencodeZenModel, groqKey, openrouterKey, opencodeZenKey, nvidiaKey]);
   var computeLocalResponse = useCallback(function (text) {
     var intent = detectLocalIntent(text);
     var modKey = resolveClientModKey(currentMod);
@@ -6936,9 +7666,12 @@ var App = function App() {
     });
   }, []);
   var callDirectCloudProvider = useCallback(function () {
-    var _ref43 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee16(userText, historySnapshot) {
+    var _ref45 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee20(userText, historySnapshot) {
       var callOpts,
         forceNoThink,
+        isVideoCall,
+        imageBase64,
+        images,
         cfg,
         headers,
         recentMsgs,
@@ -6946,24 +7679,28 @@ var App = function App() {
         isReasoningModel,
         promptCtx,
         effectiveThinking,
+        buildUserMessage,
         runRequest,
         rawReply,
         guard,
         genderHint,
         guard2,
-        _args16 = arguments;
-      return _regeneratorRuntime().wrap(function _callee16$(_context16) {
-        while (1) switch (_context16.prev = _context16.next) {
+        _args17 = arguments;
+      return _regeneratorRuntime().wrap(function _callee20$(_context20) {
+        while (1) switch (_context20.prev = _context20.next) {
           case 0:
-            callOpts = _args16.length > 2 && _args16[2] !== undefined ? _args16[2] : {};
+            callOpts = _args17.length > 2 && _args17[2] !== undefined ? _args17[2] : {};
             forceNoThink = !!callOpts.isCall;
+            isVideoCall = !!callOpts.isVideoCall;
+            imageBase64 = callOpts.imageBase64 || null;
+            images = callOpts.images || null;
             cfg = getActiveProviderConfig();
             if (!(cfg.requiresKey && !cfg.apiKey)) {
-              _context16.next = 5;
+              _context20.next = 8;
               break;
             }
             throw new Error("".concat(cfg.name, " API key not configured"));
-          case 5:
+          case 8:
             headers = {
               'Content-Type': 'application/json'
             };
@@ -6997,12 +7734,34 @@ var App = function App() {
               learnedHint: IdleBrainEngine.summarizePrompt()
             };
             effectiveThinking = forceNoThink ? false : thinkingMode;
+            buildUserMessage = function buildUserMessage(text) {
+              if (imageBase64 || images) {
+                var contentParts = [{
+                  type: 'text',
+                  text: text
+                }];
+                var allImages = imageBase64 ? [imageBase64] : [];
+                if (images) allImages.push.apply(allImages, _toConsumableArray(images));
+                allImages.forEach(function (img) {
+                  var b64 = img.startsWith('data:image') ? img : "data:image/jpeg;base64,".concat(img);
+                  contentParts.push({
+                    type: 'image_url',
+                    image_url: {
+                      url: b64,
+                      detail: 'auto'
+                    }
+                  });
+                });
+                return contentParts;
+              }
+              return text;
+            };
             runRequest = function () {
-              var _ref44 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee15(sysPrompt) {
+              var _ref46 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee19(sysPrompt) {
                 var _data$choices, _data$choices$;
                 var payload, res, data, msg, content, reasoning, inlineThink;
-                return _regeneratorRuntime().wrap(function _callee15$(_context15) {
-                  while (1) switch (_context15.prev = _context15.next) {
+                return _regeneratorRuntime().wrap(function _callee19$(_context19) {
+                  while (1) switch (_context19.prev = _context19.next) {
                     case 0:
                       payload = {
                         model: cfg.model,
@@ -7011,32 +7770,32 @@ var App = function App() {
                           content: sysPrompt
                         }].concat(_toConsumableArray(anchors), _toConsumableArray(recentMsgs), [{
                           role: 'user',
-                          content: userText
+                          content: buildUserMessage(userText)
                         }]),
                         temperature: effectiveThinking ? 0.7 : 0.85,
                         max_tokens: effectiveThinking ? 1200 : isReasoningModel ? 520 : 160
                       };
-                      if (effectiveThinking && (cfg.id === 'openrouter' || cfg.id === 'opencode_zen')) payload.reasoning = {
+                      if (effectiveThinking && (cfg.id === 'openrouter' || cfg.id === 'opencode_zen' || cfg.id === 'nvidia')) payload.reasoning = {
                         enabled: true
                       };
-                      _context15.next = 4;
+                      _context19.next = 4;
                       return fetch(cfg.url, {
                         method: 'POST',
                         headers: headers,
                         body: JSON.stringify(payload)
                       });
                     case 4:
-                      res = _context15.sent;
+                      res = _context19.sent;
                       if (res.ok) {
-                        _context15.next = 7;
+                        _context19.next = 7;
                         break;
                       }
                       throw new Error("".concat(cfg.name, " HTTP ").concat(res.status));
                     case 7:
-                      _context15.next = 9;
+                      _context19.next = 9;
                       return res.json();
                     case 9:
-                      data = _context15.sent;
+                      data = _context19.sent;
                       msg = (data === null || data === void 0 ? void 0 : (_data$choices = data.choices) === null || _data$choices === void 0 ? void 0 : (_data$choices$ = _data$choices[0]) === null || _data$choices$ === void 0 ? void 0 : _data$choices$.message) || {};
                       content = (msg.content || '').trim();
                       reasoning = (msg.reasoning || msg.reasoning_content || '').trim();
@@ -7047,66 +7806,66 @@ var App = function App() {
                       }
                       content = content.replace(/<think>[\s\S]*$/gi, '').trim();
                       if (!(effectiveThinking && reasoning && content)) {
-                        _context15.next = 18;
+                        _context19.next = 18;
                         break;
                       }
-                      return _context15.abrupt("return", "[Thinking: ".concat(reasoning, "]\n\n").concat(content));
+                      return _context19.abrupt("return", "[Thinking: ".concat(reasoning, "]\n\n").concat(content));
                     case 18:
-                      return _context15.abrupt("return", content);
+                      return _context19.abrupt("return", content);
                     case 19:
                     case "end":
-                      return _context15.stop();
+                      return _context19.stop();
                   }
-                }, _callee15);
+                }, _callee19);
               }));
-              return function runRequest(_x12) {
-                return _ref44.apply(this, arguments);
+              return function runRequest(_x13) {
+                return _ref46.apply(this, arguments);
               };
             }();
-            _context16.next = 16;
+            _context20.next = 20;
             return runRequest(buildDirectSystemPrompt(promptCtx));
-          case 16:
-            rawReply = _context16.sent;
+          case 20:
+            rawReply = _context20.sent;
             guard = enforceGirlfriendReplyClient(rawReply, userText, currentGenderMode);
             if (!guard.needsRewrite) {
-              _context16.next = 27;
+              _context20.next = 31;
               break;
             }
             genderHint = currentGenderMode === 'girlfriend' ? "Use strictly FEMININE Hindi verbs (karti/rehti/rahi, NEVER karta/rehta/raha)." : "Use strictly MASCULINE Hindi verbs (karta/rehta/raha, NEVER karti/rehti/rahi).";
-            _context16.next = 22;
+            _context20.next = 26;
             return runRequest(buildDirectSystemPrompt(_objectSpread(_objectSpread({}, promptCtx), {}, {
               rewriteFeedback: "Your draft failed persona check (\"".concat(rawReply.slice(0, 120), "\"). Rewrite in MAX 1-2 short WhatsApp sentences matching partner language, using 'tum'. ").concat(genderHint, " Zero anime/AI tone.")
             })));
-          case 22:
-            rawReply = _context16.sent;
+          case 26:
+            rawReply = _context20.sent;
             guard2 = enforceGirlfriendReplyClient(rawReply, userText, currentGenderMode);
             if (!(!guard2.needsRewrite && guard2.clean)) {
-              _context16.next = 26;
+              _context20.next = 30;
               break;
             }
-            return _context16.abrupt("return", guard2.clean);
-          case 26:
-            return _context16.abrupt("return", computeLocalResponse(userText).response);
-          case 27:
-            return _context16.abrupt("return", guard.clean);
-          case 28:
+            return _context20.abrupt("return", guard2.clean);
+          case 30:
+            return _context20.abrupt("return", computeLocalResponse(userText).response);
+          case 31:
+            return _context20.abrupt("return", guard.clean);
+          case 32:
           case "end":
-            return _context16.stop();
+            return _context20.stop();
         }
-      }, _callee16);
+      }, _callee20);
     }));
-    return function (_x10, _x11) {
-      return _ref43.apply(this, arguments);
+    return function (_x11, _x12) {
+      return _ref45.apply(this, arguments);
     };
   }(), [getActiveProviderConfig, currentGenderMode, companionName, companionBio, currentMod, responseStyle, moodVal, localState.affection, memories, ferResult, userName, userBio, thinkingMode, computeLocalResponse]);
   var callTinyLocalAI = useCallback(function () {
-    var _ref45 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee17(userText, historySnapshot) {
+    var _ref47 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee21(userText, historySnapshot) {
       var sys, recentMsgs, rawReply, guard;
-      return _regeneratorRuntime().wrap(function _callee17$(_context17) {
-        while (1) switch (_context17.prev = _context17.next) {
+      return _regeneratorRuntime().wrap(function _callee21$(_context21) {
+        while (1) switch (_context21.prev = _context21.next) {
           case 0:
             if (window.LocalTinyAI) {
-              _context17.next = 2;
+              _context21.next = 2;
               break;
             }
             throw new Error('Tiny AI engine not available');
@@ -7133,7 +7892,7 @@ var App = function App() {
                 content: m.text
               };
             });
-            _context17.next = 6;
+            _context21.next = 6;
             return window.LocalTinyAI.generateReply([{
               role: 'system',
               content: sys
@@ -7147,39 +7906,47 @@ var App = function App() {
               genderMode: currentGenderMode
             });
           case 6:
-            rawReply = _context17.sent;
+            rawReply = _context21.sent;
             guard = enforceGirlfriendReplyClient(rawReply, userText, currentGenderMode);
             if (!(!guard.needsRewrite && guard.clean)) {
-              _context17.next = 10;
+              _context21.next = 10;
               break;
             }
-            return _context17.abrupt("return", guard.clean);
+            return _context21.abrupt("return", guard.clean);
           case 10:
-            return _context17.abrupt("return", computeLocalResponse(userText).response);
+            return _context21.abrupt("return", computeLocalResponse(userText).response);
           case 11:
           case "end":
-            return _context17.stop();
+            return _context21.stop();
         }
-      }, _callee17);
+      }, _callee21);
     }));
-    return function (_x13, _x14) {
-      return _ref45.apply(this, arguments);
+    return function (_x14, _x15) {
+      return _ref47.apply(this, arguments);
     };
   }(), [companionName, companionBio, currentMod, currentGenderMode, responseStyle, moodVal, localState.affection, memories, ferResult, userName, userBio, computeLocalResponse]);
   var generateCallReply = useCallback(function () {
-    var _ref46 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee18(spokenText) {
-      var callCue, cfg, res, data;
-      return _regeneratorRuntime().wrap(function _callee18$(_context18) {
-        while (1) switch (_context18.prev = _context18.next) {
+    var _ref48 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee22(spokenText) {
+      var callOpts,
+        isVideoCall,
+        callCue,
+        cfg,
+        res,
+        data,
+        _args19 = arguments;
+      return _regeneratorRuntime().wrap(function _callee22$(_context22) {
+        while (1) switch (_context22.prev = _context22.next) {
           case 0:
-            callCue = "[Phone call: reply in 1 super short natural spoken sentence, under 15 words, zero emojis] ".concat(spokenText);
+            callOpts = _args19.length > 1 && _args19[1] !== undefined ? _args19[1] : {};
+            isVideoCall = !!callOpts.isVideoCall;
+            callCue = isVideoCall ? "[Video call: describe what you see briefly, then reply naturally in 1-2 short sentences] ".concat(spokenText) : "[Phone call: reply in 1 super short natural spoken sentence, under 15 words, zero emojis] ".concat(spokenText);
             if (!(mode === 'backend')) {
-              _context18.next = 19;
+              _context22.next = 21;
               break;
             }
-            _context18.prev = 2;
+            _context22.prev = 4;
             cfg = getActiveProviderConfig();
-            _context18.next = 6;
+            _context22.next = 8;
             return fetch("".concat(backendUrl, "/chat"), {
               method: 'POST',
               headers: getAuthHeaders({
@@ -7192,74 +7959,76 @@ var App = function App() {
                 api_provider: apiProvider,
                 model: cfg.model,
                 thinking_mode: false,
-                is_voice_call: true,
+                is_voice_call: !isVideoCall,
+                is_video_call: isVideoCall,
                 response_style: responseStyle,
                 mood_state: MOOD_STATES[moodVal] && MOOD_STATES[moodVal].label || 'Cozy',
                 user_name: userName || 'User'
               })
             });
-          case 6:
-            res = _context18.sent;
+          case 8:
+            res = _context22.sent;
             if (!res.ok) {
-              _context18.next = 15;
+              _context22.next = 17;
               break;
             }
-            _context18.next = 10;
+            _context22.next = 12;
             return res.json();
-          case 10:
-            data = _context18.sent;
-            _context18.next = 13;
+          case 12:
+            data = _context22.sent;
+            _context22.next = 15;
             return fetchBackendState(backendUrl);
-          case 13:
-            if (!data.response) {
-              _context18.next = 15;
-              break;
-            }
-            return _context18.abrupt("return", data.response);
           case 15:
-            _context18.next = 19;
-            break;
+            if (!data.response) {
+              _context22.next = 17;
+              break;
+            }
+            return _context22.abrupt("return", data.response);
           case 17:
-            _context18.prev = 17;
-            _context18.t0 = _context18["catch"](2);
+            _context22.next = 21;
+            break;
           case 19:
+            _context22.prev = 19;
+            _context22.t0 = _context22["catch"](4);
+          case 21:
             if (!(mode === 'tiny_local')) {
-              _context18.next = 28;
+              _context22.next = 30;
               break;
             }
-            _context18.prev = 20;
-            _context18.next = 23;
+            _context22.prev = 22;
+            _context22.next = 25;
             return callTinyLocalAI(callCue, messages);
-          case 23:
-            return _context18.abrupt("return", _context18.sent);
-          case 26:
-            _context18.prev = 26;
-            _context18.t1 = _context18["catch"](20);
+          case 25:
+            return _context22.abrupt("return", _context22.sent);
           case 28:
+            _context22.prev = 28;
+            _context22.t1 = _context22["catch"](22);
+          case 30:
             if (!(mode === 'direct' || mode === 'backend')) {
-              _context18.next = 37;
+              _context22.next = 39;
               break;
             }
-            _context18.prev = 29;
-            _context18.next = 32;
+            _context22.prev = 31;
+            _context22.next = 34;
             return callDirectCloudProvider(callCue, messages, {
-              isCall: true
+              isCall: true,
+              isVideoCall: isVideoCall
             });
-          case 32:
-            return _context18.abrupt("return", _context18.sent);
-          case 35:
-            _context18.prev = 35;
-            _context18.t2 = _context18["catch"](29);
+          case 34:
+            return _context22.abrupt("return", _context22.sent);
           case 37:
-            return _context18.abrupt("return", computeLocalResponse(spokenText).response);
-          case 38:
+            _context22.prev = 37;
+            _context22.t2 = _context22["catch"](31);
+          case 39:
+            return _context22.abrupt("return", computeLocalResponse(spokenText).response);
+          case 40:
           case "end":
-            return _context18.stop();
+            return _context22.stop();
         }
-      }, _callee18, null, [[2, 17], [20, 26], [29, 35]]);
+      }, _callee22, null, [[4, 19], [22, 28], [31, 37]]);
     }));
-    return function (_x15) {
-      return _ref46.apply(this, arguments);
+    return function (_x16) {
+      return _ref48.apply(this, arguments);
     };
   }(), [mode, backendUrl, currentMod, currentGenderMode, apiProvider, responseStyle, moodVal, userName, getActiveProviderConfig, fetchBackendState, callTinyLocalAI, callDirectCloudProvider, messages, computeLocalResponse]);
   var callSession = useCallSession({
@@ -7289,19 +8058,20 @@ var App = function App() {
     onCallSummary: useCallback(function (summaryText) {
       showToast(summaryText);
     }, [showToast]),
-    onErrorToast: showToast
+    onErrorToast: showToast,
+    videoRef: callSession === null || callSession === void 0 ? void 0 : callSession.callVideoRef
   });
   var handleDownloadTinyModel = useCallback(function () {
-    var _ref47 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee19(modelEntryOrUrl) {
+    var _ref49 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee23(modelEntryOrUrl) {
       var isStr, busyKey, res;
-      return _regeneratorRuntime().wrap(function _callee19$(_context19) {
-        while (1) switch (_context19.prev = _context19.next) {
+      return _regeneratorRuntime().wrap(function _callee23$(_context23) {
+        while (1) switch (_context23.prev = _context23.next) {
           case 0:
             if (window.LocalTinyAI) {
-              _context19.next = 2;
+              _context23.next = 2;
               break;
             }
-            return _context19.abrupt("return");
+            return _context23.abrupt("return");
           case 2:
             isStr = typeof modelEntryOrUrl === 'string';
             busyKey = isStr ? '__custom__' : modelEntryOrUrl.id;
@@ -7313,14 +8083,14 @@ var App = function App() {
               percent: 0,
               stage: 'downloading'
             });
-            _context19.prev = 7;
-            _context19.next = 10;
+            _context23.prev = 7;
+            _context23.next = 10;
             return window.LocalTinyAI.downloadAndLoadModel(modelEntryOrUrl, function (p) {
               return setTinyDownloadProgress(p);
             });
           case 10:
-            res = _context19.sent;
-            _context19.next = 13;
+            res = _context23.sent;
+            _context23.next = 13;
             return refreshTinyCache();
           case 13:
             setMode('tiny_local');
@@ -7328,42 +8098,42 @@ var App = function App() {
             localStorage.setItem('mode', 'tiny_local');
             setLastActiveModeLabel("Tiny AI \xB7 ".concat(res.name));
             showToast("Loaded offline: ".concat(res.name));
-            _context19.next = 23;
+            _context23.next = 23;
             break;
           case 20:
-            _context19.prev = 20;
-            _context19.t0 = _context19["catch"](7);
-            if (_context19.t0 && _context19.t0.name === 'AbortError') {
+            _context23.prev = 20;
+            _context23.t0 = _context23["catch"](7);
+            if (_context23.t0 && _context23.t0.name === 'AbortError') {
               setTinyError('Download cancelled.');
             } else {
-              setTinyError((_context19.t0 === null || _context19.t0 === void 0 ? void 0 : _context19.t0.message) || 'Failed to download/load model');
+              setTinyError((_context23.t0 === null || _context23.t0 === void 0 ? void 0 : _context23.t0.message) || 'Failed to download/load model');
             }
           case 23:
-            _context19.prev = 23;
+            _context23.prev = 23;
             setTinyDownloadingId('');
             setTinyDownloadProgress(null);
-            return _context19.finish(23);
+            return _context23.finish(23);
           case 27:
           case "end":
-            return _context19.stop();
+            return _context23.stop();
         }
-      }, _callee19, null, [[7, 20, 23, 27]]);
+      }, _callee23, null, [[7, 20, 23, 27]]);
     }));
-    return function (_x16) {
-      return _ref47.apply(this, arguments);
+    return function (_x17) {
+      return _ref49.apply(this, arguments);
     };
   }(), [refreshTinyCache, showToast]);
   var handleLoadLocalTinyFile = useCallback(function () {
-    var _ref48 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee20(file) {
+    var _ref50 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee24(file) {
       var res;
-      return _regeneratorRuntime().wrap(function _callee20$(_context20) {
-        while (1) switch (_context20.prev = _context20.next) {
+      return _regeneratorRuntime().wrap(function _callee24$(_context24) {
+        while (1) switch (_context24.prev = _context24.next) {
           case 0:
             if (window.LocalTinyAI) {
-              _context20.next = 2;
+              _context24.next = 2;
               break;
             }
-            return _context20.abrupt("return");
+            return _context24.abrupt("return");
           case 2:
             setTinyError('');
             setTinyDownloadingId('__file__');
@@ -7373,14 +8143,14 @@ var App = function App() {
               percent: 100,
               stage: 'loading'
             });
-            _context20.prev = 5;
-            _context20.next = 8;
+            _context24.prev = 5;
+            _context24.next = 8;
             return window.LocalTinyAI.loadLocalGgufFile(file, function (p) {
               return setTinyDownloadProgress(p);
             });
           case 8:
-            res = _context20.sent;
-            _context20.next = 11;
+            res = _context24.sent;
+            _context24.next = 11;
             return refreshTinyCache();
           case 11:
             setMode('tiny_local');
@@ -7388,73 +8158,73 @@ var App = function App() {
             localStorage.setItem('mode', 'tiny_local');
             setLastActiveModeLabel("Tiny AI \xB7 ".concat(res.name));
             showToast("Loaded local file: ".concat(res.name));
-            _context20.next = 21;
+            _context24.next = 21;
             break;
           case 18:
-            _context20.prev = 18;
-            _context20.t0 = _context20["catch"](5);
-            setTinyError((_context20.t0 === null || _context20.t0 === void 0 ? void 0 : _context20.t0.message) || 'Failed to load .gguf file');
+            _context24.prev = 18;
+            _context24.t0 = _context24["catch"](5);
+            setTinyError((_context24.t0 === null || _context24.t0 === void 0 ? void 0 : _context24.t0.message) || 'Failed to load .gguf file');
           case 21:
-            _context20.prev = 21;
+            _context24.prev = 21;
             setTinyDownloadingId('');
             setTinyDownloadProgress(null);
-            return _context20.finish(21);
+            return _context24.finish(21);
           case 25:
           case "end":
-            return _context20.stop();
+            return _context24.stop();
         }
-      }, _callee20, null, [[5, 18, 21, 25]]);
+      }, _callee24, null, [[5, 18, 21, 25]]);
     }));
-    return function (_x17) {
-      return _ref48.apply(this, arguments);
+    return function (_x18) {
+      return _ref50.apply(this, arguments);
     };
   }(), [refreshTinyCache, showToast]);
   var handleDeleteTinyModel = useCallback(function () {
-    var _ref49 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee21(url) {
-      return _regeneratorRuntime().wrap(function _callee21$(_context21) {
-        while (1) switch (_context21.prev = _context21.next) {
+    var _ref51 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee25(url) {
+      return _regeneratorRuntime().wrap(function _callee25$(_context25) {
+        while (1) switch (_context25.prev = _context25.next) {
           case 0:
             if (window.LocalTinyAI) {
-              _context21.next = 2;
+              _context25.next = 2;
               break;
             }
-            return _context21.abrupt("return");
+            return _context25.abrupt("return");
           case 2:
-            _context21.prev = 2;
-            _context21.next = 5;
+            _context25.prev = 2;
+            _context25.next = 5;
             return window.LocalTinyAI.deleteCachedModel(url);
           case 5:
-            _context21.next = 7;
+            _context25.next = 7;
             return refreshTinyCache();
           case 7:
             showToast('Cached tiny model removed');
-            _context21.next = 13;
+            _context25.next = 13;
             break;
           case 10:
-            _context21.prev = 10;
-            _context21.t0 = _context21["catch"](2);
-            setTinyError((_context21.t0 === null || _context21.t0 === void 0 ? void 0 : _context21.t0.message) || 'Could not remove cached model');
+            _context25.prev = 10;
+            _context25.t0 = _context25["catch"](2);
+            setTinyError((_context25.t0 === null || _context25.t0 === void 0 ? void 0 : _context25.t0.message) || 'Could not remove cached model');
           case 13:
           case "end":
-            return _context21.stop();
+            return _context25.stop();
         }
-      }, _callee21, null, [[2, 10]]);
+      }, _callee25, null, [[2, 10]]);
     }));
-    return function (_x18) {
-      return _ref49.apply(this, arguments);
+    return function (_x19) {
+      return _ref51.apply(this, arguments);
     };
   }(), [refreshTinyCache, showToast]);
   var handleDownloadTinyTtsVoice = useCallback(function () {
-    var _ref50 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee22(voiceEntry) {
+    var _ref52 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee26(voiceEntry) {
       var res;
-      return _regeneratorRuntime().wrap(function _callee22$(_context22) {
-        while (1) switch (_context22.prev = _context22.next) {
+      return _regeneratorRuntime().wrap(function _callee26$(_context26) {
+        while (1) switch (_context26.prev = _context26.next) {
           case 0:
             if (window.LocalTinyTTS) {
-              _context22.next = 2;
+              _context26.next = 2;
               break;
             }
-            return _context22.abrupt("return");
+            return _context26.abrupt("return");
           case 2:
             setTtsError('');
             setTtsDownloadingId(voiceEntry.id);
@@ -7464,76 +8234,76 @@ var App = function App() {
               percent: 0,
               stage: 'downloading'
             });
-            _context22.prev = 5;
-            _context22.next = 8;
+            _context26.prev = 5;
+            _context26.next = 8;
             return window.LocalTinyTTS.downloadAndLoadVoice(voiceEntry, function (p) {
               return setTtsDownloadProgress(p);
             });
           case 8:
-            res = _context22.sent;
-            _context22.next = 11;
+            res = _context26.sent;
+            _context26.next = 11;
             return refreshTinyTtsCache();
           case 11:
             setTtsEnabled(true);
             showToast("Offline voice active: ".concat(res.name));
-            _context22.next = 18;
+            _context26.next = 18;
             break;
           case 15:
-            _context22.prev = 15;
-            _context22.t0 = _context22["catch"](5);
-            if (_context22.t0 && _context22.t0.name === 'AbortError') {
+            _context26.prev = 15;
+            _context26.t0 = _context26["catch"](5);
+            if (_context26.t0 && _context26.t0.name === 'AbortError') {
               setTtsError('Voice download cancelled.');
             } else {
-              setTtsError((_context22.t0 === null || _context22.t0 === void 0 ? void 0 : _context22.t0.message) || 'Failed to download/load offline voice');
+              setTtsError((_context26.t0 === null || _context26.t0 === void 0 ? void 0 : _context26.t0.message) || 'Failed to download/load offline voice');
             }
           case 18:
-            _context22.prev = 18;
+            _context26.prev = 18;
             setTtsDownloadingId('');
             setTtsDownloadProgress(null);
-            return _context22.finish(18);
+            return _context26.finish(18);
           case 22:
           case "end":
-            return _context22.stop();
+            return _context26.stop();
         }
-      }, _callee22, null, [[5, 15, 18, 22]]);
+      }, _callee26, null, [[5, 15, 18, 22]]);
     }));
-    return function (_x19) {
-      return _ref50.apply(this, arguments);
+    return function (_x20) {
+      return _ref52.apply(this, arguments);
     };
   }(), [refreshTinyTtsCache, showToast]);
   var handleDeleteTinyTtsVoice = useCallback(function () {
-    var _ref51 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee23(voiceId) {
-      return _regeneratorRuntime().wrap(function _callee23$(_context23) {
-        while (1) switch (_context23.prev = _context23.next) {
+    var _ref53 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee27(voiceId) {
+      return _regeneratorRuntime().wrap(function _callee27$(_context27) {
+        while (1) switch (_context27.prev = _context27.next) {
           case 0:
             if (window.LocalTinyTTS) {
-              _context23.next = 2;
+              _context27.next = 2;
               break;
             }
-            return _context23.abrupt("return");
+            return _context27.abrupt("return");
           case 2:
-            _context23.prev = 2;
-            _context23.next = 5;
+            _context27.prev = 2;
+            _context27.next = 5;
             return window.LocalTinyTTS.deleteCachedVoice(voiceId);
           case 5:
-            _context23.next = 7;
+            _context27.next = 7;
             return refreshTinyTtsCache();
           case 7:
             showToast('Cached offline voice removed');
-            _context23.next = 13;
+            _context27.next = 13;
             break;
           case 10:
-            _context23.prev = 10;
-            _context23.t0 = _context23["catch"](2);
-            setTtsError((_context23.t0 === null || _context23.t0 === void 0 ? void 0 : _context23.t0.message) || 'Could not remove cached voice');
+            _context27.prev = 10;
+            _context27.t0 = _context27["catch"](2);
+            setTtsError((_context27.t0 === null || _context27.t0 === void 0 ? void 0 : _context27.t0.message) || 'Could not remove cached voice');
           case 13:
           case "end":
-            return _context23.stop();
+            return _context27.stop();
         }
-      }, _callee23, null, [[2, 10]]);
+      }, _callee27, null, [[2, 10]]);
     }));
-    return function (_x20) {
-      return _ref51.apply(this, arguments);
+    return function (_x21) {
+      return _ref53.apply(this, arguments);
     };
   }(), [refreshTinyTtsCache, showToast]);
   var handleTestTinyTtsVoice = useCallback(function () {
@@ -7547,15 +8317,19 @@ var App = function App() {
     });
   }, [currentGenderMode, companionName]);
   var handleSendMessage = useCallback(function () {
-    var _ref52 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee24(textToSend) {
+    var _ref54 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee28(textToSend) {
       var customType,
         customMedia,
+        callOpts,
         text,
         newUserMessage,
         historyBefore,
         responseText,
         companionType,
         companionMedia,
+        isVideoCall,
+        _imageBase,
+        _images,
         cfg,
         res,
         data,
@@ -7566,25 +8340,26 @@ var App = function App() {
         _local3,
         companionMsgId,
         shouldSpeak,
-        _args24 = arguments;
-      return _regeneratorRuntime().wrap(function _callee24$(_context24) {
-        while (1) switch (_context24.prev = _context24.next) {
+        _args25 = arguments;
+      return _regeneratorRuntime().wrap(function _callee28$(_context28) {
+        while (1) switch (_context28.prev = _context28.next) {
           case 0:
-            customType = _args24.length > 1 && _args24[1] !== undefined ? _args24[1] : 'text';
-            customMedia = _args24.length > 2 && _args24[2] !== undefined ? _args24[2] : null;
+            customType = _args25.length > 1 && _args25[1] !== undefined ? _args25[1] : 'text';
+            customMedia = _args25.length > 2 && _args25[2] !== undefined ? _args25[2] : null;
+            callOpts = _args25.length > 3 && _args25[3] !== undefined ? _args25[3] : {};
             if (!isSendingRef.current) {
-              _context24.next = 4;
+              _context28.next = 5;
               break;
             }
-            return _context24.abrupt("return");
-          case 4:
+            return _context28.abrupt("return");
+          case 5:
             text = (textToSend !== undefined ? textToSend : inputValue).trim();
             if (!(!text && !customMedia)) {
-              _context24.next = 7;
+              _context28.next = 8;
               break;
             }
-            return _context24.abrupt("return");
-          case 7:
+            return _context28.abrupt("return");
+          case 8:
             isSendingRef.current = true;
             if (customType === 'text') setInputValue('');
             setShowScrollBottom(false);
@@ -7602,26 +8377,29 @@ var App = function App() {
               return [].concat(_toConsumableArray(prev), [newUserMessage]);
             });
             setIsTyping(true);
-            _context24.prev = 14;
+            _context28.prev = 15;
             responseText = '';
             companionType = 'text';
             companionMedia = null;
+            isVideoCall = !!callOpts.isVideoCall;
+            _imageBase = callOpts.imageBase64 || null;
+            _images = callOpts.images || null;
             if (!(customType === 'image')) {
-              _context24.next = 23;
+              _context28.next = 27;
               break;
             }
             responseText = currentGenderMode === 'boyfriend' ? 'Nice click! Lookin good—saved this in mind 🥰' : 'Cute pic! Saved that straight to my mind 🥰';
             setLastActiveModeLabel('Media');
-            _context24.next = 98;
+            _context28.next = 102;
             break;
-          case 23:
+          case 27:
             if (!(mode === 'backend')) {
-              _context24.next = 58;
+              _context28.next = 62;
               break;
             }
-            _context24.prev = 24;
+            _context28.prev = 28;
             cfg = getActiveProviderConfig();
-            _context24.next = 28;
+            _context28.next = 32;
             return fetch("".concat(backendUrl, "/chat"), {
               method: 'POST',
               headers: getAuthHeaders({
@@ -7640,106 +8418,109 @@ var App = function App() {
                 face_emotion: ferResult ? {
                   emotion: ferResult.emotion,
                   confidence: ferResult.confidence
-                } : null
+                } : null,
+                is_video_call: isVideoCall,
+                image_base64: _imageBase,
+                images: _images
               })
             });
-          case 28:
-            res = _context24.sent;
+          case 32:
+            res = _context28.sent;
             if (res.ok) {
-              _context24.next = 31;
+              _context28.next = 35;
               break;
             }
             throw new Error("HTTP ".concat(res.status));
-          case 31:
-            _context24.next = 33;
+          case 35:
+            _context28.next = 37;
             return res.json();
-          case 33:
-            data = _context24.sent;
+          case 37:
+            data = _context28.sent;
             responseText = data.response;
             setLastActiveModeLabel("Server \xB7 ".concat(data.mode));
-            _context24.next = 38;
+            _context28.next = 42;
             return fetchBackendState(backendUrl);
-          case 38:
-            _context24.next = 56;
+          case 42:
+            _context28.next = 60;
             break;
-          case 40:
-            _context24.prev = 40;
-            _context24.t0 = _context24["catch"](24);
-            _context24.prev = 42;
-            _context24.next = 45;
+          case 44:
+            _context28.prev = 44;
+            _context28.t0 = _context28["catch"](28);
+            _context28.prev = 46;
+            _context28.next = 49;
             return callDirectCloudProvider(text, historyBefore);
-          case 45:
-            responseText = _context24.sent;
+          case 49:
+            responseText = _context28.sent;
             setLastActiveModeLabel("Direct \xB7 ".concat(getActiveProviderConfig().name));
             updateLocalMetrics(detectLocalIntent(text));
-            _context24.next = 56;
+            _context28.next = 60;
             break;
-          case 50:
-            _context24.prev = 50;
-            _context24.t1 = _context24["catch"](42);
+          case 54:
+            _context28.prev = 54;
+            _context28.t1 = _context28["catch"](46);
             local = computeLocalResponse(text);
             responseText = local.response;
             setLastActiveModeLabel('Offline');
             updateLocalMetrics(local.intent);
-          case 56:
-            _context24.next = 98;
+          case 60:
+            _context28.next = 102;
             break;
-          case 58:
+          case 62:
             if (!(mode === 'tiny_local')) {
-              _context24.next = 77;
+              _context28.next = 81;
               break;
             }
-            _context24.prev = 59;
-            _context24.next = 62;
+            _context28.prev = 63;
+            _context28.next = 66;
             return callTinyLocalAI(text, historyBefore);
-          case 62:
-            responseText = _context24.sent;
+          case 66:
+            responseText = _context28.sent;
             curStatus = window.LocalTinyAI ? window.LocalTinyAI.getStatus() : tinyAiStatus;
             setLastActiveModeLabel("Tiny AI \xB7 ".concat((curStatus === null || curStatus === void 0 ? void 0 : curStatus.name) || 'Local'));
             updateLocalMetrics(detectLocalIntent(text));
-            _context24.next = 75;
+            _context28.next = 79;
             break;
-          case 68:
-            _context24.prev = 68;
-            _context24.t2 = _context24["catch"](59);
+          case 72:
+            _context28.prev = 72;
+            _context28.t2 = _context28["catch"](63);
             _local = computeLocalResponse(text);
             responseText = _local.response;
             setLastActiveModeLabel('Offline Rules');
             updateLocalMetrics(_local.intent);
             showToast('Download a 10M–500M model in Tiny AI Manager first');
-          case 75:
-            _context24.next = 98;
+          case 79:
+            _context28.next = 102;
             break;
-          case 77:
+          case 81:
             if (!(mode === 'direct')) {
-              _context24.next = 94;
+              _context28.next = 98;
               break;
             }
-            _context24.prev = 78;
-            _context24.next = 81;
+            _context28.prev = 82;
+            _context28.next = 85;
             return callDirectCloudProvider(text, historyBefore);
-          case 81:
-            responseText = _context24.sent;
+          case 85:
+            responseText = _context28.sent;
             setLastActiveModeLabel("Direct \xB7 ".concat(getActiveProviderConfig().name));
             updateLocalMetrics(detectLocalIntent(text));
-            _context24.next = 92;
+            _context28.next = 96;
             break;
-          case 86:
-            _context24.prev = 86;
-            _context24.t3 = _context24["catch"](78);
+          case 90:
+            _context28.prev = 90;
+            _context28.t3 = _context28["catch"](82);
             _local2 = computeLocalResponse(text);
             responseText = _local2.response;
             setLastActiveModeLabel('Offline Fallback');
             updateLocalMetrics(_local2.intent);
-          case 92:
-            _context24.next = 98;
+          case 96:
+            _context28.next = 102;
             break;
-          case 94:
+          case 98:
             _local3 = computeLocalResponse(text);
             responseText = _local3.response;
             setLastActiveModeLabel('Offline');
             updateLocalMetrics(_local3.intent);
-          case 98:
+          case 102:
             companionMsgId = "a-".concat(Date.now() + 1);
             setMessages(function (prev) {
               return [].concat(_toConsumableArray(prev), [{
@@ -7752,6 +8533,10 @@ var App = function App() {
               }]);
             });
             setIsTyping(false);
+            setMascotEvent({
+              id: Date.now(),
+              type: 'smile'
+            });
             if (mode === 'backend') {
               fetchBrainStatus(backendUrl);
             } else if (customType === 'text') {
@@ -7772,25 +8557,25 @@ var App = function App() {
             } else {
               spokenTurnRef.current = false;
             }
-            _context24.next = 109;
+            _context28.next = 114;
             break;
-          case 105:
-            _context24.prev = 105;
-            _context24.t4 = _context24["catch"](14);
+          case 110:
+            _context28.prev = 110;
+            _context28.t4 = _context28["catch"](15);
             spokenTurnRef.current = false;
             setIsTyping(false);
-          case 109:
-            _context24.prev = 109;
+          case 114:
+            _context28.prev = 114;
             isSendingRef.current = false;
-            return _context24.finish(109);
-          case 112:
+            return _context28.finish(114);
+          case 117:
           case "end":
-            return _context24.stop();
+            return _context28.stop();
         }
-      }, _callee24, null, [[14, 105, 109, 112], [24, 40], [42, 50], [59, 68], [78, 86]]);
+      }, _callee28, null, [[15, 110, 114, 117], [28, 44], [46, 54], [63, 72], [82, 90]]);
     }));
-    return function (_x21) {
-      return _ref52.apply(this, arguments);
+    return function (_x22) {
+      return _ref54.apply(this, arguments);
     };
   }(), [inputValue, messages, mode, backendUrl, currentMod, currentGenderMode, apiProvider, thinkingMode, userName, ferResult, tinyAiStatus, responseStyle, moodVal, getAuthHeaders, getActiveProviderConfig, fetchBackendState, fetchBrainStatus, callDirectCloudProvider, callTinyLocalAI, updateLocalMetrics, computeLocalResponse, simulateTypewriter, speakText, showToast]);
   var chatDictation = useChatDictation({
@@ -7805,20 +8590,20 @@ var App = function App() {
     if (callSession.activeCall) chatDictation.stopDictation();
   }, [callSession.activeCall, chatDictation.stopDictation]);
   var handleSendGift = useCallback(function () {
-    var _ref53 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee25(gift) {
+    var _ref55 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee29(gift) {
       var reply, res, data;
-      return _regeneratorRuntime().wrap(function _callee25$(_context25) {
-        while (1) switch (_context25.prev = _context25.next) {
+      return _regeneratorRuntime().wrap(function _callee29$(_context29) {
+        while (1) switch (_context29.prev = _context29.next) {
           case 0:
             setShowGiftModal(false);
             reply = "".concat(gift.emoji, " Thank you for the ").concat(gift.label, "! (+").concat(gift.points, " affection)");
             if (giftNote.trim()) reply += " \"".concat(giftNote.trim(), "\"");
             if (!(mode === 'backend')) {
-              _context25.next = 22;
+              _context29.next = 22;
               break;
             }
-            _context25.prev = 4;
-            _context25.next = 7;
+            _context29.prev = 4;
+            _context29.next = 7;
             return fetch("".concat(backendUrl, "/gift"), {
               method: 'POST',
               headers: getAuthHeaders({
@@ -7830,27 +8615,27 @@ var App = function App() {
               })
             });
           case 7:
-            res = _context25.sent;
+            res = _context29.sent;
             if (!res.ok) {
-              _context25.next = 15;
+              _context29.next = 15;
               break;
             }
-            _context25.next = 11;
+            _context29.next = 11;
             return res.json();
           case 11:
-            data = _context25.sent;
+            data = _context29.sent;
             reply = data.response;
-            _context25.next = 15;
+            _context29.next = 15;
             return fetchBackendState(backendUrl);
           case 15:
-            _context25.next = 20;
+            _context29.next = 20;
             break;
           case 17:
-            _context25.prev = 17;
-            _context25.t0 = _context25["catch"](4);
+            _context29.prev = 17;
+            _context29.t0 = _context29["catch"](4);
             updateLocalMetrics('gift', gift.points);
           case 20:
-            _context25.next = 23;
+            _context29.next = 23;
             break;
           case 22:
             updateLocalMetrics('gift', gift.points);
@@ -7872,14 +8657,19 @@ var App = function App() {
               }]);
             });
             speakText(reply);
-          case 26:
+            setMascotEvent({
+              id: Date.now(),
+              type: 'flying_kiss',
+              text: "Thank you for ".concat(gift.emoji, "!")
+            });
+          case 27:
           case "end":
-            return _context25.stop();
+            return _context29.stop();
         }
-      }, _callee25, null, [[4, 17]]);
+      }, _callee29, null, [[4, 17]]);
     }));
-    return function (_x22) {
-      return _ref53.apply(this, arguments);
+    return function (_x23) {
+      return _ref55.apply(this, arguments);
     };
   }(), [giftNote, mode, backendUrl, fetchBackendState, updateLocalMetrics, speakText]);
   var stopCamera = useCallback(function () {
@@ -7902,21 +8692,21 @@ var App = function App() {
     setCameraActive(false);
   }, []);
   var startCamera = useCallback(function () {
-    var _ref54 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee26(facingOverride) {
+    var _ref56 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee30(facingOverride) {
       var seq, facing, attempts, stream, lastErr, _i3, _attempts2, constraints, msg;
-      return _regeneratorRuntime().wrap(function _callee26$(_context26) {
-        while (1) switch (_context26.prev = _context26.next) {
+      return _regeneratorRuntime().wrap(function _callee30$(_context30) {
+        while (1) switch (_context30.prev = _context30.next) {
           case 0:
             setFerError('');
             seq = ++camSeqRef.current;
             facing = typeof facingOverride === 'string' ? facingOverride : cameraFacing;
-            _context26.prev = 3;
+            _context30.prev = 3;
             if (!(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)) {
-              _context26.next = 7;
+              _context30.next = 7;
               break;
             }
             setFerError('Live camera unavailable here — tap Snap Photo or Upload Selfie below.');
-            return _context26.abrupt("return");
+            return _context30.abrupt("return");
           case 7:
             if (streamRef.current) {
               streamRef.current.getTracks().forEach(function (t) {
@@ -7953,40 +8743,40 @@ var App = function App() {
             _i3 = 0, _attempts2 = attempts;
           case 12:
             if (!(_i3 < _attempts2.length)) {
-              _context26.next = 28;
+              _context30.next = 28;
               break;
             }
             constraints = _attempts2[_i3];
-            _context26.prev = 14;
-            _context26.next = 17;
+            _context30.prev = 14;
+            _context30.next = 17;
             return navigator.mediaDevices.getUserMedia(constraints);
           case 17:
-            stream = _context26.sent;
+            stream = _context30.sent;
             if (!stream) {
-              _context26.next = 20;
+              _context30.next = 20;
               break;
             }
-            return _context26.abrupt("break", 28);
+            return _context30.abrupt("break", 28);
           case 20:
-            _context26.next = 25;
+            _context30.next = 25;
             break;
           case 22:
-            _context26.prev = 22;
-            _context26.t0 = _context26["catch"](14);
-            lastErr = _context26.t0;
+            _context30.prev = 22;
+            _context30.t0 = _context30["catch"](14);
+            lastErr = _context30.t0;
           case 25:
             _i3++;
-            _context26.next = 12;
+            _context30.next = 12;
             break;
           case 28:
             if (stream) {
-              _context26.next = 30;
+              _context30.next = 30;
               break;
             }
             throw lastErr || new Error('Could not open camera');
           case 30:
             if (!(seq !== camSeqRef.current || !ferModalOpenRef.current)) {
-              _context26.next = 33;
+              _context30.next = 33;
               break;
             }
             stream.getTracks().forEach(function (t) {
@@ -7994,32 +8784,32 @@ var App = function App() {
                 t.stop();
               } catch (e) {}
             });
-            return _context26.abrupt("return");
+            return _context30.abrupt("return");
           case 33:
             ferEmaRef.current = null;
             streamRef.current = stream;
             setCameraActive(true);
-            _context26.next = 44;
+            _context30.next = 44;
             break;
           case 38:
-            _context26.prev = 38;
-            _context26.t1 = _context26["catch"](3);
+            _context30.prev = 38;
+            _context30.t1 = _context30["catch"](3);
             if (!(seq !== camSeqRef.current)) {
-              _context26.next = 42;
+              _context30.next = 42;
               break;
             }
-            return _context26.abrupt("return");
+            return _context30.abrupt("return");
           case 42:
-            msg = _context26.t1 && _context26.t1.name === 'NotAllowedError' ? 'Camera permission denied — tap Snap Photo or Upload Selfie below.' : 'Camera unavailable on this device — tap Snap Photo or Upload Selfie below.';
+            msg = _context30.t1 && _context30.t1.name === 'NotAllowedError' ? 'Camera permission denied — tap Snap Photo or Upload Selfie below.' : 'Camera unavailable on this device — tap Snap Photo or Upload Selfie below.';
             setFerError(msg);
           case 44:
           case "end":
-            return _context26.stop();
+            return _context30.stop();
         }
-      }, _callee26, null, [[3, 38], [14, 22]]);
+      }, _callee30, null, [[3, 38], [14, 22]]);
     }));
-    return function (_x23) {
-      return _ref54.apply(this, arguments);
+    return function (_x24) {
+      return _ref56.apply(this, arguments);
     };
   }(), [cameraFacing]);
   useEffect(function () {
@@ -8041,7 +8831,7 @@ var App = function App() {
     if (cameraActive) startCamera(next);
   }, [cameraFacing, cameraActive, startCamera]);
   var analyzeFerFromSource = useCallback(function () {
-    var _ref55 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee27(dataUrlOrVideo) {
+    var _ref57 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee31(dataUrlOrVideo) {
       var isVideo,
         options,
         silent,
@@ -8059,59 +8849,59 @@ var App = function App() {
         ctx,
         res,
         ferPayload,
-        _args27 = arguments;
-      return _regeneratorRuntime().wrap(function _callee27$(_context27) {
-        while (1) switch (_context27.prev = _context27.next) {
+        _args28 = arguments;
+      return _regeneratorRuntime().wrap(function _callee31$(_context31) {
+        while (1) switch (_context31.prev = _context31.next) {
           case 0:
-            isVideo = _args27.length > 1 && _args27[1] !== undefined ? _args27[1] : false;
-            options = _args27.length > 2 && _args27[2] !== undefined ? _args27[2] : {};
+            isVideo = _args28.length > 1 && _args28[1] !== undefined ? _args28[1] : false;
+            options = _args28.length > 2 && _args28[2] !== undefined ? _args28[2] : {};
             silent = !!options.silent;
             if (!silent) setFerBusy(true);
             setFerError('');
-            _context27.prev = 5;
+            _context31.prev = 5;
             result = null;
             if (!isVideo) {
-              _context27.next = 28;
+              _context31.next = 28;
               break;
             }
             videoEl = videoRef.current;
             if (!(!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth)) {
-              _context27.next = 13;
+              _context31.next = 13;
               break;
             }
             if (!silent) {
-              _context27.next = 12;
+              _context31.next = 12;
               break;
             }
-            return _context27.abrupt("return");
+            return _context31.abrupt("return");
           case 12:
             throw new Error('Camera warming up — wait 1 second and tap Capture again.');
           case 13:
             if (!window.FEREngine) {
-              _context27.next = 25;
+              _context31.next = 25;
               break;
             }
-            _context27.next = 16;
+            _context31.next = 16;
             return window.FEREngine.loadWeights('models/fer_weights.json');
           case 16:
-            model = _context27.sent;
+            model = _context31.sent;
             if (!window.FEREngine.predictMultiView) {
-              _context27.next = 23;
+              _context31.next = 23;
               break;
             }
-            _context27.next = 20;
+            _context31.next = 20;
             return window.FEREngine.predictMultiView(videoEl, model, {
               includePreview: !silent,
               includePixels: !silent && mode === 'backend'
             });
           case 20:
-            _context27.t0 = _context27.sent;
-            _context27.next = 24;
+            _context31.t0 = _context31.sent;
+            _context31.next = 24;
             break;
           case 23:
-            _context27.t0 = window.FEREngine.predictGrayscale48(window.FEREngine.imageElementToGrayscale48(videoEl), model);
+            _context31.t0 = window.FEREngine.predictGrayscale48(window.FEREngine.imageElementToGrayscale48(videoEl), model);
           case 24:
-            result = _context27.t0;
+            result = _context31.t0;
           case 25:
             if (silent && result && result.probabilities) {
               prev = ferEmaRef.current;
@@ -8149,32 +8939,32 @@ var App = function App() {
               ctx.drawImage(videoEl, (vW - side) / 2, (vH - side) / 2, side, side, 0, 0, 240, 240);
               setFerPreviewUrl(c.toDataURL('image/jpeg', 0.85));
             }
-            _context27.next = 44;
+            _context31.next = 44;
             break;
           case 28:
             if (!(typeof dataUrlOrVideo === 'string')) {
-              _context27.next = 44;
+              _context31.next = 44;
               break;
             }
             setFerPreviewUrl(dataUrlOrVideo);
             if (!window.FEREngine) {
-              _context27.next = 36;
+              _context31.next = 36;
               break;
             }
-            _context27.next = 33;
+            _context31.next = 33;
             return window.FEREngine.predictFromDataUrl(dataUrlOrVideo, 'models/fer_weights.json', {
               includePixels: !silent && mode === 'backend'
             });
           case 33:
-            result = _context27.sent;
-            _context27.next = 44;
+            result = _context31.sent;
+            _context31.next = 44;
             break;
           case 36:
             if (!(mode === 'backend')) {
-              _context27.next = 44;
+              _context31.next = 44;
               break;
             }
-            _context27.next = 39;
+            _context31.next = 39;
             return fetch("".concat(backendUrl, "/emotion/fer"), {
               method: 'POST',
               headers: getAuthHeaders({
@@ -8186,18 +8976,18 @@ var App = function App() {
               })
             });
           case 39:
-            res = _context27.sent;
+            res = _context31.sent;
             if (!res.ok) {
-              _context27.next = 44;
+              _context31.next = 44;
               break;
             }
-            _context27.next = 43;
+            _context31.next = 43;
             return res.json();
           case 43:
-            result = _context27.sent;
+            result = _context31.sent;
           case 44:
             if (result) {
-              _context27.next = 46;
+              _context31.next = 46;
               break;
             }
             throw new Error('FER weights not available');
@@ -8222,24 +9012,24 @@ var App = function App() {
                 }).catch(function () {});
               }
             }
-            _context27.next = 54;
+            _context31.next = 54;
             break;
           case 51:
-            _context27.prev = 51;
-            _context27.t1 = _context27["catch"](5);
-            if (!silent) setFerError(_context27.t1.message || 'FER analysis failed');
+            _context31.prev = 51;
+            _context31.t1 = _context31["catch"](5);
+            if (!silent) setFerError(_context31.t1.message || 'FER analysis failed');
           case 54:
-            _context27.prev = 54;
+            _context31.prev = 54;
             if (!silent) setFerBusy(false);
-            return _context27.finish(54);
+            return _context31.finish(54);
           case 57:
           case "end":
-            return _context27.stop();
+            return _context31.stop();
         }
-      }, _callee27, null, [[5, 51, 54, 57]]);
+      }, _callee31, null, [[5, 51, 54, 57]]);
     }));
-    return function (_x24) {
-      return _ref55.apply(this, arguments);
+    return function (_x25) {
+      return _ref57.apply(this, arguments);
     };
   }(), [mode, backendUrl, cameraFacing]);
   useEffect(function () {
@@ -8247,17 +9037,17 @@ var App = function App() {
     var cancelled = false;
     var timerId = null;
     var tick = function () {
-      var _ref56 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee28() {
-        return _regeneratorRuntime().wrap(function _callee28$(_context28) {
-          while (1) switch (_context28.prev = _context28.next) {
+      var _ref58 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee32() {
+        return _regeneratorRuntime().wrap(function _callee32$(_context32) {
+          while (1) switch (_context32.prev = _context32.next) {
             case 0:
               if (!cancelled) {
-                _context28.next = 2;
+                _context32.next = 2;
                 break;
               }
-              return _context28.abrupt("return");
+              return _context32.abrupt("return");
             case 2:
-              _context28.next = 4;
+              _context32.next = 4;
               return analyzeFerFromSource(null, true, {
                 silent: true
               });
@@ -8265,12 +9055,12 @@ var App = function App() {
               if (!cancelled) timerId = setTimeout(tick, 900);
             case 5:
             case "end":
-              return _context28.stop();
+              return _context32.stop();
           }
-        }, _callee28);
+        }, _callee32);
       }));
       return function tick() {
-        return _ref56.apply(this, arguments);
+        return _ref58.apply(this, arguments);
       };
     }();
     tick();
@@ -8285,17 +9075,17 @@ var App = function App() {
     setFerPreviewUrl('');
     setFerError('');
   }, []);
-  var testProviderConnection = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee29() {
+  var testProviderConnection = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee33() {
     var def, modelMap, keyMap, key, _yield$provRes$json, _yield$provRes$json$c, res, h, provRes, serverHasKey, _data$choices2, _data$choices2$, _data$choices2$$messa, _data$choices3, _data$choices3$, _data$choices3$$messa, headers, _res2, data, reply;
-    return _regeneratorRuntime().wrap(function _callee29$(_context29) {
-      while (1) switch (_context29.prev = _context29.next) {
+    return _regeneratorRuntime().wrap(function _callee33$(_context33) {
+      while (1) switch (_context33.prev = _context33.next) {
         case 0:
           setApiTestStatus({
             loading: true,
             ok: null,
             msg: 'Testing connection...'
           });
-          _context29.prev = 1;
+          _context33.prev = 1;
           def = FREE_PROVIDERS[tempApiProvider];
           modelMap = {
             pollinations: tempPollinationsModel,
@@ -8311,7 +9101,7 @@ var App = function App() {
           };
           key = (keyMap[def.id] || '').trim();
           if (!(def.requiresKey && !key && tempMode === 'direct')) {
-            _context29.next = 9;
+            _context33.next = 9;
             break;
           }
           setApiTestStatus({
@@ -8319,67 +9109,67 @@ var App = function App() {
             ok: false,
             msg: "Enter your ".concat(def.name, " API key first.")
           });
-          return _context29.abrupt("return");
+          return _context33.abrupt("return");
         case 9:
           if (!(tempMode === 'backend')) {
-            _context29.next = 41;
+            _context33.next = 41;
             break;
           }
-          _context29.next = 12;
+          _context33.next = 12;
           return fetch("".concat(tempBackendUrl, "/health"));
         case 12:
-          res = _context29.sent;
+          res = _context33.sent;
           if (res.ok) {
-            _context29.next = 15;
+            _context33.next = 15;
             break;
           }
           throw new Error("HTTP ".concat(res.status));
         case 15:
-          _context29.next = 17;
+          _context33.next = 17;
           return res.json();
         case 17:
-          h = _context29.sent;
-          _context29.next = 20;
+          h = _context33.sent;
+          _context33.next = 20;
           return fetch("".concat(tempBackendUrl, "/providers"), {
             headers: getAuthHeaders({}, tempAuthToken)
           });
         case 20:
-          provRes = _context29.sent;
+          provRes = _context33.sent;
           if (!(provRes.status === 401 || provRes.status === 403)) {
-            _context29.next = 23;
+            _context33.next = 23;
             break;
           }
           throw new Error('Server requires valid APP_AUTH_TOKEN');
         case 23:
           if (!provRes.ok) {
-            _context29.next = 36;
+            _context33.next = 36;
             break;
           }
-          _context29.next = 26;
+          _context33.next = 26;
           return provRes.json();
         case 26:
-          _context29.t3 = _yield$provRes$json = _context29.sent;
-          _context29.t2 = _context29.t3 !== null;
-          if (!_context29.t2) {
-            _context29.next = 30;
+          _context33.t3 = _yield$provRes$json = _context33.sent;
+          _context33.t2 = _context33.t3 !== null;
+          if (!_context33.t2) {
+            _context33.next = 30;
             break;
           }
-          _context29.t2 = _yield$provRes$json !== void 0;
+          _context33.t2 = _yield$provRes$json !== void 0;
         case 30:
-          _context29.t1 = _context29.t2;
-          if (!_context29.t1) {
-            _context29.next = 33;
+          _context33.t1 = _context33.t2;
+          if (!_context33.t1) {
+            _context33.next = 33;
             break;
           }
-          _context29.t1 = (_yield$provRes$json$c = _yield$provRes$json.configured) !== null && _yield$provRes$json$c !== void 0 && _yield$provRes$json$c[def.id];
+          _context33.t1 = (_yield$provRes$json$c = _yield$provRes$json.configured) !== null && _yield$provRes$json$c !== void 0 && _yield$provRes$json$c[def.id];
         case 33:
-          _context29.t0 = !!_context29.t1;
-          _context29.next = 37;
+          _context33.t0 = !!_context33.t1;
+          _context33.next = 37;
           break;
         case 36:
-          _context29.t0 = false;
+          _context33.t0 = false;
         case 37:
-          serverHasKey = _context29.t0;
+          serverHasKey = _context33.t0;
           if (def.requiresKey && !key && !serverHasKey) {
             setApiTestStatus({
               loading: false,
@@ -8393,7 +9183,7 @@ var App = function App() {
               msg: "Connected (".concat(h.provider, ", FER ").concat(h.fer_ready ? 'ready' : 'off', ")")
             });
           }
-          _context29.next = 54;
+          _context33.next = 54;
           break;
         case 41:
           headers = {
@@ -8404,7 +9194,7 @@ var App = function App() {
             headers['HTTP-Referer'] = window.location.origin || 'https://sofia.app';
             headers['X-Title'] = companionName || 'Sofia';
           }
-          _context29.next = 46;
+          _context33.next = 46;
           return fetch(def.url, {
             method: 'POST',
             headers: headers,
@@ -8418,17 +9208,17 @@ var App = function App() {
             })
           });
         case 46:
-          _res2 = _context29.sent;
+          _res2 = _context33.sent;
           if (_res2.ok) {
-            _context29.next = 49;
+            _context33.next = 49;
             break;
           }
           throw new Error("HTTP ".concat(_res2.status));
         case 49:
-          _context29.next = 51;
+          _context33.next = 51;
           return _res2.json();
         case 51:
-          data = _context29.sent;
+          data = _context33.sent;
           reply = ((data === null || data === void 0 ? void 0 : (_data$choices2 = data.choices) === null || _data$choices2 === void 0 ? void 0 : (_data$choices2$ = _data$choices2[0]) === null || _data$choices2$ === void 0 ? void 0 : (_data$choices2$$messa = _data$choices2$.message) === null || _data$choices2$$messa === void 0 ? void 0 : _data$choices2$$messa.content) || (data === null || data === void 0 ? void 0 : (_data$choices3 = data.choices) === null || _data$choices3 === void 0 ? void 0 : (_data$choices3$ = _data$choices3[0]) === null || _data$choices3$ === void 0 ? void 0 : (_data$choices3$$messa = _data$choices3$.message) === null || _data$choices3$$messa === void 0 ? void 0 : _data$choices3$$messa.reasoning) || 'OK').slice(0, 48);
           setApiTestStatus({
             loading: false,
@@ -8436,25 +9226,25 @@ var App = function App() {
             msg: "".concat(def.name, " OK: \"").concat(reply, "\"")
           });
         case 54:
-          _context29.next = 59;
+          _context33.next = 59;
           break;
         case 56:
-          _context29.prev = 56;
-          _context29.t4 = _context29["catch"](1);
+          _context33.prev = 56;
+          _context33.t4 = _context33["catch"](1);
           setApiTestStatus({
             loading: false,
             ok: false,
-            msg: "Error: ".concat(_context29.t4.message)
+            msg: "Error: ".concat(_context33.t4.message)
           });
         case 59:
         case "end":
-          return _context29.stop();
+          return _context33.stop();
       }
-    }, _callee29, null, [[1, 56]]);
+    }, _callee33, null, [[1, 56]]);
   })), [tempApiProvider, tempPollinationsModel, tempGroqModel, tempOpenrouterModel, tempOpencodeZenModel, tempGroqKey, tempOpenrouterKey, tempOpencodeZenKey, tempMode, tempBackendUrl]);
-  var saveSettings = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee30() {
-    return _regeneratorRuntime().wrap(function _callee30$(_context30) {
-      while (1) switch (_context30.prev = _context30.next) {
+  var saveSettings = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee34() {
+    return _regeneratorRuntime().wrap(function _callee34$(_context34) {
+      while (1) switch (_context34.prev = _context34.next) {
         case 0:
           setBackendUrl(tempBackendUrl);
           setAuthToken(tempAuthToken);
@@ -8467,6 +9257,8 @@ var App = function App() {
           setOpenrouterModel(tempOpenrouterModel);
           setOpencodeZenKey(tempOpencodeZenKey);
           setOpencodeZenModel(tempOpencodeZenModel);
+          setNvidiaKey(tempNvidiaKey);
+          setNvidiaModel(tempNvidiaModel);
           setMode(tempMode);
           setTheme(tempTheme);
           localStorage.setItem('backendUrl', tempBackendUrl);
@@ -8481,14 +9273,16 @@ var App = function App() {
           localStorage.setItem('openrouterModel', tempOpenrouterModel);
           localStorage.setItem('opencodeZenKey', tempOpencodeZenKey);
           localStorage.setItem('opencodeZenModel', tempOpencodeZenModel);
+          localStorage.setItem('nvidiaKey', tempNvidiaKey);
+          localStorage.setItem('nvidiaModel', tempNvidiaModel);
           localStorage.setItem('mode', tempMode);
           localStorage.setItem('theme', tempTheme);
           if (!(tempMode === 'backend')) {
-            _context30.next = 39;
+            _context34.next = 43;
             break;
           }
-          _context30.prev = 28;
-          _context30.next = 31;
+          _context34.prev = 32;
+          _context34.next = 35;
           return fetch("".concat(tempBackendUrl, "/settings"), {
             method: 'POST',
             headers: getAuthHeaders({
@@ -8505,22 +9299,24 @@ var App = function App() {
               openrouter_key: tempOpenrouterKey.trim(),
               openrouter_model: tempOpenrouterModel,
               opencode_zen_key: tempOpencodeZenKey.trim(),
-              opencode_zen_model: tempOpencodeZenModel
+              opencode_zen_model: tempOpencodeZenModel,
+              nvidia_key: tempNvidiaKey.trim(),
+              nvidia_model: tempNvidiaModel
             })
           });
-        case 31:
-          _context30.next = 33;
-          return fetchBackendState(tempBackendUrl);
-        case 33:
-          _context30.next = 35;
-          return fetchBackendProviders(tempBackendUrl);
         case 35:
-          _context30.next = 39;
-          break;
+          _context34.next = 37;
+          return fetchBackendState(tempBackendUrl);
         case 37:
-          _context30.prev = 37;
-          _context30.t0 = _context30["catch"](28);
+          _context34.next = 39;
+          return fetchBackendProviders(tempBackendUrl);
         case 39:
+          _context34.next = 43;
+          break;
+        case 41:
+          _context34.prev = 41;
+          _context34.t0 = _context34["catch"](32);
+        case 43:
           if (tempMode !== 'tiny_local' && window.LocalTinyAI && window.LocalTinyAI.isLoaded()) {
             window.LocalTinyAI.unload().then(function () {
               return refreshTinyCache();
@@ -8528,16 +9324,16 @@ var App = function App() {
           }
           setShowSettingsModal(false);
           showToast('Settings saved');
-        case 42:
+        case 46:
         case "end":
-          return _context30.stop();
+          return _context34.stop();
       }
-    }, _callee30, null, [[28, 37]]);
-  })), [tempBackendUrl, tempApiProvider, tempThinkingMode, tempPollinationsModel, tempGroqKey, tempGroqModel, tempOpenrouterKey, tempOpenrouterModel, tempOpencodeZenKey, tempOpencodeZenModel, tempMode, tempTheme, currentMod, currentGenderMode, fetchBackendState, showToast]);
-  var saveEditProfile = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee31() {
+    }, _callee34, null, [[32, 41]]);
+  })), [tempBackendUrl, tempApiProvider, tempThinkingMode, tempPollinationsModel, tempGroqKey, tempGroqModel, tempOpenrouterKey, tempOpenrouterModel, tempOpencodeZenKey, tempOpencodeZenModel, tempNvidiaKey, tempNvidiaModel, tempMode, tempTheme, currentMod, currentGenderMode, fetchBackendState, showToast]);
+  var saveEditProfile = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee35() {
     var cleanPartnerName, cleanPartnerBio, cleanUserName, cleanUserBio, cleanAvatar, storageOk;
-    return _regeneratorRuntime().wrap(function _callee31$(_context31) {
-      while (1) switch (_context31.prev = _context31.next) {
+    return _regeneratorRuntime().wrap(function _callee35$(_context35) {
+      while (1) switch (_context35.prev = _context35.next) {
         case 0:
           cleanPartnerName = (tempCompanionName || '').trim() || 'Sofia';
           cleanPartnerBio = (tempCompanionBio || '').trim();
@@ -8564,11 +9360,11 @@ var App = function App() {
           }
           syncDynamicAppIdentity(cleanPartnerName, cleanAvatar);
           if (!(mode === 'backend')) {
-            _context31.next = 23;
+            _context35.next = 23;
             break;
           }
-          _context31.prev = 14;
-          _context31.next = 17;
+          _context35.prev = 14;
+          _context35.next = 17;
           return fetch("".concat(backendUrl, "/profile/me"), {
             method: 'PUT',
             headers: getAuthHeaders({
@@ -8580,7 +9376,7 @@ var App = function App() {
             })
           });
         case 17:
-          _context31.next = 19;
+          _context35.next = 19;
           return fetch("".concat(backendUrl, "/profile/companion"), {
             method: 'PUT',
             headers: getAuthHeaders({
@@ -8593,51 +9389,51 @@ var App = function App() {
             })
           });
         case 19:
-          _context31.next = 23;
+          _context35.next = 23;
           break;
         case 21:
-          _context31.prev = 21;
-          _context31.t0 = _context31["catch"](14);
+          _context35.prev = 21;
+          _context35.t0 = _context35["catch"](14);
         case 23:
           setShowEditProfile(false);
           showToast(storageOk ? "Updated identity to ".concat(cleanPartnerName) : 'Profile updated (photo too large for local storage)');
         case 25:
         case "end":
-          return _context31.stop();
+          return _context35.stop();
       }
-    }, _callee31, null, [[14, 21]]);
+    }, _callee35, null, [[14, 21]]);
   })), [tempUserName, tempUserBio, tempCompanionName, tempCompanionBio, tempCompanionAvatar, mode, backendUrl, showToast]);
-  var handleReset = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee32() {
+  var handleReset = useCallback(_asyncToGenerator(_regeneratorRuntime().mark(function _callee36() {
     var blank, defaultMems;
-    return _regeneratorRuntime().wrap(function _callee32$(_context32) {
-      while (1) switch (_context32.prev = _context32.next) {
+    return _regeneratorRuntime().wrap(function _callee36$(_context36) {
+      while (1) switch (_context36.prev = _context36.next) {
         case 0:
           if (window.confirm('Reset conversation and bond progress?')) {
-            _context32.next = 2;
+            _context36.next = 2;
             break;
           }
-          return _context32.abrupt("return");
+          return _context36.abrupt("return");
         case 2:
           Object.values(typingIntervals.current).forEach(function (id) {
             return clearInterval(id);
           });
           typingIntervals.current = {};
           if (!(mode === 'backend')) {
-            _context32.next = 12;
+            _context36.next = 12;
             break;
           }
-          _context32.prev = 5;
-          _context32.next = 8;
+          _context36.prev = 5;
+          _context36.next = 8;
           return fetch("".concat(backendUrl, "/reset"), {
             method: 'POST',
             headers: getAuthHeaders()
           });
         case 8:
-          _context32.next = 12;
+          _context36.next = 12;
           break;
         case 10:
-          _context32.prev = 10;
-          _context32.t0 = _context32["catch"](5);
+          _context36.prev = 10;
+          _context36.t0 = _context36["catch"](5);
         case 12:
           blank = {
             affection: 0,
@@ -8666,9 +9462,9 @@ var App = function App() {
           showToast('Conversation reset');
         case 26:
         case "end":
-          return _context32.stop();
+          return _context36.stop();
       }
-    }, _callee32, null, [[5, 10]]);
+    }, _callee36, null, [[5, 10]]);
   })), [mode, backendUrl, showToast, fetchProfile, fetchBackendState]);
   var intimacyInfo = useMemo(function () {
     var pts = localState.affection || 0;
@@ -8845,7 +9641,22 @@ var App = function App() {
     brainStatus: brainStatus,
     onConsolidateBrain: handleConsolidateBrain,
     onForgetBrain: handleForgetBrain,
-    onReset: handleReset
+    onReset: handleReset,
+    mascotEnabled: mascotEnabled,
+    onToggleMascot: onToggleMascot,
+    mascotCharacterId: mascotCharacterId,
+    onChangeMascotCharacter: onChangeMascotCharacter,
+    mascotSize: mascotSize,
+    onChangeMascotSize: setMascotSize,
+    mascotBoredomMs: mascotBoredomMs,
+    onChangeMascotBoredomMs: setMascotBoredomMs,
+    customMascotImages: customMascotImages,
+    mascotAutoSavedAt: mascotAutoSavedAt,
+    customModelName: customModelName,
+    onOpenMascotGallery: function onOpenMascotGallery() {
+      setSidebarOpen(false);
+      setShowMascotGallery(true);
+    }
   }), React.createElement("main", {
     className: "flex-1 flex flex-col h-full relative z-10 min-w-0"
   }, React.createElement(TopAppBar, {
@@ -8951,7 +9762,22 @@ var App = function App() {
     },
     onErrorToast: showToast,
     textareaRef: textareaRef
-  })), React.createElement(FerScannerModal, {
+  })), React.createElement(ChibiMascot, {
+    enabled: mascotEnabled,
+    characterId: mascotCharacterId,
+    size: mascotSize,
+    boredomMs: mascotBoredomMs,
+    mascotEvent: mascotEvent,
+    customImageUrl: customMascotImages[mascotCharacterId] || '',
+    customModelUrl: customModelUrl,
+    savedPos: mascotSavedPosRef.current,
+    initialAction: mascotInitialActionRef.current,
+    onAutoSavePos: handleAutoSaveMascotPos,
+    onAutoSaveAction: handleAutoSaveMascotAction,
+    onOpenGallery: function onOpenGallery() {
+      return setShowMascotGallery(true);
+    }
+  }), React.createElement(FerScannerModal, {
     isOpen: showFerModal,
     onClose: function onClose() {
       stopCamera();
@@ -9020,6 +9846,10 @@ var App = function App() {
     setTempOpencodeZenKey: setTempOpencodeZenKey,
     tempOpencodeZenModel: tempOpencodeZenModel,
     setTempOpencodeZenModel: setTempOpencodeZenModel,
+    tempNvidiaKey: tempNvidiaKey,
+    setTempNvidiaKey: setTempNvidiaKey,
+    tempNvidiaModel: tempNvidiaModel,
+    setTempNvidiaModel: setTempNvidiaModel,
     tempThinkingMode: tempThinkingMode,
     setTempThinkingMode: setTempThinkingMode,
     backendProvidersInfo: backendProvidersInfo,
@@ -9110,6 +9940,19 @@ var App = function App() {
     onToggleVideo: callSession.toggleVideo,
     onSendCallText: callSession.sendCallUtterance,
     onEndCall: callSession.endCall
+  }), React.createElement(MascotGalleryModal, {
+    isOpen: showMascotGallery,
+    onClose: function onClose() {
+      return setShowMascotGallery(false);
+    },
+    selectedId: mascotCharacterId,
+    onSelectCharacter: onChangeMascotCharacter,
+    customImages: customMascotImages,
+    onUploadImage: handleUploadMascotImage,
+    onClearImage: handleClearMascotImage,
+    customModelName: customModelName,
+    onImportModel: handleImportMascotModel,
+    onClearModel: handleClearMascotModel
   }), React.createElement(LightboxModal, {
     imageUrl: activeLightboxImage,
     onClose: function onClose() {
@@ -9121,19 +9964,19 @@ var UIErrorBoundary = function (_React$Component) {
   _inherits(UIErrorBoundary, _React$Component);
   var _super = _createSuper(UIErrorBoundary);
   function UIErrorBoundary(props) {
-    var _this;
+    var _this5;
     _classCallCheck(this, UIErrorBoundary);
-    _this = _super.call(this, props);
-    _this.state = {
+    _this5 = _super.call(this, props);
+    _this5.state = {
       hasError: false,
       errMsg: ''
     };
-    return _this;
+    return _this5;
   }
   _createClass(UIErrorBoundary, [{
     key: "render",
     value: function render() {
-      var _this2 = this;
+      var _this6 = this;
       if (this.state.hasError) {
         return React.createElement("div", {
           className: "min-h-screen flex items-center justify-center p-6 text-center bg-cream-50 dark:bg-plum-950 text-slate-900 dark:text-white"
@@ -9146,7 +9989,7 @@ var UIErrorBoundary = function (_React$Component) {
         }, this.state.errMsg), React.createElement("button", {
           type: "button",
           onClick: function onClick() {
-            return _this2.setState({
+            return _this6.setState({
               hasError: false,
               errMsg: ''
             });

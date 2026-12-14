@@ -1,0 +1,29 @@
+{
+  "style": "3D Nendoroid vinyl figurine chibi (square 768x384 4x2 sheet.webp, 128x128 thumb.webp)",
+  "promptManifest": "scripts/nano_banana_nendoroid_prompts.json",
+  "processor": "scripts/process_chibi_sprites.py --aspect square",
+  "observedQuota": "3 Nano Banana image generations per ~5h window",
+  "lastQuotaResetUtc": "2026-12-14T08:23:00Z",
+  "completed": {
+    "yumiella": {
+      "poses": 8,
+      "sheet_a": "/root/.gemini/antigravity-cli/brain/dd8ce8be-e0a5-400e-883b-a80d987d458d/yumiella_sheet_a_1797188590121.jpg",
+      "sheet_b": "/root/.gemini/antigravity-cli/brain/dd8ce8be-e0a5-400e-883b-a80d987d458d/yumiella_sheet_b_v2_1797188628864.jpg"
+    },
+    "sofia": {
+      "poses": 8,
+      "sheet_a": "/root/.gemini/antigravity-cli/brain/dd8ce8be-e0a5-400e-883b-a80d987d458d/sofia_sheet_a_1797218571768.jpg",
+      "sheet_b": "/root/.gemini/antigravity-cli/brain/dd8ce8be-e0a5-400e-883b-a80d987d458d/sofia_sheet_b_1797218594619.jpg"
+    }
+  },
+  "partial": {
+    "hanabi": {
+      "poses": 4,
+      "sheet_a": "/root/.gemini/antigravity-cli/brain/dd8ce8be-e0a5-400e-883b-a80d987d458d/hanabi_sheet_a_1797218665003.jpg",
+      "missing": ["sheet_b"]
+    }
+  },
+  "nextQueue": [
+    "hanabi (sheet_b only using saved hanabi_sheet_a as ref)"
+  ]
+}

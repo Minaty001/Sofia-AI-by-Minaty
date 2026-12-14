@@ -108,6 +108,24 @@ const FREE_PROVIDERS = {
       { id: 'big-pickle', label: 'Big Pickle (Free Reasoning)' },
     ],
   },
+  nvidia: {
+    id: 'nvidia',
+    name: 'NVIDIA',
+    badge: 'Vision + Reasoning',
+    requiresKey: true,
+    keyPlaceholder: 'nvapi-...',
+    url: 'https://api.nvidia.com/v1/chat/completions',
+    signupUrl: 'https://build.nvidia.com/explore/discover',
+    defaultModel: 'nvidia/nemotron-3-nano',
+    models: [
+      { id: 'nvidia/nemotron-3-ultra', label: 'Nemotron 3 Ultra (Free)' },
+      { id: 'nvidia/nemotron-3.5-super', label: 'Nemotron 3.5 Super (Free)' },
+      { id: 'nvidia/nemotron-3.5-lightning', label: 'Nemotron 3.5 Lightning (Free)' },
+      { id: 'nvidia/nemotron-3-nano', label: 'Nemotron 3 Nano (Vision, Free)' },
+      { id: 'nvidia/llama-3.1-nemotron-70b-instruct', label: 'Llama 3.1 Nemotron 70B (Free)' },
+      { id: 'nvidia/llama-3.1-nemotron-ultra-253b', label: 'Llama 3.1 Nemotron Ultra 253B (Free)' },
+    ],
+  },
 };
 
 // Canonical mod keys: pyaari, nakhrewali, sorted, dilwali, softie, raatwali, brat
@@ -164,237 +182,245 @@ const SUGGESTED_PROMPTS = [
 
 const EMOJI_LIST = ['😊', '💕', '🥰', '😘', '💖', '🌸', '✨', '🌹', '💗', '😍', '😌', '💜', '😏', '🙈', '👀', '😂', '🫂', '🌙', '💀'];
 
-// ─── ChibiDesk Mascot Actions ─────────────────────────────────────────
+// ─── ChibiDesk Mascot Actions & Sprite Grid Mapping (4x2 sheet) ──────
 const MASCOT_ACTIONS = [
-  { id: 'walk', label: 'Walk' },
-  { id: 'smile', label: 'Smile' },
-  { id: 'flying_kiss', label: 'Flying Kiss' },
-  { id: 'jump', label: 'Jump' },
-  { id: 'read_book', label: 'Read Book' },
-  { id: 'laser_toy', label: 'Laser Toy' },
-  { id: 'cute_work', label: 'Cute Work' },
-  { id: 'sleep', label: 'Sleep' },
+  { id: 'walk', label: 'Walk', icon: 'footprints', col: 1, row: 0 },
+  { id: 'smile', label: 'Smile', icon: 'smile', col: 0, row: 0 },
+  { id: 'flying_kiss', label: 'Flying Kiss', icon: 'heart', col: 3, row: 0 },
+  { id: 'jump', label: 'Jump', icon: 'sparkles', col: 0, row: 1 },
+  { id: 'read_book', label: 'Read Book', icon: 'book', col: 1, row: 1 },
+  { id: 'laser_toy', label: 'Laser Toy', icon: 'zap', col: 2, row: 1 },
+  { id: 'cute_work', label: 'Cute Work', icon: 'star', col: 3, row: 1 },
+  { id: 'sleep', label: 'Sleep', icon: 'moon', col: 2, row: 0 },
 ];
 
-// ─── ChibiDesk Anime Mascot Character Roster ─────────────────────────
+const MASCOT_SIZES = [
+  { id: 'tiny', label: 'Tiny (72px)', px: 72 },
+  { id: 'cute', label: 'Cute (96px)', px: 96 },
+  { id: 'big', label: 'Big (120px)', px: 120 },
+];
+
+const MASCOT_BOREDOM_OPTIONS = [
+  { ms: 15000, label: '15s (Sleepy fast)' },
+  { ms: 25000, label: '25s (Balanced)' },
+  { ms: 45000, label: '45s (Active)' },
+  { ms: 60000, label: '60s (Energetic)' },
+];
+
+const MASCOT_SERIES_GROUPS = [
+  'All',
+  'Villainess Level 99',
+  'Naruto',
+  'Popular Anime',
+  'Originals',
+];
+
+// ─── Active Mascot Roster (Only characters with real 3D/Nendoroid assets) ─
 const ANIME_MASCOT_CHARACTERS = [
   {
-    "id": "yumiella",
-    "name": "Yumiella Dolkness",
-    "anime": "Villainess Level 99",
-    "seriesGroup": "Villainess Level 99",
-    "tagline": "Lv.99 Dark Magic Hidden Boss",
-    "hairStyle": "long_straight",
-    "hairMain": "#1E1B2E",
-    "hairLight": "#524482",
-    "hairDark": "#0D0B18",
-    "eyeStyle": "sharp_violet",
-    "eyeMain": "#7C3AED",
-    "eyeLight": "#DDD6FE",
-    "outfitStyle": "academy_dark",
-    "outfitMain": "#27203A",
-    "outfitAccent": "#E11D48",
-    "accessory": "dark_orb",
-    "skinMain": "#FFF5F1",
-    "skinShade": "#F4DBD4",
-    "laserColor": "#A855F7",
-    "quotes": [
-      "Level 99 power!",
-      "Black Hole? Just kidding~",
-      "Grinding XP...",
-      "Darkness feels cozy."
-    ]
+    id: 'vivy',
+    name: 'Vivy (3D Model)',
+    anime: "Vivy: Fluorite Eye's Song",
+    seriesGroup: 'Popular Anime',
+    tagline: 'Live 3D Rigged AI Songstress',
+    renderStatus: 'glb_3d',
+    modelUrl: 'assets/models/vivy.glb',
+    credit: 'Mark Use Blender (CC-BY-SA-4.0)',
+    hairStyle: 'long_straight',
+    hairMain: '#2563EB',
+    hairLight: '#93C5FD',
+    hairDark: '#1E3A8A',
+    eyeStyle: 'sparkle',
+    eyeMain: '#38BDF8',
+    eyeLight: '#E0F2FE',
+    outfitStyle: 'academy_ribbon',
+    outfitMain: '#1E293B',
+    outfitAccent: '#38BDF8',
+    accessory: 'idol_headset',
+    skinMain: '#FFF5F2',
+    skinShade: '#F5DAD4',
+    laserColor: '#38BDF8',
+    choreLabel: 'Singing & tidying stage~',
+    quotes: ['Mission: make everyone happy!', 'Singing for you~ ♪', 'Laser show ready!', 'Standing by...'],
   },
   {
-    "id": "sara",
-    "name": "Sara da Odin",
-    "anime": "A Salad Bowl of Eccentrics",
-    "seriesGroup": "A Salad Bowl of Eccentrics",
-    "tagline": "Bright Isekai Princess",
-    "hairStyle": "wavy_long",
-    "hairMain": "#F2BE42",
-    "hairLight": "#FEF08A",
-    "hairDark": "#B87A08",
-    "eyeStyle": "sparkle",
-    "eyeMain": "#10B981",
-    "eyeLight": "#A7F3D0",
-    "outfitStyle": "princess_casual",
-    "outfitMain": "#0EA5E9",
-    "outfitAccent": "#FEF9C3",
-    "accessory": "mini_crown",
-    "skinMain": "#FFF2E6",
-    "skinShade": "#FAD8C0",
-    "laserColor": "#38BDF8",
-    "quotes": [
-      "Detective magic!",
-      "This world is so fun!",
-      "Time for pudding?",
-      "Zap beam!"
-    ]
+    id: 'yumiella',
+    name: 'Yumiella Dolkness',
+    anime: 'Villainess Level 99',
+    seriesGroup: 'Villainess Level 99',
+    tagline: 'Lv.99 Dark Magic Hidden Boss',
+    renderStatus: 'nendoroid_ready',
+    spriteSheet: 'assets/mascots/yumiella/sheet.webp',
+    thumbUrl: 'assets/mascots/yumiella/thumb.webp',
+    hairStyle: 'long_straight',
+    hairMain: '#231F36',
+    hairLight: '#5C4F8E',
+    hairDark: '#100E1C',
+    eyeStyle: 'sharp_violet',
+    eyeMain: '#7C3AED',
+    eyeLight: '#DDD6FE',
+    outfitStyle: 'academy_dark',
+    outfitMain: '#27203A',
+    outfitAccent: '#E11D48',
+    accessory: 'dark_orb',
+    skinMain: '#FFF5F1',
+    skinShade: '#F4DBD4',
+    laserColor: '#A855F7',
+    choreLabel: 'Sweeping dark dust~',
+    quotes: ['Level 99 power!', 'Black Hole? Just kidding~', 'Grinding XP...', 'Darkness feels cozy.'],
   },
   {
-    "id": "livia",
-    "name": "Livia de Udis",
-    "anime": "A Salad Bowl of Eccentrics",
-    "seriesGroup": "A Salad Bowl of Eccentrics",
-    "tagline": "Loyal Goofy Female Knight",
-    "hairStyle": "ponytail",
-    "hairMain": "#262E47",
-    "hairLight": "#4F5C82",
-    "hairDark": "#131726",
-    "eyeStyle": "serene",
-    "eyeMain": "#D97706",
-    "eyeLight": "#FDE68A",
-    "outfitStyle": "knight_cape",
-    "outfitMain": "#475569",
-    "outfitAccent": "#F1F5F9",
-    "accessory": "knight_band",
-    "skinMain": "#FFF1E6",
-    "skinShade": "#F5D3BE",
-    "laserColor": "#F59E0B",
-    "quotes": [
-      "For Lady Sara!",
-      "Knight on patrol!",
-      "Staying loyal!",
-      "Laser blade ready!"
-    ]
+    id: 'hanabi',
+    name: 'Hanabi Hyuga',
+    anime: 'Naruto',
+    seriesGroup: 'Naruto',
+    tagline: 'Cheerful Hyuga Prodigy',
+    renderStatus: 'nendoroid_partial',
+    sheetPoses: 4,
+    spriteSheet: 'assets/mascots/hanabi/sheet.webp',
+    thumbUrl: 'assets/mascots/hanabi/thumb.webp',
+    hairStyle: 'soft_long',
+    hairMain: '#4E332D',
+    hairLight: '#825B51',
+    hairDark: '#2B1B18',
+    eyeStyle: 'byakugan',
+    eyeMain: '#DDD6FE',
+    eyeLight: '#FAF5FF',
+    outfitStyle: 'hyuga_kimono',
+    outfitMain: '#F97316',
+    outfitAccent: '#FFF7ED',
+    accessory: 'hyuga_ribbon',
+    skinMain: '#FFF2EA',
+    skinShade: '#F7D5C4',
+    laserColor: '#FB923C',
+    choreLabel: 'Sweeping the dojo!',
+    quotes: ['Big sis, watch this!', 'Hehe gotcha!', 'Byakugan laser!', 'Ready to spar!'],
   },
   {
-    "id": "hinata",
-    "name": "Hinata Hyuga",
-    "anime": "Naruto",
-    "seriesGroup": "Naruto",
-    "tagline": "Gentle Fist & Byakugan",
-    "hairStyle": "hime_cut",
-    "hairMain": "#282B5E",
-    "hairLight": "#5056A1",
-    "hairDark": "#16183B",
-    "eyeStyle": "byakugan",
-    "eyeMain": "#DDD6FE",
-    "eyeLight": "#F5F3FF",
-    "outfitStyle": "ninja_hoodie",
-    "outfitMain": "#C4B5FD",
-    "outfitAccent": "#FAF5FF",
-    "accessory": "ninja_neck",
-    "skinMain": "#FFF3EC",
-    "skinShade": "#F6D7C8",
-    "laserColor": "#C084FC",
-    "quotes": [
-      "Byakugan!",
-      "E-eh?!",
-      "Gentle Fist style~",
-      "I believe in you!"
-    ]
+    id: 'sofia',
+    name: 'Sofia',
+    anime: 'Original Companion',
+    seriesGroup: 'Originals',
+    tagline: 'Cozy 3D Nendoroid Companion',
+    renderStatus: 'nendoroid_ready',
+    spriteSheet: 'assets/mascots/sofia/sheet.webp',
+    thumbUrl: 'assets/mascots/sofia/thumb.webp',
+    fallbackPortrait: 'sofia_avatar.jpg',
+    hairStyle: 'soft_long',
+    hairMain: '#5C3A2E',
+    hairLight: '#926352',
+    hairDark: '#382018',
+    eyeStyle: 'sparkle',
+    eyeMain: '#C25975',
+    eyeLight: '#FBCFE8',
+    outfitStyle: 'cardigan',
+    outfitMain: '#E11D48',
+    outfitAccent: '#FFE4E6',
+    accessory: 'rose_clip',
+    skinMain: '#FFF1E8',
+    skinShade: '#F9D6C4',
+    laserColor: '#FB7185',
+    choreLabel: 'Brewing warm chai~',
+    quotes: ['Hehe~', 'Chai break!', 'Right here with you!', 'Pew pew!'],
   },
-  {
-    "id": "hanabi",
-    "name": "Hanabi Hyuga",
-    "anime": "Naruto",
-    "seriesGroup": "Naruto",
-    "tagline": "Cheerful Hyuga Prodigy",
-    "hairStyle": "soft_long",
-    "hairMain": "#4E332D",
-    "hairLight": "#825B51",
-    "hairDark": "#2B1B18",
-    "eyeStyle": "byakugan",
-    "eyeMain": "#DDD6FE",
-    "eyeLight": "#FAF5FF",
-    "outfitStyle": "hyuga_kimono",
-    "outfitMain": "#F97316",
-    "outfitAccent": "#FFF7ED",
-    "accessory": "hyuga_ribbon",
-    "skinMain": "#FFF2EA",
-    "skinShade": "#F7D5C4",
-    "laserColor": "#FB923C",
-    "quotes": [
-      "Big sis, watch this!",
-      "Hehe gotcha!",
-      "Byakugan laser!",
-      "Ready to spar!"
-    ]
-  },
-  {
-    "id": "sofia",
-    "name": "Sofia",
-    "anime": "Original Companion",
-    "seriesGroup": "Fantasy & Originals",
-    "tagline": "Cozy Desk Companion",
-    "hairStyle": "soft_long",
-    "hairMain": "#5C3A2E",
-    "hairLight": "#926352",
-    "hairDark": "#382018",
-    "eyeStyle": "sparkle",
-    "eyeMain": "#C25975",
-    "eyeLight": "#FBCFE8",
-    "outfitStyle": "cardigan",
-    "outfitMain": "#E11D48",
-    "outfitAccent": "#FFE4E6",
-    "accessory": "rose_clip",
-    "skinMain": "#FFF1E8",
-    "skinShade": "#F9D6C4",
-    "laserColor": "#FB7185",
-    "quotes": [
-      "Hehe~",
-      "Chai break!",
-      "Right here with you!",
-      "Pew pew!"
-    ]
-  },
-  {
-    "id": "elven_mage",
-    "name": "Silver Mage",
-    "anime": "Cozy Fantasy",
-    "seriesGroup": "Fantasy & Originals",
-    "tagline": "Sleepy Grimoire Collector",
-    "hairStyle": "twin_tails",
-    "hairMain": "#DCE3EC",
-    "hairLight": "#FFFFFF",
-    "hairDark": "#8D9BB0",
-    "eyeStyle": "serene",
-    "eyeMain": "#10B981",
-    "eyeLight": "#A7F3D0",
-    "outfitStyle": "mage_cape",
-    "outfitMain": "#F8FAFC",
-    "outfitAccent": "#F59E0B",
-    "accessory": "elf_ears",
-    "skinMain": "#FFF5F2",
-    "skinShade": "#F5DAD4",
-    "laserColor": "#60A5FA",
-    "quotes": [
-      "Five more minutes...",
-      "Rare grimoire found!",
-      "Zoltraak toy beam!",
-      "Flower field magic~"
-    ]
-  },
-  {
-    "id": "pink_esper",
-    "name": "Pink Esper",
-    "anime": "Spy Comedy",
-    "seriesGroup": "Fantasy & Originals",
-    "tagline": "Waku Waku Telepath",
-    "hairStyle": "short_bob",
-    "hairMain": "#F9A8D4",
-    "hairLight": "#FCE7F3",
-    "hairDark": "#DB2777",
-    "eyeStyle": "sparkle",
-    "eyeMain": "#16A34A",
-    "eyeLight": "#BBF7D0",
-    "outfitStyle": "academy_ribbon",
-    "outfitMain": "#1E293B",
-    "outfitAccent": "#EF4444",
-    "accessory": "esper_cones",
-    "skinMain": "#FFF3EC",
-    "skinShade": "#FAD8C6",
-    "laserColor": "#F472B6",
-    "quotes": [
-      "Waku waku!",
-      "Heh~",
-      "Silenced laser toy!",
-      "Peanuts please!"
-    ]
-  }
 ];
+
+// ─── Character Auto-Save Storage (IndexedDB for 3D GLB/VRM + localStorage) ─
+const MascotAutoSave = {
+  DB_NAME: 'sofia_mascot_db',
+  STORE_NAME: 'custom_models',
+  MODEL_KEY: 'active_model',
+  PREFS_KEY: 'mascotPrefs_v1',
+
+  _openDb() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      const req = indexedDB.open(this.DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(this.STORE_NAME)) {
+          db.createObjectStore(this.STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('IndexedDB open failed'));
+    });
+  },
+
+  async saveCustomModel(file) {
+    if (!file) return false;
+    try {
+      const db = await this._openDb();
+      const record = {
+        name: file.name || 'Custom 3D Model',
+        type: file.type || 'model/gltf-binary',
+        blob: file,
+        savedAt: Date.now(),
+      };
+      return await new Promise((resolve) => {
+        const tx = db.transaction(this.STORE_NAME, 'readwrite');
+        tx.objectStore(this.STORE_NAME).put(record, this.MODEL_KEY);
+        tx.oncomplete = () => { db.close(); resolve(true); };
+        tx.onerror = () => { db.close(); resolve(false); };
+      });
+    } catch (e) {
+      return false;
+    }
+  },
+
+  async loadCustomModel() {
+    try {
+      const db = await this._openDb();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(this.STORE_NAME, 'readonly');
+        const req = tx.objectStore(this.STORE_NAME).get(this.MODEL_KEY);
+        req.onsuccess = () => { db.close(); resolve(req.result || null); };
+        req.onerror = () => { db.close(); resolve(null); };
+      });
+    } catch (e) {
+      return null;
+    }
+  },
+
+  async clearCustomModel() {
+    try {
+      const db = await this._openDb();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(this.STORE_NAME, 'readwrite');
+        tx.objectStore(this.STORE_NAME).delete(this.MODEL_KEY);
+        tx.oncomplete = () => { db.close(); resolve(true); };
+        tx.onerror = () => { db.close(); resolve(false); };
+      });
+    } catch (e) {
+      return false;
+    }
+  },
+
+  loadState() {
+    try {
+      const raw = localStorage.getItem(this.PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (e) {}
+    return {};
+  },
+
+  saveState(partial) {
+    try {
+      const cur = this.loadState();
+      const next = { ...cur, ...partial, savedAt: Date.now() };
+      localStorage.setItem(this.PREFS_KEY, JSON.stringify(next));
+      return next.savedAt;
+    } catch (e) {
+      return 0;
+    }
+  },
+};
 
 // NOTE: LOCAL_RESPONSES removed — now using generative templates from brain.hinglish.select_response()
 // Frontend falls back to backend /chat endpoint; local responses generated via Brain.build_local_response()

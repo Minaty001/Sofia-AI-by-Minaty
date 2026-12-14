@@ -125,7 +125,7 @@ class AuditFixesTestCase(unittest.TestCase):
             "/settings",
             json={
                 "user_name": "Arjun",
-                "mod": "tsundere",
+                "mod": "nakhrewali",
                 "gender_mode": "boyfriend",
                 "api_provider": "groq",
             },
@@ -135,7 +135,7 @@ class AuditFixesTestCase(unittest.TestCase):
         # Minimal /chat without mod/user_name/gender_mode must keep saved settings intact
         chat1 = self.client.post("/chat", json={"message": "Hey!"})
         self.assertEqual(chat1.status_code, 200)
-        self.assertEqual(chat1.json()["mod"], "tsundere")
+        self.assertEqual(chat1.json()["mod"], "nakhrewali")
         self.assertEqual(self.app_mod.state["user_name"], "Arjun")
         self.assertEqual(self.app_mod.state["gender_mode"], "boyfriend")
 

@@ -1,0 +1,7 @@
+{
+  "method": "heuristic_sample",
+  "avg_hinglish_ratio": 0.4758,
+  "suggested_prior": 0.476,
+  "sample_size": 20,
+  "note": "Based on representative urban Indian chat patterns"
+}

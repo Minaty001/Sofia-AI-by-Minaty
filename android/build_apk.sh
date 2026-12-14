@@ -72,7 +72,7 @@ echo "0. Building React UI bundle (script.js)..."
 
 echo "1. Syncing backend-less web assets into assets/www..."
 rm -rf "$WWW_DIR" "$BUILD_DIR"
-mkdir -p "$WWW_DIR/vendor/wllama" "$WWW_DIR/vendor/tts" "$WWW_DIR/models" "$BUILD_DIR/gen" "$BUILD_DIR/obj" "$DIST_DIR"
+mkdir -p "$WWW_DIR/vendor/wllama" "$WWW_DIR/vendor/tts" "$WWW_DIR/vendor/three" "$WWW_DIR/models" "$BUILD_DIR/gen" "$BUILD_DIR/obj" "$DIST_DIR"
 
 cp "$ROOT_DIR/index.html" "$WWW_DIR/"
 cp "$ROOT_DIR/style.css" "$WWW_DIR/"
@@ -80,8 +80,18 @@ cp "$ROOT_DIR/script.js" "$WWW_DIR/"
 cp "$ROOT_DIR/fer_inference.js" "$WWW_DIR/"
 cp "$ROOT_DIR/local_ai.js" "$WWW_DIR/"
 cp "$ROOT_DIR/local_tts.js" "$WWW_DIR/"
+cp "$ROOT_DIR/mascot_3d.js" "$WWW_DIR/"
 cp "$ROOT_DIR/sofia_avatar.jpg" "$WWW_DIR/sofia_avatar.jpg"
+if [ -d "$ROOT_DIR/assets/mascots" ] && [ -n "$(ls -A "$ROOT_DIR/assets/mascots" 2>/dev/null)" ]; then
+  mkdir -p "$WWW_DIR/assets/mascots"
+  cp -R "$ROOT_DIR/assets/mascots/"* "$WWW_DIR/assets/mascots/"
+fi
+if [ -d "$ROOT_DIR/assets/models" ] && [ -n "$(ls -A "$ROOT_DIR/assets/models" 2>/dev/null)" ]; then
+  mkdir -p "$WWW_DIR/assets/models"
+  cp -R "$ROOT_DIR/assets/models/"* "$WWW_DIR/assets/models/"
+fi
 cp "$ROOT_DIR/vendor/"*.js "$WWW_DIR/vendor/"
+cp "$ROOT_DIR/vendor/three/"* "$WWW_DIR/vendor/three/"
 cp "$ROOT_DIR/vendor/wllama/"* "$WWW_DIR/vendor/wllama/"
 cp "$ROOT_DIR/vendor/tts/"* "$WWW_DIR/vendor/tts/"
 if [ -f "$ROOT_DIR/models/fer_weights.json" ]; then

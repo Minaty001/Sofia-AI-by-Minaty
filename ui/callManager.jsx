@@ -258,6 +258,7 @@ const useCallSession = ({
   onCallTranscriptTurn,
   onCallSummary,
   onErrorToast,
+  videoRef,
 }) => {
   const [activeCall, setActiveCall] = useState(null); // 'Voice' | 'Video' | null
   const [callStatus, setCallStatus] = useState('Idle'); // 'Calling...' | 'Connected'
@@ -511,8 +512,10 @@ const useCallSession = ({
     fallbackSpeak();
   }, [stopListening, stopSpeaking, currentGenderMode]);
 
-  const sendCallUtterance = useCallback(async (rawText) => {
+  const sendCallUtterance = useCallback(async (rawText, callOpts = {}) => {
     const text = (rawText || '').trim();
+    const isVideoCall = !!callOpts.isVideoCall;
+    const imageBase64 = callOpts.imageBase64 || null;
     if (!text || busyTurnRef.current || !activeCallRef.current) return;
     busyTurnRef.current = true;
     emptyRetryCountRef.current = 0;
@@ -522,7 +525,7 @@ const useCallSession = ({
     setCallPhase('thinking');
 
     try {
-      const reply = await onGenerateCallReply(text);
+      const reply = await onGenerateCallReply(text, { isVideoCall, imageBase64 });
       if (!activeCallRef.current) return;
       if (onCallTranscriptTurn) onCallTranscriptTurn(text, reply);
       busyTurnRef.current = false;

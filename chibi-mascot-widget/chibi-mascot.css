@@ -1,0 +1,31 @@
+/* Floating Anime Chibi Mascot — Standalone Stylesheet */
+.chibi-widget-stage {
+  position: fixed;
+  z-index: 9999;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+@keyframes chibi-walk-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  25% { transform: translateY(-5px) rotate(1deg); }
+  50% { transform: translateY(0) rotate(1.5deg); }
+  75% { transform: translateY(-5px) rotate(-1deg); }
+}
+@keyframes chibi-jump-arc {
+  0%, 100% { transform: translateY(0) scale(1.04, 0.94); }
+  50% { transform: translateY(-30px) scale(0.95, 1.06); }
+}
+@keyframes chibi-sleep-bob {
+  0%, 100% { transform: translateY(4px) rotate(-4deg); }
+  50% { transform: translateY(6px) rotate(-1.5deg); }
+}
+@keyframes chibi-laser-pulse {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.45; }
+}
+.chibi-anim-walk { animation: chibi-walk-bob 0.44s ease-in-out infinite; }
+.chibi-anim-jump { animation: chibi-jump-arc 0.85s ease-in-out infinite; }
+.chibi-anim-sleep { animation: chibi-sleep-bob 3.6s ease-in-out infinite; }
+.chibi-laser-beam { animation: chibi-laser-pulse 0.2s linear infinite; }

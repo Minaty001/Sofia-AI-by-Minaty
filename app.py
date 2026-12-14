@@ -41,6 +41,16 @@ from memory import VectorMemory, LightweightMemory
 from harness import evaluate_reply, enforce_girlfriend_reply, log_harness_event
 from harness.prompts import build_girlfriend_few_shot
 
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _resolve_static(*parts: str) -> str:
+    rel = os.path.join(*parts)
+    if os.path.exists(rel):
+        return rel
+    return os.path.join(APP_DIR, *parts)
+
+
 # ─── Data Directory (overridable via env for Docker) ──────────
 DATA_DIR = os.environ.get("DATA_DIR", "")
 if DATA_DIR and not DATA_DIR.endswith("/"):
@@ -192,6 +202,23 @@ PROVIDER_CATALOG = {
             {"id": "big-pickle", "label": "Big Pickle (Free Reasoning)", "free": True},
         ],
     },
+    "nvidia": {
+        "name": "NVIDIA",
+        "free_keyless": False,
+        "requires_key": True,
+        "url": "https://api.nvidia.com/v1/chat/completions",
+        "signup_url": "https://build.nvidia.com/explore/discover",
+        "default_model": "nvidia/nemotron-3-ultra",
+        "supports_reasoning": True,
+        "models": [
+            {"id": "nvidia/nemotron-3-ultra", "label": "Nemotron 3 Ultra (Free)", "free": True},
+            {"id": "nvidia/nemotron-3.5-super", "label": "Nemotron 3.5 Super (Free)", "free": True},
+            {"id": "nvidia/nemotron-3.5-lightning", "label": "Nemotron 3.5 Lightning (Free)", "free": True},
+            {"id": "nvidia/nemotron-3-nano", "label": "Nemotron 3 Nano (Free)", "free": True},
+            {"id": "nvidia/llama-3.1-nemotron-70b-instruct", "label": "Llama 3.1 Nemotron 70B (Free)", "free": True},
+            {"id": "nvidia/llama-3.1-nemotron-ultra-253b", "label": "Llama 3.1 Nemotron Ultra 253B (Free)", "free": True},
+        ],
+    },
 }
 
 # ─── App Setup & Idle Background Sleep Consolidation ───────────
@@ -308,10 +335,12 @@ OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "google/gemma-4-31b-it:free")
 OPENCODE_ZEN_API_KEY = os.environ.get("OPENCODE_ZEN_API_KEY", "")
 OPENCODE_ZEN_MODEL = os.environ.get("OPENCODE_ZEN_MODEL", "deepseek-v4.1-flash-free")
+NVIDIA_API_KEY = os.environ.get("NVIDIA_API_KEY", "")
+NVIDIA_MODEL = os.environ.get("NVIDIA_MODEL", "nvidia/nemotron-3-ultra")
 
 DEFAULT_API_PROVIDER = os.environ.get(
     "API_PROVIDER",
-    "groq" if GROQ_API_KEY else "opencode_zen" if OPENCODE_ZEN_API_KEY else "openrouter" if OPENROUTER_API_KEY else "pollinations",
+    "groq" if GROQ_API_KEY else "nvidia" if NVIDIA_API_KEY else "opencode_zen" if OPENCODE_ZEN_API_KEY else "openrouter" if OPENROUTER_API_KEY else "pollinations",
 )
 
 _chat_history_cache = None
@@ -414,6 +443,9 @@ class ChatRequest(BaseModel):
     mood_state: Optional[str] = None
     response_style: Optional[str] = None
     is_voice_call: Optional[bool] = False
+    is_video_call: Optional[bool] = False
+    image_base64: Optional[str] = None
+    images: Optional[list[str]] = None
 
 
 class ChatResponse(BaseModel):
@@ -474,6 +506,8 @@ class SettingsModel(BaseModel):
     opencode_zen_key: Optional[str] = None
     opencode_zen_model: Optional[str] = None
     pollinations_model: Optional[str] = None
+    nvidia_key: Optional[str] = None
+    nvidia_model: Optional[str] = None
 
 
 class FERPixelsRequest(BaseModel):
@@ -526,15 +560,75 @@ async def read_fer_weights():
 
 
 @app.get("/sofia_avatar.jpg", response_class=FileResponse)
+async def read_avatar():
+    path = _resolve_static("sofia_avatar.jpg")
+    if os.path.exists(path):
+        return FileResponse(path, media_type="image/jpeg")
+    raise HTTPException(status_code=404, detail="Avatar not found")
+
+
 @app.get("/anime_girl_72.webp", response_class=FileResponse)
 async def serve_anime_girl_webp():
-    return FileResponse("anime_girl_72.webp", media_type="image/webp")
+    path = _resolve_static("anime_girl_72.webp")
+    if os.path.exists(path):
+        return FileResponse(path, media_type="image/webp")
+    raise HTTPException(status_code=404, detail="Mascot icon not found")
+
 
 @app.get("/anime_girl_72.png", response_class=FileResponse)
 async def serve_anime_girl_png():
-    return FileResponse("anime_girl_72.png", media_type="image/png")
-async def read_avatar():
-    return FileResponse("sofia_avatar.jpg", media_type="image/jpeg")
+    path = _resolve_static("anime_girl_72.png")
+    if os.path.exists(path):
+        return FileResponse(path, media_type="image/png")
+    raise HTTPException(status_code=404, detail="Mascot icon not found")
+
+
+_MASCOT_ASSET_FILES = {
+    "sheet.webp": "image/webp",
+    "thumb.webp": "image/webp",
+    "sheet.png": "image/png",
+    "thumb.png": "image/png",
+}
+
+
+@app.get("/assets/mascots/{char_id}/{filename}", response_class=FileResponse)
+async def read_mascot_asset(char_id: str, filename: str):
+    if not re.fullmatch(r"[a-z0-9_]{1,32}", char_id) or filename not in _MASCOT_ASSET_FILES:
+        raise HTTPException(status_code=404, detail="Mascot asset not found")
+    path = _resolve_static("assets", "mascots", char_id, filename)
+    if os.path.exists(path):
+        return FileResponse(path, media_type=_MASCOT_ASSET_FILES[filename])
+    raise HTTPException(status_code=404, detail="Mascot asset not found")
+
+
+_MODEL_ASSET_TYPES = {
+    ".glb": "model/gltf-binary",
+    ".gltf": "model/gltf+json",
+    ".vrm": "model/gltf-binary",
+    ".txt": "text/plain",
+}
+
+
+@app.get("/assets/models/{filename}", response_class=FileResponse)
+async def read_model_asset(filename: str):
+    safe_name = os.path.basename(filename)
+    if safe_name != filename or not re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", safe_name):
+        raise HTTPException(status_code=404, detail="Model asset not found")
+    _, ext = os.path.splitext(safe_name.lower())
+    if ext not in _MODEL_ASSET_TYPES:
+        raise HTTPException(status_code=404, detail="Model asset not found")
+    path = _resolve_static("assets", "models", safe_name)
+    if os.path.exists(path):
+        return FileResponse(path, media_type=_MODEL_ASSET_TYPES[ext])
+    raise HTTPException(status_code=404, detail="Model asset not found")
+
+
+@app.get("/mascot_3d.js", response_class=FileResponse)
+async def read_mascot_3d_js():
+    path = _resolve_static("mascot_3d.js")
+    if os.path.exists(path):
+        return FileResponse(path, media_type="application/javascript")
+    raise HTTPException(status_code=404, detail="mascot_3d.js not found")
 
 
 @app.get("/local_tts.js", response_class=FileResponse)
@@ -542,6 +636,17 @@ async def read_local_tts_js():
     if os.path.exists("local_tts.js"):
         return FileResponse("local_tts.js", media_type="application/javascript")
     raise HTTPException(status_code=404, detail="local_tts.js not found")
+
+
+@app.get("/vendor/three/{filename}", response_class=FileResponse)
+async def read_three_vendor(filename: str):
+    safe_name = os.path.basename(filename)
+    if safe_name != filename or not safe_name.endswith(".js"):
+        raise HTTPException(status_code=404, detail="Three vendor file not found")
+    path = _resolve_static("vendor", "three", safe_name)
+    if os.path.exists(path):
+        return FileResponse(path, media_type="application/javascript")
+    raise HTTPException(status_code=404, detail="Three vendor file not found")
 
 
 @app.get("/vendor/wllama/{filename}", response_class=FileResponse)
@@ -628,12 +733,14 @@ async def get_providers():
         "groq": bool(GROQ_API_KEY),
         "openrouter": bool(OPENROUTER_API_KEY),
         "opencode_zen": bool(OPENCODE_ZEN_API_KEY),
+        "nvidia": bool(NVIDIA_API_KEY),
     }
     selected_models = {
         "pollinations": POLLINATIONS_MODEL,
         "groq": GROQ_MODEL,
         "openrouter": OPENROUTER_MODEL,
         "opencode_zen": OPENCODE_ZEN_MODEL,
+        "nvidia": NVIDIA_MODEL,
     }
     return {
         "active_provider": active_provider,
@@ -653,6 +760,7 @@ async def health():
         "groq": bool(GROQ_API_KEY),
         "openrouter": bool(OPENROUTER_API_KEY),
         "opencode_zen": bool(OPENCODE_ZEN_API_KEY),
+        "nvidia": bool(NVIDIA_API_KEY),
     }
     has_key = provider_ready.get(active_provider, False)
     return {
@@ -829,6 +937,19 @@ def _resolve_provider_config(provider: str, model_override: Optional[str] = None
             "max_tokens_thinking": 4096,
             "supports_reasoning": True,
         }
+    if provider == "nvidia":
+        m = model_override or NVIDIA_MODEL
+        return {
+            "api_key": NVIDIA_API_KEY,
+            "requires_key": True,
+            "api_url": PROVIDER_CATALOG["nvidia"]["url"],
+            "model": m,
+            "extra_headers": None,
+            "timeout": 60,
+            "max_tokens": _token_budget(m, 200),
+            "max_tokens_thinking": 2048,
+            "supports_reasoning": True,
+        }
     return None
 
 
@@ -939,19 +1060,47 @@ async def _process_chat_inner(req: ChatRequest, text: str):
         turn_epoch = _session_epoch
         state_snapshot = copy.deepcopy(state)
         companion_snapshot = copy.deepcopy(companion_profile)
+
+        # Detect vision-required scenarios: video call, shared images, live camera
+        needs_vision = (
+            bool(req.is_video_call)
+            or bool(req.image_base64)
+            or bool(req.images)
+            or (isinstance(req.face_emotion, dict) and req.face_emotion.get("emotion"))
+        )
+
         provider = req.api_provider or state.get("api_provider", DEFAULT_API_PROVIDER)
-        cfg = _resolve_provider_config(provider, model_override=req.model)
+
+        # Auto-switch to NVIDIA Nemotron 3 Nano for vision tasks if NVIDIA key is available
+        if needs_vision and NVIDIA_API_KEY and provider != "nvidia":
+            provider = "nvidia"
+            model_override = "nvidia/nemotron-3-nano"
+        else:
+            model_override = req.model
+
+        cfg = _resolve_provider_config(provider, model_override=model_override)
         is_voice_call = bool(req.is_voice_call)
+        is_video_call = bool(req.is_video_call)
         call_text = (
-            f"[Phone call: reply in 1 super short natural spoken sentence, under 15 words, zero emojis] {text}"
-            if is_voice_call
-            else text
+            f"[Video call: describe what you see briefly, then reply naturally in 1-2 short sentences] {text}"
+            if is_video_call
+            else (f"[Phone call: reply in 1 super short natural spoken sentence, under 15 words, zero emojis] {text}"
+                  if is_voice_call
+                  else text)
         )
 
     # Stage 2: Execute slow remote LLM network I/O outside _state_lock
     response_text = None
     mode = "local"
     llm_ok = False
+
+    # Collect images from request for vision models
+    request_images = []
+    if req.image_base64:
+        request_images.append(req.image_base64)
+    if req.images:
+        request_images.extend(req.images)
+
     if cfg and (not cfg["requires_key"] or bool(cfg["api_key"])):
         try:
             response_text = await _call_llm(
@@ -971,6 +1120,7 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                 max_tokens_thinking=cfg["max_tokens_thinking"],
                 supports_reasoning=cfg["supports_reasoning"],
                 companion_prof=companion_snapshot,
+                images=request_images if request_images else None,
             )
             mode = provider
             llm_ok = bool(response_text)
@@ -1001,6 +1151,7 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                         max_tokens=fb_cfg["max_tokens"],
                         supports_reasoning=fb_cfg["supports_reasoning"],
                         companion_prof=companion_snapshot,
+                        images=request_images if request_images else None,
                     )
                     if response_text:
                         mode = f"{fb_name} (failover)"
@@ -1047,6 +1198,7 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                     f"Draft failed check ({harness_report.get('reason')}). Rewrite naturally in MAX 1-2 short WhatsApp sentences "
                     f"matching partner's language (English or Roman Hinglish), {gender_hint} Zero AI/anime tropes."
                 ),
+                images=request_images if request_images else None,
             )
             if rewritten:
                 enforced_reply, _, _ = enforce_girlfriend_reply(rewritten, text, state_snapshot)
@@ -1390,6 +1542,19 @@ async def update_settings(settings: SettingsModel):
             os.environ["POLLINATIONS_MODEL"] = POLLINATIONS_MODEL
             env_updates["POLLINATIONS_MODEL"] = POLLINATIONS_MODEL
 
+        if settings.nvidia_key is not None:
+            NVIDIA_API_KEY = settings.nvidia_key.strip()
+            if NVIDIA_API_KEY:
+                os.environ["NVIDIA_API_KEY"] = NVIDIA_API_KEY
+            else:
+                os.environ.pop("NVIDIA_API_KEY", None)
+            env_updates["NVIDIA_API_KEY"] = NVIDIA_API_KEY
+
+        if settings.nvidia_model and settings.nvidia_model.strip():
+            NVIDIA_MODEL = settings.nvidia_model.strip()
+            os.environ["NVIDIA_MODEL"] = NVIDIA_MODEL
+            env_updates["NVIDIA_MODEL"] = NVIDIA_MODEL
+
         save_state(state)
         _save_dotenv(env_updates)
 
@@ -1571,6 +1736,7 @@ async def _call_llm(
     supports_reasoning=True,
     companion_prof=None,
     rewrite_feedback="",
+    images=None,
 ):
     """Shared LLM call — builds conversation context, sends request, returns response."""
     brain = Brain()
@@ -1612,9 +1778,24 @@ async def _call_llm(
             messages.append({"role": "user", "content": mem["user"]})
             messages.append({"role": "assistant", "content": mem["ai"]})
 
+    # Build user message with images if provided (for vision models)
+    user_content = text
+    if images:
+        # OpenAI-compatible vision format: list of content parts
+        content_parts = [{"type": "text", "text": text}]
+        for img_b64 in images:
+            # Ensure base64 has data URL prefix
+            if not img_b64.startswith("data:image"):
+                img_b64 = f"data:image/jpeg;base64,{img_b64}"
+            content_parts.append({
+                "type": "image_url",
+                "image_url": {"url": img_b64, "detail": "auto"}
+            })
+        user_content = content_parts
+
     last_entry = chat_history[-1] if chat_history else None
     if not last_entry or last_entry.get("content") != text:
-        messages.append({"role": "user", "content": text})
+        messages.append({"role": "user", "content": user_content})
 
     payload = {
         "model": model,
@@ -1652,6 +1833,7 @@ async def _call_llm(
 GROQ_API_URL = PROVIDER_CATALOG["groq"]["url"]
 OPENROUTER_API_URL = PROVIDER_CATALOG["openrouter"]["url"]
 OPENCODE_ZEN_API_URL = PROVIDER_CATALOG["opencode_zen"]["url"]
+NVIDIA_API_URL = PROVIDER_CATALOG["nvidia"]["url"]
 
 
 # ─── Run ────────────────────────────────────────────────────────
@@ -1669,4 +1851,6 @@ if __name__ == "__main__":
         print(f"   OpenRouter Model: {OPENROUTER_MODEL}")
     if OPENCODE_ZEN_API_KEY:
         print(f"   OpenCode Zen Model: {OPENCODE_ZEN_MODEL}")
+    if NVIDIA_API_KEY:
+        print(f"   NVIDIA Model: {NVIDIA_MODEL}")
     uvicorn.run(app, host=host, port=port, log_level="info")

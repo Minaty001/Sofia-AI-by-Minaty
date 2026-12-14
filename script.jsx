@@ -26,6 +26,134 @@ const App = () => {
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
+  // Floating 3D Nendoroid & GLB Mascot state (with Auto-Save restore)
+  const initialMascotPrefs = useMemo(() => MascotAutoSave.loadState(), []);
+  const [mascotEnabled, setMascotEnabled] = useState(() => (
+    typeof initialMascotPrefs.enabled === 'boolean'
+      ? initialMascotPrefs.enabled
+      : localStorage.getItem('mascotEnabled') !== 'false'
+  ));
+  const [mascotCharacterId, setMascotCharacterId] = useState(() => {
+    const saved = initialMascotPrefs.characterId || localStorage.getItem('mascotCharacterId') || 'sofia';
+    return ANIME_MASCOT_CHARACTERS.some((c) => c.id === saved) ? saved : 'sofia';
+  });
+  const [mascotSize, setMascotSize] = useState(() => {
+    const saved = Number(initialMascotPrefs.size || localStorage.getItem('mascotSize'));
+    return [72, 96, 120].includes(saved) ? saved : 96;
+  });
+  const [mascotBoredomMs, setMascotBoredomMs] = useState(() => (
+    Number(initialMascotPrefs.boredomMs || localStorage.getItem('mascotBoredomMs')) || 25000
+  ));
+  const mascotSavedPosRef = useRef(
+    initialMascotPrefs.position && typeof initialMascotPrefs.position === 'object'
+      ? initialMascotPrefs.position
+      : null
+  );
+  const mascotInitialActionRef = useRef(
+    typeof initialMascotPrefs.action === 'string' && MASCOT_ACTIONS.some((a) => a.id === initialMascotPrefs.action)
+      ? initialMascotPrefs.action
+      : 'smile'
+  );
+  const [mascotAutoSavedAt, setMascotAutoSavedAt] = useState(() => Number(initialMascotPrefs.savedAt) || 0);
+  const [customMascotImages, setCustomMascotImages] = useState(() => {
+    try {
+      const raw = localStorage.getItem('customMascotImages');
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  });
+  const [showMascotGallery, setShowMascotGallery] = useState(false);
+  const [mascotEvent, setMascotEvent] = useState(null);
+  const [customModelUrl, setCustomModelUrl] = useState('');
+  const [customModelName, setCustomModelName] = useState('');
+
+  // Auto-restore saved custom .glb/.vrm 3D model from IndexedDB on mount
+  useEffect(() => {
+    let cancelled = false;
+    MascotAutoSave.loadCustomModel().then((rec) => {
+      if (cancelled || !rec || !rec.blob) return;
+      const url = URL.createObjectURL(rec.blob);
+      setCustomModelUrl((prev) => {
+        if (prev && prev !== url) try { URL.revokeObjectURL(prev); } catch (e) {}
+        return url;
+      });
+      setCustomModelName(rec.name || 'Custom 3D Model');
+      if (rec.savedAt) setMascotAutoSavedAt((t) => Math.max(t, Number(rec.savedAt) || 0));
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  const handleImportMascotModel = useCallback((file) => {
+    const modelName = file.name || 'Custom 3D Model';
+    setCustomModelUrl((prev) => {
+      if (prev) try { URL.revokeObjectURL(prev); } catch (e) {}
+      return URL.createObjectURL(file);
+    });
+    setCustomModelName(modelName);
+    setMascotEnabled(true);
+    MascotAutoSave.saveCustomModel(file).then((ok) => {
+      const ts = MascotAutoSave.saveState({ customModelName: ok ? modelName : '' });
+      if (ts) setMascotAutoSavedAt(ts);
+    });
+  }, []);
+
+  const handleClearMascotModel = useCallback(() => {
+    setCustomModelUrl((prev) => {
+      if (prev) try { URL.revokeObjectURL(prev); } catch (e) {}
+      return '';
+    });
+    setCustomModelName('');
+    MascotAutoSave.clearCustomModel();
+    const ts = MascotAutoSave.saveState({ customModelName: '' });
+    if (ts) setMascotAutoSavedAt(ts);
+  }, []);
+
+  const handleAutoSaveMascotPos = useCallback((pos) => {
+    mascotSavedPosRef.current = pos;
+    const ts = MascotAutoSave.saveState({ position: pos });
+    if (ts) setMascotAutoSavedAt(ts);
+  }, []);
+
+  const handleAutoSaveMascotAction = useCallback((action) => {
+    mascotInitialActionRef.current = action;
+    const ts = MascotAutoSave.saveState({ action });
+    if (ts) setMascotAutoSavedAt(ts);
+  }, []);
+
+  useEffect(() => () => {
+    if (customModelUrl) try { URL.revokeObjectURL(customModelUrl); } catch (e) {}
+  }, [customModelUrl]);
+
+  const onToggleMascot = useCallback(() => {
+    setMascotEnabled((v) => !v);
+  }, []);
+
+  const onChangeMascotCharacter = useCallback((id) => {
+    const safeId = ANIME_MASCOT_CHARACTERS.some((c) => c.id === id) ? id : 'sofia';
+    handleClearMascotModel();
+    setMascotCharacterId(safeId);
+    setMascotEnabled(true);
+  }, [handleClearMascotModel]);
+
+  const handleUploadMascotImage = useCallback((charId, dataUrl) => {
+    setCustomMascotImages((prev) => {
+      const next = { ...prev, [charId]: dataUrl };
+      try { localStorage.setItem('customMascotImages', JSON.stringify(next)); } catch (e) {}
+      return next;
+    });
+  }, []);
+
+  const handleClearMascotImage = useCallback((charId) => {
+    setCustomMascotImages((prev) => {
+      const next = { ...prev };
+      delete next[charId];
+      try { localStorage.setItem('customMascotImages', JSON.stringify(next)); } catch (e) {}
+      return next;
+    });
+  }, []);
+
   // Modals
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showEditProfile, setShowEditProfile] = useState(false);
@@ -63,6 +191,8 @@ const App = () => {
   const [openrouterModel, setOpenrouterModel] = useState(() => localStorage.getItem('openrouterModel') || 'google/gemma-4-31b-it:free');
   const [opencodeZenKey, setOpencodeZenKey] = useState(() => localStorage.getItem('opencodeZenKey') || '');
   const [opencodeZenModel, setOpencodeZenModel] = useState(() => localStorage.getItem('opencodeZenModel') || 'deepseek-v4.1-flash-free');
+  const [nvidiaKey, setNvidiaKey] = useState(() => localStorage.getItem('nvidiaKey') || '');
+  const [nvidiaModel, setNvidiaModel] = useState(() => localStorage.getItem('nvidiaModel') || 'nvidia/nemotron-3-nano');
   const [backendProvidersInfo, setBackendProvidersInfo] = useState(null);
   const [apiTestStatus, setApiTestStatus] = useState(null);
 
@@ -78,6 +208,8 @@ const App = () => {
   const [tempOpenrouterModel, setTempOpenrouterModel] = useState(openrouterModel);
   const [tempOpencodeZenKey, setTempOpencodeZenKey] = useState(opencodeZenKey);
   const [tempOpencodeZenModel, setTempOpencodeZenModel] = useState(opencodeZenModel);
+  const [tempNvidiaKey, setTempNvidiaKey] = useState(nvidiaKey);
+  const [tempNvidiaModel, setTempNvidiaModel] = useState(nvidiaModel);
   const [tempMode, setTempMode] = useState(mode);
   const [tempTheme, setTempTheme] = useState(theme);
 
@@ -186,6 +318,19 @@ const App = () => {
     localStorage.setItem('responseStyle', responseStyle);
     localStorage.setItem('ttsEnabled', ttsEnabled ? 'true' : 'false');
   }, [responseStyle, ttsEnabled]);
+  useEffect(() => {
+    localStorage.setItem('mascotEnabled', mascotEnabled ? 'true' : 'false');
+    localStorage.setItem('mascotCharacterId', mascotCharacterId);
+    localStorage.setItem('mascotSize', String(mascotSize));
+    localStorage.setItem('mascotBoredomMs', String(mascotBoredomMs));
+    const ts = MascotAutoSave.saveState({
+      enabled: mascotEnabled,
+      characterId: mascotCharacterId,
+      size: mascotSize,
+      boredomMs: mascotBoredomMs,
+    });
+    if (ts) setMascotAutoSavedAt(ts);
+  }, [mascotEnabled, mascotCharacterId, mascotSize, mascotBoredomMs]);
   useEffect(() => {
     const slice = messages.slice(-80);
     try {
@@ -317,6 +462,7 @@ const App = () => {
           if (data.selected_models.openrouter) setOpenrouterModel(data.selected_models.openrouter);
           if (data.selected_models.opencode_zen) setOpencodeZenModel(data.selected_models.opencode_zen);
           if (data.selected_models.pollinations) setPollinationsModel(data.selected_models.pollinations);
+          if (data.selected_models.nvidia) setNvidiaModel(data.selected_models.nvidia);
         }
       }
     } catch (e) {}
@@ -547,10 +693,11 @@ const App = () => {
       groq: groqModel,
       openrouter: openrouterModel,
       opencode_zen: opencodeZenModel,
+      nvidia: 'nvidia/nemotron-3-nano', // Vision-capable default
     };
-    const keyMap = { pollinations: '', groq: groqKey, openrouter: openrouterKey, opencode_zen: opencodeZenKey };
+    const keyMap = { pollinations: '', groq: groqKey, openrouter: openrouterKey, opencode_zen: opencodeZenKey, nvidia: nvidiaKey };
     return { ...def, model: modelMap[def.id] || def.defaultModel, apiKey: (keyMap[def.id] || '').trim() };
-  }, [apiProvider, pollinationsModel, groqModel, openrouterModel, opencodeZenModel, groqKey, openrouterKey, opencodeZenKey]);
+  }, [apiProvider, pollinationsModel, groqModel, openrouterModel, opencodeZenModel, groqKey, openrouterKey, opencodeZenKey, nvidiaKey]);
 
   const computeLocalResponse = useCallback((text) => {
     const intent = detectLocalIntent(text);
@@ -600,6 +747,10 @@ const App = () => {
 
   const callDirectCloudProvider = useCallback(async (userText, historySnapshot, callOpts = {}) => {
     const forceNoThink = !!callOpts.isCall;
+    const isVideoCall = !!callOpts.isVideoCall;
+    const imageBase64 = callOpts.imageBase64 || null;
+    const images = callOpts.images || null;
+
     const cfg = getActiveProviderConfig();
     if (cfg.requiresKey && !cfg.apiKey) throw new Error(`${cfg.name} API key not configured`);
 
@@ -633,14 +784,30 @@ const App = () => {
     };
 
     const effectiveThinking = forceNoThink ? false : thinkingMode;
+
+    // Build user message with images if provided (for vision models)
+    const buildUserMessage = (text) => {
+      if (imageBase64 || images) {
+        const contentParts = [{ type: 'text', text }];
+        const allImages = imageBase64 ? [imageBase64] : [];
+        if (images) allImages.push(...images);
+        allImages.forEach((img) => {
+          const b64 = img.startsWith('data:image') ? img : `data:image/jpeg;base64,${img}`;
+          contentParts.push({ type: 'image_url', image_url: { url: b64, detail: 'auto' } });
+        });
+        return contentParts;
+      }
+      return text;
+    };
+
     const runRequest = async (sysPrompt) => {
       const payload = {
         model: cfg.model,
-        messages: [{ role: 'system', content: sysPrompt }, ...anchors, ...recentMsgs, { role: 'user', content: userText }],
+        messages: [{ role: 'system', content: sysPrompt }, ...anchors, ...recentMsgs, { role: 'user', content: buildUserMessage(userText) }],
         temperature: effectiveThinking ? 0.7 : 0.85,
         max_tokens: effectiveThinking ? 1200 : (isReasoningModel ? 520 : 160),
       };
-      if (effectiveThinking && (cfg.id === 'openrouter' || cfg.id === 'opencode_zen')) payload.reasoning = { enabled: true };
+      if (effectiveThinking && (cfg.id === 'openrouter' || cfg.id === 'opencode_zen' || cfg.id === 'nvidia')) payload.reasoning = { enabled: true };
       const res = await fetch(cfg.url, { method: 'POST', headers, body: JSON.stringify(payload) });
       if (!res.ok) throw new Error(`${cfg.name} HTTP ${res.status}`);
       const data = await res.json();
@@ -705,8 +872,11 @@ const App = () => {
     return computeLocalResponse(userText).response;
   }, [companionName, companionBio, currentMod, currentGenderMode, responseStyle, moodVal, localState.affection, memories, ferResult, userName, userBio, computeLocalResponse]);
 
-  const generateCallReply = useCallback(async (spokenText) => {
-    const callCue = `[Phone call: reply in 1 super short natural spoken sentence, under 15 words, zero emojis] ${spokenText}`;
+  const generateCallReply = useCallback(async (spokenText, callOpts = {}) => {
+    const isVideoCall = !!callOpts.isVideoCall;
+    const callCue = isVideoCall
+      ? `[Video call: describe what you see briefly, then reply naturally in 1-2 short sentences] ${spokenText}`
+      : `[Phone call: reply in 1 super short natural spoken sentence, under 15 words, zero emojis] ${spokenText}`;
     if (mode === 'backend') {
       try {
         const cfg = getActiveProviderConfig();
@@ -720,7 +890,8 @@ const App = () => {
             api_provider: apiProvider,
             model: cfg.model,
             thinking_mode: false,
-            is_voice_call: true,
+            is_voice_call: !isVideoCall,
+            is_video_call: isVideoCall,
             response_style: responseStyle,
             mood_state: (MOOD_STATES[moodVal] && MOOD_STATES[moodVal].label) || 'Cozy',
             user_name: userName || 'User',
@@ -740,7 +911,7 @@ const App = () => {
     }
     if (mode === 'direct' || mode === 'backend') {
       try {
-        return await callDirectCloudProvider(callCue, messages, { isCall: true });
+        return await callDirectCloudProvider(callCue, messages, { isCall: true, isVideoCall });
       } catch (e) {}
     }
     return computeLocalResponse(spokenText).response;
@@ -764,6 +935,7 @@ const App = () => {
       showToast(summaryText);
     }, [showToast]),
     onErrorToast: showToast,
+    videoRef: callSession?.callVideoRef,
   });
 
   const handleDownloadTinyModel = useCallback(async (modelEntryOrUrl) => {
@@ -869,7 +1041,7 @@ const App = () => {
     });
   }, [currentGenderMode, companionName]);
 
-  const handleSendMessage = useCallback(async (textToSend, customType = 'text', customMedia = null) => {
+  const handleSendMessage = useCallback(async (textToSend, customType = 'text', customMedia = null, callOpts = {}) => {
     if (isSendingRef.current) return;
     const text = (textToSend !== undefined ? textToSend : inputValue).trim();
     if (!text && !customMedia) return;
@@ -896,6 +1068,11 @@ const App = () => {
       let companionType = 'text';
       let companionMedia = null;
 
+      // Prepare vision fields for backend
+      const isVideoCall = !!callOpts.isVideoCall;
+      const imageBase64 = callOpts.imageBase64 || null;
+      const images = callOpts.images || null;
+
       if (customType === 'image') {
         responseText = currentGenderMode === 'boyfriend'
           ? 'Nice click! Lookin good—saved this in mind 🥰'
@@ -918,6 +1095,9 @@ const App = () => {
               mood_state: (MOOD_STATES[moodVal] && MOOD_STATES[moodVal].label) || 'Cozy',
               user_name: userName || 'User',
               face_emotion: ferResult ? { emotion: ferResult.emotion, confidence: ferResult.confidence } : null,
+              is_video_call: isVideoCall,
+              image_base64: imageBase64,
+              images: images,
             }),
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -974,6 +1154,7 @@ const App = () => {
         { id: companionMsgId, role: 'ai', text: companionType === 'text' ? '' : responseText, type: companionType, mediaUrl: companionMedia, timestamp: new Date() },
       ]);
       setIsTyping(false);
+      setMascotEvent({ id: Date.now(), type: 'smile' });
 
       if (mode === 'backend') {
         fetchBrainStatus(backendUrl);
@@ -1046,6 +1227,7 @@ const App = () => {
       { id: `ga-${Date.now() + 1}`, role: 'ai', text: reply, type: 'text', timestamp: new Date() },
     ]);
     speakText(reply);
+    setMascotEvent({ id: Date.now(), type: 'flying_kiss', text: `Thank you for ${gift.emoji}!` });
   }, [giftNote, mode, backendUrl, fetchBackendState, updateLocalMetrics, speakText]);
 
   const stopCamera = useCallback(() => {
@@ -1300,6 +1482,8 @@ const App = () => {
     setOpenrouterModel(tempOpenrouterModel);
     setOpencodeZenKey(tempOpencodeZenKey);
     setOpencodeZenModel(tempOpencodeZenModel);
+    setNvidiaKey(tempNvidiaKey);
+    setNvidiaModel(tempNvidiaModel);
     setMode(tempMode);
     setTheme(tempTheme);
 
@@ -1315,6 +1499,8 @@ const App = () => {
     localStorage.setItem('openrouterModel', tempOpenrouterModel);
     localStorage.setItem('opencodeZenKey', tempOpencodeZenKey);
     localStorage.setItem('opencodeZenModel', tempOpencodeZenModel);
+    localStorage.setItem('nvidiaKey', tempNvidiaKey);
+    localStorage.setItem('nvidiaModel', tempNvidiaModel);
     localStorage.setItem('mode', tempMode);
     localStorage.setItem('theme', tempTheme);
 
@@ -1335,6 +1521,8 @@ const App = () => {
             openrouter_model: tempOpenrouterModel,
             opencode_zen_key: tempOpencodeZenKey.trim(),
             opencode_zen_model: tempOpencodeZenModel,
+            nvidia_key: tempNvidiaKey.trim(),
+            nvidia_model: tempNvidiaModel,
           }),
         });
         await fetchBackendState(tempBackendUrl);
@@ -1346,7 +1534,7 @@ const App = () => {
     }
     setShowSettingsModal(false);
     showToast('Settings saved');
-  }, [tempBackendUrl, tempApiProvider, tempThinkingMode, tempPollinationsModel, tempGroqKey, tempGroqModel, tempOpenrouterKey, tempOpenrouterModel, tempOpencodeZenKey, tempOpencodeZenModel, tempMode, tempTheme, currentMod, currentGenderMode, fetchBackendState, showToast]);
+  }, [tempBackendUrl, tempApiProvider, tempThinkingMode, tempPollinationsModel, tempGroqKey, tempGroqModel, tempOpenrouterKey, tempOpenrouterModel, tempOpencodeZenKey, tempOpencodeZenModel, tempNvidiaKey, tempNvidiaModel, tempMode, tempTheme, currentMod, currentGenderMode, fetchBackendState, showToast]);
 
   const saveEditProfile = useCallback(async () => {
     const cleanPartnerName = (tempCompanionName || '').trim() || 'Sofia';
@@ -1531,6 +1719,18 @@ const App = () => {
         onConsolidateBrain={handleConsolidateBrain}
         onForgetBrain={handleForgetBrain}
         onReset={handleReset}
+        mascotEnabled={mascotEnabled}
+        onToggleMascot={onToggleMascot}
+        mascotCharacterId={mascotCharacterId}
+        onChangeMascotCharacter={onChangeMascotCharacter}
+        mascotSize={mascotSize}
+        onChangeMascotSize={setMascotSize}
+        mascotBoredomMs={mascotBoredomMs}
+        onChangeMascotBoredomMs={setMascotBoredomMs}
+        customMascotImages={customMascotImages}
+        mascotAutoSavedAt={mascotAutoSavedAt}
+        customModelName={customModelName}
+        onOpenMascotGallery={() => { setSidebarOpen(false); setShowMascotGallery(true); }}
       />
 
       <main className="flex-1 flex flex-col h-full relative z-10 min-w-0">
@@ -1628,6 +1828,22 @@ const App = () => {
         />
       </main>
 
+      {/* Floating Realistic Companion - rendered at app root so it persists across all views */}
+      <ChibiMascot
+        enabled={mascotEnabled}
+        characterId={mascotCharacterId}
+        size={mascotSize}
+        boredomMs={mascotBoredomMs}
+        mascotEvent={mascotEvent}
+        customImageUrl={customMascotImages[mascotCharacterId] || ''}
+        customModelUrl={customModelUrl}
+        savedPos={mascotSavedPosRef.current}
+        initialAction={mascotInitialActionRef.current}
+        onAutoSavePos={handleAutoSaveMascotPos}
+        onAutoSaveAction={handleAutoSaveMascotAction}
+        onOpenGallery={() => setShowMascotGallery(true)}
+      />
+
       <FerScannerModal
         isOpen={showFerModal}
         onClose={() => { stopCamera(); setShowFerModal(false); }}
@@ -1690,6 +1906,10 @@ const App = () => {
         setTempOpencodeZenKey={setTempOpencodeZenKey}
         tempOpencodeZenModel={tempOpencodeZenModel}
         setTempOpencodeZenModel={setTempOpencodeZenModel}
+        tempNvidiaKey={tempNvidiaKey}
+        setTempNvidiaKey={setTempNvidiaKey}
+        tempNvidiaModel={tempNvidiaModel}
+        setTempNvidiaModel={setTempNvidiaModel}
         tempThinkingMode={tempThinkingMode}
         setTempThinkingMode={setTempThinkingMode}
         backendProvidersInfo={backendProvidersInfo}
@@ -1772,6 +1992,19 @@ const App = () => {
         onToggleVideo={callSession.toggleVideo}
         onSendCallText={callSession.sendCallUtterance}
         onEndCall={callSession.endCall}
+      />
+
+      <MascotGalleryModal
+        isOpen={showMascotGallery}
+        onClose={() => setShowMascotGallery(false)}
+        selectedId={mascotCharacterId}
+        onSelectCharacter={onChangeMascotCharacter}
+        customImages={customMascotImages}
+        onUploadImage={handleUploadMascotImage}
+        onClearImage={handleClearMascotImage}
+        customModelName={customModelName}
+        onImportModel={handleImportMascotModel}
+        onClearModel={handleClearMascotModel}
       />
 
       <LightboxModal imageUrl={activeLightboxImage} onClose={() => setActiveLightboxImage(null)} />

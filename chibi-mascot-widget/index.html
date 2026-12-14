@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Floating Anime Chibi Mascot Demo</title>
+  <link rel="stylesheet" href="chibi-mascot.css" />
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #F7F6F2; color: #18181B; padding: 32px; }
+    .card { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid #E4E4E7; border-radius: 16px; padding: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 16px; }
+    .item { border: 1px solid #E4E4E7; border-radius: 10px; padding: 10px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>ChibiDesk — Exported Anime Chibi Roster</h1>
+    <p>Drop <code>chibi-mascot.css</code>, <code>chibi-mascot.js</code>, and <code>characters.json</code> into your web app or WebView project.</p>
+    <div id="roster" class="grid"></div>
+  </div>
+  <script src="chibi-mascot.js"></script>
+  <script>
+    const root = document.getElementById('roster');
+    window.ChibiMascotConfig.characters.forEach((c) => {
+      const el = document.createElement('div');
+      el.className = 'item';
+      el.innerHTML = '<strong>' + c.name + '</strong><br><small>' + c.anime + '</small>';
+      root.appendChild(el);
+    });
+  </script>
+</body>
+</html>

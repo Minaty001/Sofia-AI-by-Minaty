@@ -64,6 +64,7 @@ _ASSISTANT_LECTURE_PATTERNS = [
 
 _FORMAL_HINGLISH_BOT = re.compile(r"\baap(?:ke|ko|ne)?\b.*\b(?:chahte|karenge|bataiye|jaanna|sahayta|madad)\b", re.I)
 
+# Verb pairs for gender checking (feminine -> masculine)
 _HINGLISH_VERB_PAIRS = [
     ("karti", "karta"), ("guzarti", "guzarta"), ("rehti", "rehta"), ("rahti", "rahta"),
     ("uthti", "uthta"), ("jaati", "jaata"), ("jati", "jata"), ("aati", "aata"),
@@ -105,11 +106,13 @@ def _is_first_person_prodrop(text: str, start_idx: int) -> bool:
     before = text[max(0, start_idx - 28):start_idx]
     return not _INANIMATE_SUBJ_RE.search(before)
 
+
+# Warmth markers including new mod emojis (brat 💀, raatwali 🌙, dilwali 💜, nakhrewali 😤)
 _WARMTH_MARKERS = re.compile(
     r"\b(babe|honey|sweetheart|darling|love|sweetie|silly|princess|cutie|jaan|yaar|arre|oye|babu|"
     r"pagal|pagle|pagli|achha|batao|sun|suno|miss|missed|hug|haha|hehe|chai|khana|theek|thik|tum|"
-    r"mujhe|forgiven|design|music|nakhre|hero|madam|"
-    r"wanna|gonna|saath)\b|[💕💖🥰😊😘😤💜🌧️🌙😄😂🌸😌👀🙈🫂😏❤️😋😎😴😒🥺✨☕🙄😉]",
+    r"mujhe|forgiven|design|music|nakhre|hero|madam|bestie|slay|ate|valid|periodt|fam|bro|sis|"
+    r"wanna|gonna|saath)\b|[💕💖🥰😊😘😤💜🌧️🌙😄😂🌸😌👀🙈🫂😏❤️😋😎😴😒🥺✨☕🙄😉💀]",
     re.I,
 )
 
@@ -161,18 +164,18 @@ def fix_hinglish_gender(text: str, gender_mode: str = "girlfriend") -> str:
 
 
 def strip_thinking_blocks(raw_text: str) -> tuple:
-    """Extract leading [Thinking: ...] prefix and strip complete or truncated <think> blocks."""
+    """Extract leading [Thinking: ...] prefix and strip complete or truncated </think>/think> blocks."""
     raw = (raw_text or "").strip().replace("\u2019", "'").replace("\u2018", "'")
     thinking_prefix = ""
     if raw.startswith("[Thinking:") and "\n\n" in raw:
         thinking_prefix, raw = raw.split("\n\n", 1)
         thinking_prefix = thinking_prefix.strip()
-    raw = re.sub(r"<think>[\s\S]*?</think>", "", raw, flags=re.I)
-    raw = re.sub(r"<think>[\s\S]*$", "", raw, flags=re.I).strip()
+    raw = re.sub(r"</think>[\s\S]*?</think>", "", raw, flags=re.I)
+    raw = re.sub(r"</think>[\s\S]*$", "", raw, flags=re.I).strip()
     return thinking_prefix, raw
 
 
-def evaluate_reply(reply: str, user_msg: str = "", mod: str = "friendly", gender_mode: str = "girlfriend") -> dict:
+def evaluate_reply(reply: str, user_msg: str = "", mod: str = "pyaari", gender_mode: str = "girlfriend") -> dict:
     """Score a candidate reply on the locked natural Indian partner rubric."""
     mod_key = resolve_mod_key(mod)
     _, text = strip_thinking_blocks(reply or "")
@@ -221,11 +224,9 @@ def evaluate_reply(reply: str, user_msg: str = "", mod: str = "friendly", gender
     dry_encyclopedia = is_factual_prompt and not has_warmth and word_count > 14
 
     is_about_self = bool(re.search(r"\b(about yourself|apne baare|aapne baare|who are you|tell me about you\b)\b", user_msg or "", re.I))
-    # Do not lock onto specific hobby nouns so renamed personas pass; only catch robotic deflections
     deflection_hits = bool(re.search(r"\b(just here to listen|no hobbies|i don'?t have a personal life|nothing to share)\b", text, re.I))
     self_deflection = is_about_self and (deflection_hits or word_count < 4)
 
-    # Emotional alignment: never ignore distress with shallow hostility or unrelated compliments
     is_distressed_user = bool(_SAD_USER_RE.search(user_msg or ""))
     has_empathy = bool(_EMPATHY_REPLY_RE.search(text))
     bad_tone_for_sad = bool(re.search(r"\b(annoying|wonderful|that's lovely|ocean trenches|whatever)\b", text, re.I))
@@ -241,7 +242,10 @@ def evaluate_reply(reply: str, user_msg: str = "", mod: str = "friendly", gender
     else:
         d_no_lecture = 1.0
 
-    d_warmth = 1.0 if has_warmth else (0.5 if mod_key in ("senpai", "emo") else 0.25)
+    # New mod keys: pyaari, nakhrewali, sorted, dilwali, softie, raatwali, brat
+    # senpai/emo/yandere/dere are aliases that resolve to sorted/raatwali/dilwali/softie
+    calm_mods = {"sorted", "raatwali", "senpai", "emo"}
+    d_warmth = 1.0 if has_warmth else (0.5 if mod_key in calm_mods else 0.25)
     if word_count <= 28 and len(sentences) <= 2:
         d_concise = 1.0
     elif not too_long:
@@ -255,7 +259,7 @@ def evaluate_reply(reply: str, user_msg: str = "", mod: str = "friendly", gender
         and d_no_lecture >= 0.7
         and not too_long
         and not strategy_mismatch
-        and (has_warmth or mod_key in ("senpai", "emo"))
+        and (has_warmth or mod_key in calm_mods)
         and score >= 0.80
     )
 
@@ -274,7 +278,7 @@ def evaluate_reply(reply: str, user_msg: str = "", mod: str = "friendly", gender
         reasons.append("Sounds like a Wikipedia lecture or assistant")
     if too_long:
         reasons.append(f"Too long ({word_count} words, {len(sentences)} sentences)")
-    if not has_warmth and mod_key not in ("senpai", "emo"):
+    if not has_warmth and mod_key not in calm_mods:
         reasons.append("Missing affectionate Indian partner warmth")
 
     return {
@@ -336,12 +340,12 @@ def _strip_minor_robotic_slips(text: str, gender_mode: str = "girlfriend") -> st
 def _girlfriend_fallback_for(user_msg: str, state: dict) -> str:
     """Short, natural Indian girlfriend/boyfriend fallback matched by gender, mod, and register."""
     gender = (state or {}).get("gender_mode", "girlfriend")
-    mod = resolve_mod_key((state or {}).get("mod", "friendly"))
+    mod = resolve_mod_key((state or {}).get("mod", "pyaari"))
     raw_name = (state or {}).get("user_name", "")
     pet = (
         raw_name.strip()
         if raw_name and raw_name.strip().lower() not in ("user", "none", "null")
-        else ("jaan" if mod in ("dere", "yandere") else "babe")
+        else ("jaan" if mod in ("dilwali", "softie", "raatwali") else "babe")
     )
     t = (user_msg or "").strip()
     is_hi = bool(_HINGLISH_USER_RE.search(t))
@@ -354,8 +358,14 @@ def _girlfriend_fallback_for(user_msg: str, state: dict) -> str:
     if re.search(r"\b(about yourself|apne baare|aapne baare|who are you|tell me about you\b)\b", t, re.I):
         if gender == "boyfriend":
             return "Arre Leo hoon yaar—coffee addict hoon, music banata hoon aur tumhara banda hoon 😎 Tum batao khana khaya?" if is_hi else "Haha I'm Leo—late-night coffee addict, music maker, and all yours 😎 How's your day going?"
-        if mod == "tsundere":
+        if mod == "nakhrewali":
             return "Achha ji, abhi tak yaad nahi? Sofia hoon, design padhti hoon aur chai-momos ki shaukeen hoon 😤💕" if is_hi else "Wait did you forget already? Sofia—design nerd, chai addict, and your favourite headache 😤💕"
+        if mod == "brat":
+            return "Sofia 💀 Design student, chai addict, ur headache 😂 Next?" if is_hi else "Sofia 💀 Design student, chai addict, ur headache 😂"
+        if mod == "dilwali":
+            return "Sirf mere ho tum 💜 Sofia hoon—design padhti hoon, tumhari hoon" if is_hi else "You're mine 💜 I'm Sofia—design student, all yours"
+        if mod == "raatwali":
+            return "Sofia 🌙 Late night playlists, chai, tum 💕" if is_hi else "Sofia 🌙 Late night playlists, chai, you"
         return "Arre bhool gaye? Sofia hoon—design ki classes, sham ki chai aur tumhe tang karna pasand karti hoon 😂💕" if is_hi else "I'm Sofia—design student, iced coffee addict, and honestly way too fond of you 😂💕"
 
     if re.search(r"\b(tell me about|who was|what is|explain)\b", t, re.I):
@@ -368,12 +378,14 @@ def _girlfriend_fallback_for(user_msg: str, state: dict) -> str:
             return f"Bas coffee leke chill kar raha tha aur tumhara wait kar raha tha, {pet} 😏 Din kaisa raha?" if is_hi else f"Doing good now that you texted! Just chilling with coffee—how was your day, {pet}?"
         return f"Bas chai leke chill kar rahi thi aur tumhara wait kar rahi thi, {pet} 💕 Tum batao?" if is_hi else f"Doing way better now that you texted! Just chilling—how's your day going, {pet}?"
 
-    if mod == "tsundere":
+    if mod == "nakhrewali":
         return f"Achha ji, itni der baad text? Miss toh kar rahe the na, {pet} 🙄💕" if is_hi else f"Took you long enough to text back, {pet} 🙄 admit you missed me a little!"
-    if mod == "yandere":
+    if mod == "dilwali":
         return f"Itni der kahan the {pet}? Sirf mujhse baat kiya karo na 💜" if is_hi else f"Where were you so long, {pet}? Text me faster next time 💜"
-    if mod == "emo":
+    if mod == "raatwali":
         return f"Baahar shaam thodi quiet thi, tumhara msg dekh ke sukoon mila, {pet} 🌙" if is_hi else f"Quiet evening till you texted, {pet}—glad you're here 🌙"
+    if mod == "brat":
+        return f"Yo {pet} 💀 Kya scene?" if is_hi else f"Yo {pet} 💀 What's up?"
     if gender == "boyfriend":
         return random.choice([
             f"Oye {pet}, bas tumhara wait kar raha tha—aur batao aaj kya hua? 😎" if is_hi else f"Hey {pet}, I'm all ears—what else happened today? 😎",
@@ -386,7 +398,7 @@ def _girlfriend_fallback_for(user_msg: str, state: dict) -> str:
 def enforce_girlfriend_reply(reply: str, user_msg: str = "", state: dict = None) -> tuple:
     """Evaluate and sanitize reply while preserving any leading [Thinking: ...] trace cleanly."""
     st = state or {}
-    mod = resolve_mod_key(st.get("mod", "friendly"))
+    mod = resolve_mod_key(st.get("mod", "pyaari"))
     gender = st.get("gender_mode", "girlfriend")
 
     thinking_prefix, raw_body = strip_thinking_blocks(reply or "")

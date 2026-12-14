@@ -245,6 +245,9 @@ public class MainActivity extends Activity {
         if (lower.endsWith(".json")) return "application/json";
         if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
         if (lower.endsWith(".png")) return "image/png";
+        if (lower.endsWith(".webp")) return "image/webp";
+        if (lower.endsWith(".glb") || lower.endsWith(".vrm")) return "model/gltf-binary";
+        if (lower.endsWith(".gltf")) return "model/gltf+json";
         if (lower.endsWith(".svg")) return "image/svg+xml";
         return "application/octet-stream";
     }
