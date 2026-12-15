@@ -16,8 +16,8 @@ Grab the signed, backend-less APK from the latest release — no build tools nee
 
 | | |
 |---|---|
-| **Latest published release** | [v2.2.0](https://github.com/Minaty001/girlfriend/releases/latest) |
-| **Direct download (v2.2.0)** | [Sofia-AI-Android12plus.apk](https://github.com/Minaty001/girlfriend/releases/download/v2.2.0/Sofia-AI-Android12plus.apk) (~2.6 MB, Android 12+) |
+| **Latest published release** | [v3.1.2](https://github.com/Minaty001/girlfriend/releases/tag/v3.1.2) |
+| **Direct download (v3.1.2)** | [Sofia-AI-Android7plus.apk](https://github.com/Minaty001/girlfriend/releases/download/v3.1.2/Sofia-AI-Android7plus.apk) (~5.4 MB, Android 7.0+ / minSdk 24, v2+v3 signed) |
 | **Latest source (`main`)** | Builds `dist/Sofia-AI-Android7plus.apk` (`com.sofia.companion`, `v3.1.2`, Android 7.0+ / minSdk 24, v2+v3 signed) — see [Build APK](#3-build-backend-less-android-70-apk) |
 
 Install by opening the downloaded `.apk` and allowing installs from your browser/file manager when prompted.
@@ -34,7 +34,8 @@ Install by opening the downloaded `.apk` and allowing installs from your browser
 
 ## ✨ Features
 
-- **6 Personality Modes** — Pyaari (`friendly`), Nakhrewali (`tsundere`), Sorted (`senpai`), Dil-Wali (`yandere`), Softie (`dere`), Raat-Wali (`emo`) — automatically adapted for Girlfriend & Boyfriend modes
+- **7 Personality Modes** — Pyaari (`friendly`), Nakhrewali (`tsundere`), Sorted (`senpai`), Dil-Wali (`yandere`), Softie (`dere`), Raat-Wali (`emo`), and Brat (`chaotic`) — automatically adapted for Girlfriend & Boyfriend modes
+- **Natural Indian Personality & Intent-Aware Answers** — `bold` style, `adaptive` language mirroring (English, Roman Hinglish, and Devanagari Hindi), `subtle` romance (no forced nicknames), and `balanced` intelligence that answers factual/coding questions directly with Markdown support and an honest offline fallback ([conversation_intent.py](conversation_intent.py), `harness/`, `ui/girlfriendClient.jsx`)
 - **Offline Tiny Neural Voice (TTS)** — 6 quantized Piper ONNX voices supporting Hindi, Hinglish & English with hardware-aware device recommender ([local_tts.js](local_tts.js), `vendor/tts/`)
 - **Girlfriend / Boyfriend Toggle** — Adapts persona details, few-shot anchors, and Hindi/Hinglish grammar rules (`harness/`)
 - **Multi-Provider Free LLMs** — **Pollinations AI** (free, no API key needed), **Groq**, **OpenRouter**, **OpenCode Zen**, and **NVIDIA NIM** (vision/video-call support) with automatic failover
@@ -148,6 +149,8 @@ If you explicitly expose the server over Wi-Fi/LAN (`HOST=0.0.0.0`), set `APP_AU
 girlfriend/
 ├── app.py                   # FastAPI server, LLM routing, auth guards, FER & profile APIs
 ├── brain.py                 # Intent analysis, response pools, user profiler, atomic JSON writes
+├── brain/                   # Hinglish/Hindi templates, register & realistic chat helpers
+├── conversation_intent.py   # Shared factual/technical intent detector (EN, Hinglish, Devanagari)
 ├── emotion/                 # 4-layer emotion engine + FER-2013 Python classifier
 ├── memory/                  # ChromaDB VectorMemory (optional) + LightweightMemory TF-IDF store
 ├── harness/                 # Girlfriend persona prompts, evaluator & rewrite guardrails
