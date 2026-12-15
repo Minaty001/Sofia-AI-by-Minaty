@@ -730,6 +730,7 @@ public class MainActivity extends Activity {
                             conn.setReadTimeout(45000);
                             conn.setDoOutput(true);
                             conn.setRequestProperty("Content-Type", "application/json");
+                            conn.setRequestProperty("Accept", "application/json");
                             if (bearerKey != null && !bearerKey.trim().isEmpty()) {
                                 conn.setRequestProperty("Authorization", "Bearer " + bearerKey.trim());
                             }

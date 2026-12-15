@@ -501,7 +501,7 @@ class AuditFixesTestCase(unittest.TestCase):
                 self.assertEqual(r_vid.status_code, 200)
                 self.assertEqual(len(captured), 1)
                 self.assertEqual(captured[0]["url"], "https://integrate.api.nvidia.com/v1/chat/completions")
-                self.assertEqual(captured[0]["json"]["model"], "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")
+                self.assertEqual(captured[0]["json"]["model"], "nvidia/nemotron-3.5-super-vl-120b-a12b")
                 self.assertEqual(captured[0]["json"]["chat_template_kwargs"], {"enable_thinking": False})
                 self.assertNotIn("reasoning", captured[0]["json"])
                 vid_user_content = captured[0]["json"]["messages"][-1]["content"]
@@ -1410,6 +1410,19 @@ class AuditFixesTestCase(unittest.TestCase):
         with open(os.path.join(root_dir, "harness", "prompts.py"), "r", encoding="utf-8") as f:
             prompt_src = f.read()
         self.assertIn("mujhe nahi pata", prompt_src.lower())
+
+    def test_nvidia_eol_model_migration_and_proxy_guard(self):
+        cfg = self.app_mod._resolve_provider_config("nvidia", model_override="nvidia/llama-3.1-nemotron-70b-instruct")
+        self.assertEqual(cfg["model"], "nvidia/nemotron-3.5-super-vl-120b-a12b")
+        cfg_u = self.app_mod._resolve_provider_config("nvidia", model_override="nvidia/llama-3.1-nemotron-ultra-253b-v1")
+        self.assertEqual(cfg_u["model"], "nvidia/nemotron-3.5-super-vl-120b-a12b")
+        nv_ids = {m["id"] for m in self.app_mod.PROVIDER_CATALOG["nvidia"]["models"]}
+        self.assertIn("qwen/qwen4-35b-a3b", nv_ids)
+        self.assertNotIn("nvidia/llama-3.1-nemotron-70b-instruct", nv_ids)
+        self.assertNotIn("nvidia/llama-3.1-nemotron-ultra-253b-v1", nv_ids)
+        with open(os.path.join(self._orig_cwd, "script.jsx"), "r", encoding="utf-8") as f:
+            script_src = f.read()
+        self.assertIn("if (hasNativeHttp && (cleanKey || !hasHttpBackend))", script_src)
 
 
 if __name__ == "__main__":

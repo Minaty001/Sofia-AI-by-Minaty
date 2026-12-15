@@ -208,15 +208,14 @@ PROVIDER_CATALOG = {
         "requires_key": True,
         "url": "https://integrate.api.nvidia.com/v1/chat/completions",
         "signup_url": "https://build.nvidia.com/explore/discover",
-        "default_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+        "default_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
         "supports_reasoning": True,
         "models": [
-            {"id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "label": "Nemotron 3 Nano Omni (Vision + Reasoning)", "free": True, "quality": "high", "speed": "normal", "vision": True, "reasoning": True},
-            {"id": "nvidia/nemotron-3-ultra-550b-a55b", "label": "Nemotron 3 Ultra", "free": True, "quality": "high", "speed": "slow", "vision": False, "reasoning": True},
-            {"id": "nvidia/nemotron-3.5-super-vl-120b-a12b", "label": "Nemotron 3.5 Super VL (Vision)", "free": True, "quality": "high", "speed": "slow", "vision": True, "reasoning": True},
-            {"id": "nvidia/nemotron-3.5-lightning-30b-a3b", "label": "Nemotron 3.5 Lightning", "free": True, "quality": "medium", "speed": "fast", "vision": False, "reasoning": True},
-            {"id": "nvidia/llama-3.1-nemotron-70b-instruct", "label": "Llama 3.1 Nemotron 70B", "free": True, "quality": "high", "speed": "normal", "vision": False, "reasoning": False},
-            {"id": "nvidia/llama-3.1-nemotron-ultra-253b-v1", "label": "Llama 3.1 Nemotron Ultra 253B", "free": True, "quality": "high", "speed": "slow", "vision": False, "reasoning": True},
+            {"id": "nvidia/nemotron-3.5-super-vl-120b-a12b", "label": "Nemotron 3.5 Super VL (Fast Vision + Reasoning)", "free": True, "quality": "high", "speed": "fast", "vision": True, "reasoning": True},
+            {"id": "nvidia/nemotron-3.5-lightning-30b-a3b", "label": "Nemotron 3.5 Lightning (Ultra-Fast)", "free": True, "quality": "medium", "speed": "fast", "vision": False, "reasoning": True},
+            {"id": "qwen/qwen4-35b-a3b", "label": "Qwen 4 35B A3B (Fast Hinglish)", "free": True, "quality": "high", "speed": "fast", "vision": False, "reasoning": True},
+            {"id": "nvidia/nemotron-3-ultra-550b-a55b", "label": "Nemotron 3 Ultra (550B)", "free": True, "quality": "high", "speed": "slow", "vision": False, "reasoning": True},
+            {"id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "label": "Nemotron 3 Nano Omni (Vision + Reasoning)", "free": True, "quality": "high", "speed": "slow", "vision": True, "reasoning": True},
         ],
     },
 }
@@ -434,8 +433,19 @@ OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "google/gemma-4-31b-it:free")
 OPENCODE_ZEN_API_KEY = os.environ.get("OPENCODE_ZEN_API_KEY", "")
 OPENCODE_ZEN_MODEL = os.environ.get("OPENCODE_ZEN_MODEL", "deepseek-v4.1-flash-free")
+_DEPRECATED_NVIDIA_MODELS = {
+    "nvidia/nemotron-3-nano",
+    "nvidia/nemotron-3-ultra",
+    "nvidia/llama-3.1-nemotron-70b-instruct",
+    "nvidia/llama-3.1-nemotron-ultra-253b-v1",
+}
 NVIDIA_API_KEY = os.environ.get("NVIDIA_API_KEY", "")
-NVIDIA_MODEL = os.environ.get("NVIDIA_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")
+_raw_nv_model = os.environ.get("NVIDIA_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b").strip()
+NVIDIA_MODEL = (
+    PROVIDER_CATALOG["nvidia"]["default_model"]
+    if (not _raw_nv_model or _raw_nv_model in _DEPRECATED_NVIDIA_MODELS or _raw_nv_model.endswith(":free"))
+    else _raw_nv_model
+)
 
 DEFAULT_API_PROVIDER = os.environ.get(
     "API_PROVIDER",
@@ -1109,7 +1119,9 @@ def _resolve_provider_config(provider: str, model_override: Optional[str] = None
             "supports_reasoning": True,
         }
     if provider == "nvidia":
-        m = model_override or NVIDIA_MODEL
+        m = (model_override or NVIDIA_MODEL or "").strip()
+        if not m or m in _DEPRECATED_NVIDIA_MODELS or m.endswith(":free"):
+            m = PROVIDER_CATALOG["nvidia"]["default_model"]
         return {
             "api_key": NVIDIA_API_KEY,
             "requires_key": True,
@@ -1155,7 +1167,10 @@ def _build_failover_candidates(primary_provider: str, primary_cfg: Optional[dict
         _add("groq", "openai/gpt-oss-20b")
         _add("groq", "allam-2-7b")
     elif primary_provider == "nvidia" and needs_vision:
-        _add("nvidia", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+        _add("nvidia", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")
+    elif primary_provider == "nvidia" and not needs_vision:
+        _add("nvidia", "nvidia/nemotron-3.5-lightning-30b-a3b")
+        _add("nvidia", "qwen/qwen4-35b-a3b")
 
     if needs_vision:
         vision_order = ("nvidia", "openrouter", "opencode_zen")
@@ -2069,7 +2084,7 @@ async def _call_llm(
         "top_p": 0.9,
     }
 
-    if supports_reasoning and "integrate.api.nvidia.com" in api_url and re.search(r"nemotron-3|reasoning", model or "", flags=re.I):
+    if supports_reasoning and "integrate.api.nvidia.com" in api_url and re.search(r"nemotron-3|reasoning|qwen4", model or "", flags=re.I):
         payload["chat_template_kwargs"] = {"enable_thinking": bool(thinking_mode)}
     elif supports_reasoning and thinking_mode and ("openrouter" in api_url or "opencode" in api_url):
         payload["reasoning"] = {"enabled": True}
@@ -2107,7 +2122,7 @@ async def _call_llm(
     if not content and reasoning:
         retry_payload = dict(payload)
         retry_payload["max_tokens"] = max(int(payload.get("max_tokens") or 200), 420)
-        if "integrate.api.nvidia.com" in api_url and re.search(r"nemotron-3|reasoning", model or "", flags=re.I):
+        if "integrate.api.nvidia.com" in api_url and re.search(r"nemotron-3|reasoning|qwen4", model or "", flags=re.I):
             retry_payload["chat_template_kwargs"] = {"enable_thinking": False}
         else:
             retry_payload.pop("reasoning", None)

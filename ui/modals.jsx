@@ -707,7 +707,7 @@ const SettingsModal = ({
               </select>
               {renderModelRecommendation('nvidia', tempNvidiaModel, setTempNvidiaModel)}
               <p className="text-xs text-cyan-700 dark:text-cyan-300 font-medium">
-                Auto-selected for video calls & image sharing (Nemotron 3 Nano Omni)
+                Auto-selected for video calls &amp; image sharing (Nemotron 3.5 Super VL)
               </p>
             </div>
           )}

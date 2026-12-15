@@ -599,8 +599,8 @@ const App = () => {
           if (data.selected_models.pollinations) setPollinationsModel(data.selected_models.pollinations);
           if (data.selected_models.nvidia) {
             const nm = String(data.selected_models.nvidia).trim();
-            const isLegacy = nm === 'nvidia/nemotron-3-nano' || /:free$/i.test(nm);
-            setNvidiaModel(isLegacy ? FREE_PROVIDERS.nvidia.defaultModel : nm);
+            const isValid = FREE_PROVIDERS.nvidia.models.some((m) => m.id === nm);
+            setNvidiaModel(isValid ? nm : FREE_PROVIDERS.nvidia.defaultModel);
           }
         }
       }
@@ -969,7 +969,11 @@ const App = () => {
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     if (def.id === 'nvidia') {
-      if (typeof window !== 'undefined' && window.SofiaAndroid && typeof window.SofiaAndroid.httpPostJson === 'function') {
+      const bUrl = (targetBackendUrl || '').replace(/\/+$/, '');
+      const hasHttpBackend = /^https?:\/\//i.test(bUrl) && !/appassets\.androidplatform\.net/i.test(bUrl);
+      const hasNativeHttp = typeof window !== 'undefined' && window.SofiaAndroid && typeof window.SofiaAndroid.httpPostJson === 'function';
+      // Prefer server proxy when backend mode has no key entered on device (uses server .env key).
+      if (hasNativeHttp && (cleanKey || !hasHttpBackend)) {
         const res = await new Promise((resolve, reject) => {
           const reqId = `nv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
           if (!window.__nativeHttpPending) window.__nativeHttpPending = {};
@@ -1011,8 +1015,6 @@ const App = () => {
         return data || {};
       }
 
-      const bUrl = (targetBackendUrl || '').replace(/\/+$/, '');
-      const hasHttpBackend = /^https?:\/\//i.test(bUrl) && !/appassets\.androidplatform\.net/i.test(bUrl);
       if (!hasHttpBackend) {
         throw new Error('NVIDIA blocks direct browser requests (CORS). Run python3 app.py (Backend mode) or use the updated Android APK.');
       }
@@ -1103,7 +1105,10 @@ const App = () => {
     };
 
     if (primaryCfg && primaryCfg.id === 'nvidia' && hasImages) {
-      pushCfg('nvidia', 'nvidia/nemotron-3.5-super-vl-120b-a12b');
+      pushCfg('nvidia', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning');
+    } else if (primaryCfg && primaryCfg.id === 'nvidia' && !hasImages) {
+      pushCfg('nvidia', 'nvidia/nemotron-3.5-lightning-30b-a3b');
+      pushCfg('nvidia', 'qwen/qwen4-35b-a3b');
     } else if (primaryCfg && primaryCfg.id === 'groq' && !hasImages) {
       pushCfg('groq', 'openai/gpt-oss-20b');
       pushCfg('groq', 'allam-2-7b');
@@ -1208,7 +1213,7 @@ const App = () => {
         temperature: effectiveThinking ? 0.7 : 0.85,
         max_tokens: effectiveThinking ? 1200 : ((hasImages || isVideoCall) ? Math.max(220, isReasoningModel ? 520 : 220) : (isReasoningModel ? 520 : 160)),
       };
-      if (cfg.id === 'nvidia' && /nemotron-3|reasoning/i.test(cfg.model || '')) {
+      if (cfg.id === 'nvidia' && /nemotron-3|reasoning|qwen4/i.test(cfg.model || '')) {
         payload.chat_template_kwargs = { enable_thinking: effectiveThinking };
       } else if (effectiveThinking && (cfg.id === 'openrouter' || cfg.id === 'opencode_zen')) {
         payload.reasoning = { enabled: true };
@@ -1219,7 +1224,7 @@ const App = () => {
       // Reasoning-model empty-content recovery: retry once without thinking enabled.
       if (!parsed.content && parsed.reasoning) {
         const retryPayload = Object.assign({}, payload, { max_tokens: Math.max(payload.max_tokens || 200, 420) });
-        if (cfg.id === 'nvidia' && /nemotron-3|reasoning/i.test(cfg.model || '')) {
+        if (cfg.id === 'nvidia' && /nemotron-3|reasoning|qwen4/i.test(cfg.model || '')) {
           retryPayload.chat_template_kwargs = { enable_thinking: false };
         } else {
           delete retryPayload.reasoning;
@@ -2114,7 +2119,7 @@ const App = () => {
         return;
       }
       const testBody = { model: modelMap[def.id], messages: [{ role: 'user', content: 'Say OK in 2 words.' }], max_tokens: 120 };
-      if (def.id === 'nvidia' && /nemotron-3|reasoning/i.test(modelMap[def.id] || '')) {
+      if (def.id === 'nvidia' && /nemotron-3|reasoning|qwen4/i.test(modelMap[def.id] || '')) {
         testBody.chat_template_kwargs = { enable_thinking: false };
       }
       const testOpts = { timeoutMs: 20000, maxRetries: 1 };

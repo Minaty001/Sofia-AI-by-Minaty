@@ -280,53 +280,46 @@ var FREE_PROVIDERS = {
   nvidia: {
     id: 'nvidia',
     name: 'NVIDIA',
-    badge: 'Vision + Reasoning',
+    badge: 'Fast Vision + Reasoning',
     requiresKey: true,
     keyPlaceholder: 'nvapi-...',
     url: 'https://integrate.api.nvidia.com/v1/chat/completions',
     signupUrl: 'https://build.nvidia.com/explore/discover',
-    defaultModel: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+    defaultModel: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
     models: [{
-      id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
-      label: 'Nemotron 3 Nano Omni (Vision + Reasoning)',
-      quality: 'high',
-      speed: 'normal',
-      vision: true,
-      reasoning: true
-    }, {
-      id: 'nvidia/nemotron-3-ultra-550b-a55b',
-      label: 'Nemotron 3 Ultra',
-      quality: 'high',
-      speed: 'slow',
-      vision: false,
-      reasoning: true
-    }, {
       id: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
-      label: 'Nemotron 3.5 Super VL (Vision)',
+      label: 'Nemotron 3.5 Super VL (Fast Vision + Reasoning)',
       quality: 'high',
-      speed: 'slow',
+      speed: 'fast',
       vision: true,
       reasoning: true
     }, {
       id: 'nvidia/nemotron-3.5-lightning-30b-a3b',
-      label: 'Nemotron 3.5 Lightning',
+      label: 'Nemotron 3.5 Lightning (Ultra-Fast)',
       quality: 'medium',
       speed: 'fast',
       vision: false,
       reasoning: true
     }, {
-      id: 'nvidia/llama-3.1-nemotron-70b-instruct',
-      label: 'Llama 3.1 Nemotron 70B',
+      id: 'qwen/qwen4-35b-a3b',
+      label: 'Qwen 4 35B A3B (Fast Hinglish)',
       quality: 'high',
-      speed: 'normal',
+      speed: 'fast',
       vision: false,
-      reasoning: false
+      reasoning: true
     }, {
-      id: 'nvidia/llama-3.1-nemotron-ultra-253b-v1',
-      label: 'Llama 3.1 Nemotron Ultra 253B',
+      id: 'nvidia/nemotron-3-ultra-550b-a55b',
+      label: 'Nemotron 3 Ultra (550B)',
       quality: 'high',
       speed: 'slow',
       vision: false,
+      reasoning: true
+    }, {
+      id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+      label: 'Nemotron 3 Nano Omni (Vision + Reasoning)',
+      quality: 'high',
+      speed: 'slow',
+      vision: true,
       reasoning: true
     }]
   }
@@ -8438,7 +8431,7 @@ var SettingsModal = function SettingsModal(_ref41) {
     }, formatModelOpt(m, recId));
   })), renderModelRecommendation('nvidia', tempNvidiaModel, setTempNvidiaModel), React.createElement("p", {
     className: "text-xs text-cyan-700 dark:text-cyan-300 font-medium"
-  }, "Auto-selected for video calls & image sharing (Nemotron 3 Nano Omni)")), React.createElement("div", {
+  }, "Auto-selected for video calls & image sharing (Nemotron 3.5 Super VL)")), React.createElement("div", {
     className: "flex items-center justify-between pt-1"
   }, React.createElement("span", {
     className: "text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF]"
@@ -10996,7 +10989,7 @@ var App = function App() {
   }(), [getAuthHeaders]);
   var fetchBackendProviders = useCallback(function () {
     var _ref54 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee21(url) {
-      var res, data, nm, isLegacy;
+      var res, data, nm, isValid;
       return _regeneratorRuntime().wrap(function _callee21$(_context21) {
         while (1) switch (_context21.prev = _context21.next) {
           case 0:
@@ -11026,8 +11019,10 @@ var App = function App() {
               if (data.selected_models.pollinations) setPollinationsModel(data.selected_models.pollinations);
               if (data.selected_models.nvidia) {
                 nm = String(data.selected_models.nvidia).trim();
-                isLegacy = nm === 'nvidia/nemotron-3-nano' || /:free$/i.test(nm);
-                setNvidiaModel(isLegacy ? FREE_PROVIDERS.nvidia.defaultModel : nm);
+                isValid = FREE_PROVIDERS.nvidia.models.some(function (m) {
+                  return m.id === nm;
+                });
+                setNvidiaModel(isValid ? nm : FREE_PROVIDERS.nvidia.defaultModel);
               }
             }
           case 11:
@@ -11591,11 +11586,12 @@ var App = function App() {
         baseDelayMs,
         makeHttpErr,
         sleep,
+        bUrl,
+        hasHttpBackend,
+        hasNativeHttp,
         res,
         data,
         err,
-        bUrl,
-        hasHttpBackend,
         _attempts2,
         attempt,
         _res3,
@@ -11630,14 +11626,17 @@ var App = function App() {
               });
             };
             if (!(def.id === 'nvidia')) {
-              _context27.next = 64;
+              _context27.next = 65;
               break;
             }
-            if (!(typeof window !== 'undefined' && window.SofiaAndroid && typeof window.SofiaAndroid.httpPostJson === 'function')) {
-              _context27.next = 20;
+            bUrl = (targetBackendUrl || '').replace(/\/+$/, '');
+            hasHttpBackend = /^https?:\/\//i.test(bUrl) && !/appassets\.androidplatform\.net/i.test(bUrl);
+            hasNativeHttp = typeof window !== 'undefined' && window.SofiaAndroid && typeof window.SofiaAndroid.httpPostJson === 'function';
+            if (!(hasNativeHttp && (cleanKey || !hasHttpBackend))) {
+              _context27.next = 23;
               break;
             }
-            _context27.next = 11;
+            _context27.next = 14;
             return new Promise(function (resolve, reject) {
               var reqId = "nv_".concat(Date.now(), "_").concat(Math.random().toString(36).slice(2, 8));
               if (!window.__nativeHttpPending) window.__nativeHttpPending = {};
@@ -11674,40 +11673,38 @@ var App = function App() {
                 reject(e);
               }
             });
-          case 11:
+          case 14:
             res = _context27.sent;
             data = null;
             try {
               data = res.body ? JSON.parse(res.body) : null;
             } catch (e) {}
             if (!(res.status < 200 || res.status >= 300)) {
-              _context27.next = 18;
+              _context27.next = 21;
               break;
             }
             err = makeHttpErr(data, res.status);
             recordProviderHealth(def.id, false, res.status, err.message);
             throw err;
-          case 18:
+          case 21:
             recordProviderHealth(def.id, true, res.status);
             return _context27.abrupt("return", data || {});
-          case 20:
-            bUrl = (targetBackendUrl || '').replace(/\/+$/, '');
-            hasHttpBackend = /^https?:\/\//i.test(bUrl) && !/appassets\.androidplatform\.net/i.test(bUrl);
+          case 23:
             if (hasHttpBackend) {
-              _context27.next = 24;
+              _context27.next = 25;
               break;
             }
             throw new Error('NVIDIA blocks direct browser requests (CORS). Run python3 app.py (Backend mode) or use the updated Android APK.');
-          case 24:
+          case 25:
             _attempts2 = Math.max(1, maxRetries + 1);
             attempt = 0;
-          case 26:
+          case 27:
             if (!(attempt < _attempts2)) {
-              _context27.next = 64;
+              _context27.next = 65;
               break;
             }
-            _context27.prev = 27;
-            _context27.next = 30;
+            _context27.prev = 28;
+            _context27.next = 31;
             return fetchWithTimeout("".concat(bUrl, "/providers/proxy"), {
               method: 'POST',
               headers: getAuthHeaders({
@@ -11719,59 +11716,59 @@ var App = function App() {
                 payload: payload
               })
             }, timeoutMs);
-          case 30:
+          case 31:
             _res3 = _context27.sent;
             _data = null;
-            _context27.prev = 32;
-            _context27.next = 35;
+            _context27.prev = 33;
+            _context27.next = 36;
             return _res3.json();
-          case 35:
+          case 36:
             _data = _context27.sent;
-            _context27.next = 40;
+            _context27.next = 41;
             break;
-          case 38:
-            _context27.prev = 38;
-            _context27.t0 = _context27["catch"](32);
-          case 40:
+          case 39:
+            _context27.prev = 39;
+            _context27.t0 = _context27["catch"](33);
+          case 41:
             if (!_res3.ok) {
-              _context27.next = 43;
+              _context27.next = 44;
               break;
             }
             recordProviderHealth(def.id, true, _res3.status);
             return _context27.abrupt("return", _data || {});
-          case 43:
+          case 44:
             if (!(RETRYABLE_HTTP_STATUSES.includes(_res3.status) && attempt < _attempts2 - 1)) {
-              _context27.next = 47;
+              _context27.next = 48;
               break;
             }
-            _context27.next = 46;
+            _context27.next = 47;
             return sleep(parseRetryAfterMs(_res3.headers, baseDelayMs * Math.pow(2, attempt) + Math.floor(Math.random() * 200)));
-          case 46:
-            return _context27.abrupt("continue", 61);
           case 47:
+            return _context27.abrupt("continue", 62);
+          case 48:
             _err = makeHttpErr(_data, _res3.status);
             recordProviderHealth(def.id, false, _res3.status, _err.message);
             throw _err;
-          case 52:
-            _context27.prev = 52;
-            _context27.t1 = _context27["catch"](27);
+          case 53:
+            _context27.prev = 53;
+            _context27.t1 = _context27["catch"](28);
             retryableNet = _context27.t1 && (_context27.t1.name === 'AbortError' || _context27.t1 instanceof TypeError);
             if (!(retryableNet && attempt < _attempts2 - 1)) {
-              _context27.next = 59;
+              _context27.next = 60;
               break;
             }
-            _context27.next = 58;
+            _context27.next = 59;
             return sleep(Math.min(4000, baseDelayMs * Math.pow(2, attempt) + Math.floor(Math.random() * 200)));
-          case 58:
-            return _context27.abrupt("continue", 61);
           case 59:
+            return _context27.abrupt("continue", 62);
+          case 60:
             recordProviderHealth(def.id, false, _context27.t1 && _context27.t1.status, _context27.t1 && _context27.t1.message);
             throw _context27.t1;
-          case 61:
+          case 62:
             attempt++;
-            _context27.next = 26;
+            _context27.next = 27;
             break;
-          case 64:
+          case 65:
             headers = {
               'Content-Type': 'application/json'
             };
@@ -11782,77 +11779,77 @@ var App = function App() {
             }
             attempts = Math.max(1, maxRetries + 1);
             _attempt = 0;
-          case 69:
+          case 70:
             if (!(_attempt < attempts)) {
-              _context27.next = 107;
+              _context27.next = 108;
               break;
             }
-            _context27.prev = 70;
-            _context27.next = 73;
+            _context27.prev = 71;
+            _context27.next = 74;
             return fetchWithTimeout(def.url, {
               method: 'POST',
               headers: headers,
               body: JSON.stringify(payload)
             }, timeoutMs);
-          case 73:
+          case 74:
             _res4 = _context27.sent;
             _data2 = null;
-            _context27.prev = 75;
-            _context27.next = 78;
+            _context27.prev = 76;
+            _context27.next = 79;
             return _res4.json();
-          case 78:
+          case 79:
             _data2 = _context27.sent;
-            _context27.next = 83;
+            _context27.next = 84;
             break;
-          case 81:
-            _context27.prev = 81;
-            _context27.t2 = _context27["catch"](75);
-          case 83:
+          case 82:
+            _context27.prev = 82;
+            _context27.t2 = _context27["catch"](76);
+          case 84:
             if (!_res4.ok) {
-              _context27.next = 86;
+              _context27.next = 87;
               break;
             }
             recordProviderHealth(def.id, true, _res4.status);
             return _context27.abrupt("return", _data2 || {});
-          case 86:
+          case 87:
             if (!(RETRYABLE_HTTP_STATUSES.includes(_res4.status) && _attempt < attempts - 1)) {
-              _context27.next = 90;
+              _context27.next = 91;
               break;
             }
-            _context27.next = 89;
+            _context27.next = 90;
             return sleep(parseRetryAfterMs(_res4.headers, baseDelayMs * Math.pow(2, _attempt) + Math.floor(Math.random() * 200)));
-          case 89:
-            return _context27.abrupt("continue", 104);
           case 90:
+            return _context27.abrupt("continue", 105);
+          case 91:
             _err2 = makeHttpErr(_data2, _res4.status);
             recordProviderHealth(def.id, false, _res4.status, _err2.message);
             throw _err2;
-          case 95:
-            _context27.prev = 95;
-            _context27.t3 = _context27["catch"](70);
+          case 96:
+            _context27.prev = 96;
+            _context27.t3 = _context27["catch"](71);
             _retryableNet = _context27.t3 && (_context27.t3.name === 'AbortError' || _context27.t3 instanceof TypeError);
             if (!(_retryableNet && _attempt < attempts - 1)) {
-              _context27.next = 102;
+              _context27.next = 103;
               break;
             }
-            _context27.next = 101;
+            _context27.next = 102;
             return sleep(Math.min(4000, baseDelayMs * Math.pow(2, _attempt) + Math.floor(Math.random() * 200)));
-          case 101:
-            return _context27.abrupt("continue", 104);
           case 102:
+            return _context27.abrupt("continue", 105);
+          case 103:
             recordProviderHealth(def.id, false, _context27.t3 && _context27.t3.status, _context27.t3 && _context27.t3.message);
             throw _context27.t3;
-          case 104:
+          case 105:
             _attempt++;
-            _context27.next = 69;
+            _context27.next = 70;
             break;
-          case 107:
-            throw new Error("".concat(def.name, " request failed."));
           case 108:
+            throw new Error("".concat(def.name, " request failed."));
+          case 109:
           case "end":
             return _context27.stop();
         }
-      }, _callee27, null, [[27, 52], [32, 38], [70, 95], [75, 81]]);
+      }, _callee27, null, [[28, 53], [33, 39], [71, 96], [76, 82]]);
     }));
     return function (_x19, _x20, _x21, _x22, _x23) {
       return _ref60.apply(this, arguments);
@@ -11880,7 +11877,10 @@ var App = function App() {
       }));
     };
     if (primaryCfg && primaryCfg.id === 'nvidia' && hasImages) {
-      pushCfg('nvidia', 'nvidia/nemotron-3.5-super-vl-120b-a12b');
+      pushCfg('nvidia', 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning');
+    } else if (primaryCfg && primaryCfg.id === 'nvidia' && !hasImages) {
+      pushCfg('nvidia', 'nvidia/nemotron-3.5-lightning-30b-a3b');
+      pushCfg('nvidia', 'qwen/qwen4-35b-a3b');
     } else if (primaryCfg && primaryCfg.id === 'groq' && !hasImages) {
       pushCfg('groq', 'openai/gpt-oss-20b');
       pushCfg('groq', 'allam-2-7b');
@@ -12050,7 +12050,7 @@ var App = function App() {
                         temperature: effectiveThinking ? 0.7 : 0.85,
                         max_tokens: effectiveThinking ? 1200 : hasImages || isVideoCall ? Math.max(220, isReasoningModel ? 520 : 220) : isReasoningModel ? 520 : 160
                       };
-                      if (cfg.id === 'nvidia' && /nemotron-3|reasoning/i.test(cfg.model || '')) {
+                      if (cfg.id === 'nvidia' && /nemotron-3|reasoning|qwen4/i.test(cfg.model || '')) {
                         payload.chat_template_kwargs = {
                           enable_thinking: effectiveThinking
                         };
@@ -12075,7 +12075,7 @@ var App = function App() {
                       retryPayload = Object.assign({}, payload, {
                         max_tokens: Math.max(payload.max_tokens || 200, 420)
                       });
-                      if (cfg.id === 'nvidia' && /nemotron-3|reasoning/i.test(cfg.model || '')) {
+                      if (cfg.id === 'nvidia' && /nemotron-3|reasoning|qwen4/i.test(cfg.model || '')) {
                         retryPayload.chat_template_kwargs = {
                           enable_thinking: false
                         };
@@ -13853,7 +13853,7 @@ var App = function App() {
             }],
             max_tokens: 120
           };
-          if (def.id === 'nvidia' && /nemotron-3|reasoning/i.test(modelMap[def.id] || '')) {
+          if (def.id === 'nvidia' && /nemotron-3|reasoning|qwen4/i.test(modelMap[def.id] || '')) {
             testBody.chat_template_kwargs = {
               enable_thinking: false
             };

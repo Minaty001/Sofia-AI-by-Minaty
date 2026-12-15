@@ -137,7 +137,7 @@ If you explicitly expose the server over Wi-Fi/LAN (`HOST=0.0.0.0`), set `APP_AU
 | `OPENCODE_ZEN_API_KEY` | OpenCode Zen API key (optional) | `""` |
 | `OPENCODE_ZEN_MODEL` | OpenCode Zen model | `deepseek-v4.1-flash-free` |
 | `NVIDIA_API_KEY` | NVIDIA NIM API key (optional, enables vision auto-routing) | `""` |
-| `NVIDIA_MODEL` | NVIDIA NIM model | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` |
+| `NVIDIA_MODEL` | NVIDIA NIM model | `nvidia/nemotron-3.5-super-vl-120b-a12b` |
 | `DATA_DIR` | Data directory path (useful for Docker volumes) | `""` |
 
 ---
