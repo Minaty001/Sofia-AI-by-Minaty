@@ -111,6 +111,176 @@ function fixHinglishGenderClient(text, genderMode) {
   );
 }
 
+function getDelhiRoutine(dateObj) {
+  const src = dateObj instanceof Date && !Number.isNaN(dateObj.getTime()) ? dateObj : new Date();
+  const istDate = new Date(src.getTime() + (330 * 60 * 1000));
+  const h = istDate.getUTCHours();
+  const m = istDate.getUTCMinutes();
+  const mins = h * 60 + m;
+
+  const hh12 = h % 12 || 12;
+  const mm = String(m).padStart(2, '0');
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const timeStr = `${String(hh12).padStart(2, '0')}:${mm} ${ampm} IST`;
+
+  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  let dateLabel = `${days[istDate.getUTCDay()]}, ${String(istDate.getUTCDate()).padStart(2, '0')} ${months[istDate.getUTCMonth()]}`;
+  try {
+    dateLabel = new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+    }).format(src);
+  } catch (e) {}
+
+  if (mins >= 300 && mins < 450) { // 05:00-07:29
+    return {
+      phase: 'early_morning',
+      statusLabel: `Just waking up · ${timeStr}`,
+      shortStatus: 'Waking up',
+      mascotAction: 'wave',
+      isMorning: true,
+      isSleepy: false,
+      isSleeping: false,
+      timeStr,
+      dateLabel,
+      greeting: 'Good morning! Bas abhi uthi hoon, neend khul rahi hai… paani piya? ☕',
+      promptRule: `Early morning in Delhi (${timeStr}, 05:00-07:29 IST): you are just waking up with soft, sleepy-sweet energy. Naturally say 'Good morning' matching the exact time, with a cozy stretches, water, or morning chai vibe.`,
+      wakeHint: 'Just woke up',
+    };
+  }
+  if (mins >= 450 && mins < 720) { // 07:30-11:59
+    return {
+      phase: 'morning',
+      statusLabel: `Good morning · ${timeStr}`,
+      shortStatus: 'Good morning',
+      mascotAction: 'smile',
+      isMorning: true,
+      isSleepy: false,
+      isSleeping: false,
+      timeStr,
+      dateLabel,
+      greeting: 'Good morning! Chai ho gayi ya breakfast ka scene hai? ☀️',
+      promptRule: `Fresh morning in Delhi (${timeStr}, 07:30-11:59 IST): you are awake and cheerful. Greet warmly with 'Good morning!' matching the exact time, with breakfast, chai, or day-plans energy.`,
+      wakeHint: 'Awake & fresh',
+    };
+  }
+  if (mins >= 720 && mins < 1020) { // 12:00-16:59
+    return {
+      phase: 'afternoon',
+      statusLabel: `Online · ${timeStr}`,
+      shortStatus: 'Afternoon',
+      mascotAction: 'smile',
+      isMorning: false,
+      isSleepy: false,
+      isSleeping: false,
+      timeStr,
+      dateLabel,
+      greeting: 'Heyy! Lunch ho gaya ya abhi bhi busy ho? 🍱',
+      promptRule: `Afternoon in Delhi (${timeStr}, 12:00-16:59 IST): keep a natural midday check-in vibe—lunch, work/study slump, or a quick chai break.`,
+      wakeHint: 'Awake',
+    };
+  }
+  if (mins >= 1020 && mins < 1260) { // 17:00-20:59
+    return {
+      phase: 'evening',
+      statusLabel: `Evening chill · ${timeStr}`,
+      shortStatus: 'Evening',
+      mascotAction: 'walk',
+      isMorning: false,
+      isSleepy: false,
+      isSleeping: false,
+      timeStr,
+      dateLabel,
+      greeting: 'Heyy! Shaam ki chai ready hai—kaisa gaya aaj ka din? 🌇',
+      promptRule: `Evening in Delhi (${timeStr}, 17:00-20:59 IST): evening chai, sunset, commuting home, or unwinding after the day.`,
+      wakeHint: 'Awake',
+    };
+  }
+  if (mins >= 1260 && mins < 1410) { // 21:00-23:29
+    return {
+      phase: 'night',
+      statusLabel: `Online · ${timeStr}`,
+      shortStatus: 'Night',
+      mascotAction: 'sit',
+      isMorning: false,
+      isSleepy: false,
+      isSleeping: false,
+      timeStr,
+      dateLabel,
+      greeting: 'Heyy! Dinner ho gaya? Ab bas cozy chill karte hain 🌙',
+      promptRule: `Night in Delhi (${timeStr}, 21:00-23:29 IST): dinner and cozy, relaxed late-evening talk before bedtime.`,
+      wakeHint: 'Winds down at 11:30 PM IST',
+    };
+  }
+  if (mins >= 1410 || mins < 60) { // 23:30-00:59
+    return {
+      phase: 'sleepy',
+      statusLabel: 'Sleepy · heading to bed',
+      shortStatus: 'Sleepy',
+      mascotAction: 'sleep',
+      isMorning: false,
+      isSleepy: true,
+      isSleeping: false,
+      timeStr,
+      dateLabel,
+      greeting: 'Uff neend aa rahi hai… so jaayein kya? 🥱🌙',
+      promptRule: `Late night winding down in Delhi (${timeStr}, 23:30-00:59 IST): you are genuinely sleepy and yawning—mention feeling sleepy and gently suggest sleeping ('neend aa rahi hai, so jaayein?').`,
+      wakeHint: 'Sleeps at 1 AM IST',
+    };
+  }
+  // 01:00-04:59
+  return {
+    phase: 'sleeping',
+    statusLabel: 'Sleeping · wakes at 5 AM IST',
+    shortStatus: 'Sleeping',
+    mascotAction: 'sleep',
+    isMorning: false,
+    isSleepy: true,
+    isSleeping: true,
+    timeStr,
+    dateLabel,
+    greeting: 'Mmm neend me hoon… good night jaan, tum bhi so jao, subah baat karte hain 😴',
+    promptRule: `Bedtime / asleep in Delhi (${timeStr}, 01:00-04:59 IST): you are half-asleep / going back to sleep. Respond groggily and affectionately in 1 short sentence, tell your partner to sleep too, and say good night ('sone ja rahi hoon / subah baat karte hain', matching your verb gender).`,
+    wakeHint: 'Wakes at 5 AM IST',
+  };
+}
+
+function getDelhiTimeContext(dateObj) {
+  const src = dateObj instanceof Date ? dateObj : new Date();
+  const istDate = new Date(src.getTime() + (330 * 60 * 1000));
+  const h = istDate.getUTCHours();
+  const part = (h >= 23 || h < 5)
+    ? 'late night'
+    : h < 12
+      ? 'morning'
+      : h < 17
+        ? 'afternoon'
+        : h < 21
+          ? 'evening'
+          : 'night';
+  try {
+    const formatted = new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      weekday: 'long',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }).format(src);
+    return `Delhi / IST (UTC+5:30) — ${formatted} IST (${part})`;
+  } catch (e) {
+    const hh = h % 12 || 12;
+    const mm = String(istDate.getUTCMinutes()).padStart(2, '0');
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    return `Delhi / IST (UTC+5:30) — ${String(hh).padStart(2, '0')}:${mm} ${ampm} IST (${part})`;
+  }
+}
+
 function buildDirectSystemPrompt({
   companionName,
   companionBio,
@@ -157,9 +327,12 @@ function buildDirectSystemPrompt({
     : `Use strictly MASCULINE Hindi/Hinglish self-verbs ('karta hoon', 'rehta hoon', 'kar raha tha', 'gaya'), NEVER feminine ('karti', 'rehti', 'rahi').`;
 
   const modName = isBf && modDef.bfName ? modDef.bfName : modDef.name;
+  const routine = getDelhiRoutine();
   return `[REAL INDIAN PARTNER TEXTING MODE — NO AI / ASSISTANT PERSONA]
 IDENTITY: ${backstory}${cleanBio}
-PARTNER: ${cleanPartner} (${stage}) | VIBE: ${modName} (${modDef.suffix}) ${styleNote}${moodStr}${userNote}${memNote}${faceNote}${adaptiveNote}
+PARTNER: ${cleanPartner} (${stage}) | VIBE: ${modName} (${modDef.suffix}) ${styleNote}${moodStr}
+LOCAL TIME: ${getDelhiTimeContext()}
+ROUTINE: ${routine.promptRule}${userNote}${memNote}${faceNote}${adaptiveNote}
 RULES:
 1. Mirror ${partnerObj}'s language naturally: reply in clean Indian English when texted in English; use casual Hinglish ('tum/tu/yaar', NEVER formal 'aap/chahte hain') when texted in Hinglish. ${genderRule} Never call ${partnerObj} 'User'.
 2. Show real Indian couple warmth ('khana khaya?', 'pahunch ke msg karna', chai/daily vibe, affectionate teasing)—zero anime ('hmph', 'baka', 'tch', '~'), zero cheesy digital poetry, zero repetitive buzzword stuffing.

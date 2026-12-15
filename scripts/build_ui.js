@@ -18,6 +18,8 @@ const FILES = [
   'ui/constants.jsx',
   'ui/girlfriendClient.jsx',
   'ui/callManager.jsx',
+  'ui/notifications.jsx',
+  'ui/webrtcCall.jsx',
   'ui/components.jsx',
   'ui/modals.jsx',
   'script.jsx',

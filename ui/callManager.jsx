@@ -258,7 +258,6 @@ const useCallSession = ({
   onCallTranscriptTurn,
   onCallSummary,
   onErrorToast,
-  videoRef,
 }) => {
   const [activeCall, setActiveCall] = useState(null); // 'Voice' | 'Video' | null
   const [callStatus, setCallStatus] = useState('Idle'); // 'Calling...' | 'Connected'
@@ -273,6 +272,7 @@ const useCallSession = ({
   const [speechAvailable, setSpeechAvailable] = useState(true);
   const [speechStatusMsg, setSpeechStatusMsg] = useState('');
   const [speechLang, setSpeechLangState] = useState(() => localStorage.getItem('speechLang') || 'en-IN');
+  const [bargeInActive, setBargeInActive] = useState(false);
 
   const callVideoRef = useRef(null);
   const videoStreamRef = useRef(null);
@@ -283,6 +283,38 @@ const useCallSession = ({
   const captureStopRef = useRef(null);
   const listenRetryTimerRef = useRef(null);
   const ttsSafetyTimerRef = useRef(null);
+  const callSessionIdRef = useRef(0);
+  const speechQueueRef = useRef([]);
+  const speechGenRef = useRef(0);
+  const vadCtxRef = useRef(null);
+  const vadStreamRef = useRef(null);
+  const vadTimerRef = useRef(null);
+  const vadHitsRef = useRef(0);
+
+  // Capture current video frame as compact base64 JPEG from callVideoRef
+  const captureVideoFrame = useCallback(() => {
+    const video = callVideoRef.current;
+    if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return null;
+    try {
+      const scale = Math.min(1, 640 / video.videoWidth);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      const isMirrored = (video.classList && video.classList.contains('scale-x-[-1]'))
+        || (video.style && video.style.transform && video.style.transform.includes('scaleX(-1)'));
+      if (isMirrored) {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+      return dataUrl.includes(',') ? dataUrl.split(',')[1] : null;
+    } catch (e) {
+      return null;
+    }
+  }, []);
   useEffect(() => {
     if (!videoOn || !videoStreamRef.current) return;
     const v = callVideoRef.current;
@@ -329,7 +361,29 @@ const useCallSession = ({
     }
   }, []);
 
+  const stopBargeInMonitor = useCallback(() => {
+    if (vadTimerRef.current) {
+      clearInterval(vadTimerRef.current);
+      vadTimerRef.current = null;
+    }
+    vadHitsRef.current = 0;
+    setBargeInActive(false);
+    if (vadStreamRef.current) {
+      vadStreamRef.current.getTracks().forEach((t) => {
+        try { t.stop(); } catch (e) {}
+      });
+      vadStreamRef.current = null;
+    }
+    if (vadCtxRef.current) {
+      try { vadCtxRef.current.close(); } catch (e) {}
+      vadCtxRef.current = null;
+    }
+  }, []);
+
   const stopSpeaking = useCallback(() => {
+    speechGenRef.current += 1;
+    speechQueueRef.current = [];
+    stopBargeInMonitor();
     if (ttsSafetyTimerRef.current) {
       clearTimeout(ttsSafetyTimerRef.current);
       ttsSafetyTimerRef.current = null;
@@ -350,7 +404,7 @@ const useCallSession = ({
         window.speechSynthesis.cancel();
       }
     } catch (e) {}
-  }, []);
+  }, [stopBargeInMonitor]);
 
   const stopListening = useCallback(() => {
     if (listenRetryTimerRef.current) {
@@ -405,6 +459,72 @@ const useCallSession = ({
 
   const startListeningRef = useRef(null);
 
+  const splitSpeechSentences = useCallback((txt) => {
+    const parts = (txt || '').match(/[^.!?।]+[.!?।]*/g) || [];
+    const cleaned = parts.map((p) => p.trim()).filter(Boolean);
+    return cleaned.length > 0 ? cleaned : (txt ? [txt] : []);
+  }, []);
+
+  const startBargeInMonitor = useCallback((genId) => {
+    stopBargeInMonitor();
+    // Skip exclusive mic VAD when native Android SpeechRecognizer manages the microphone
+    if (typeof window === 'undefined' || (window.SofiaAndroid && typeof window.SofiaAndroid.startNativeListen === 'function')) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    const startedAt = Date.now();
+    navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      video: false,
+    }).then((stream) => {
+      if (speechGenRef.current !== genId || !activeCallRef.current || callPhaseRef.current !== 'speaking' || isMutedRef.current) {
+        stream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} });
+        return;
+      }
+      vadStreamRef.current = stream;
+      let ctx = null;
+      try {
+        ctx = new AudioCtx();
+        vadCtxRef.current = ctx;
+        const src = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 512;
+        src.connect(analyser);
+        const buf = new Uint8Array(analyser.fftSize);
+        setBargeInActive(true);
+        vadHitsRef.current = 0;
+        vadTimerRef.current = setInterval(() => {
+          if (speechGenRef.current !== genId || !activeCallRef.current || callPhaseRef.current !== 'speaking' || isMutedRef.current) {
+            stopBargeInMonitor();
+            return;
+          }
+          if (Date.now() - startedAt < 650) return;
+          analyser.getByteTimeDomainData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i += 1) {
+            const v = (buf[i] - 128) / 128;
+            sum += v * v;
+          }
+          const rms = Math.sqrt(sum / buf.length);
+          if (rms > 0.085) {
+            vadHitsRef.current += 1;
+            if (vadHitsRef.current >= 3) {
+              stopSpeaking();
+              emptyRetryCountRef.current = 0;
+              setSpeechStatusMsg('Interrupted — listening...');
+              if (startListeningRef.current) startListeningRef.current();
+            }
+          } else {
+            vadHitsRef.current = Math.max(0, vadHitsRef.current - 1);
+          }
+        }, 120);
+      } catch (e) {
+        stopBargeInMonitor();
+      }
+    }).catch(() => {});
+  }, [stopBargeInMonitor, stopSpeaking]);
+
   const speakCallText = useCallback((text) => {
     const raw = (text || '').trim();
     setCompanionLine(raw);
@@ -435,13 +555,13 @@ const useCallSession = ({
       return;
     }
 
-    const wordCount = cleanSpeech.split(/\s+/).length;
-    const startSafetyTimer = () => {
-      if (ttsSafetyTimerRef.current) clearTimeout(ttsSafetyTimerRef.current);
-      ttsSafetyTimerRef.current = setTimeout(onSpeechComplete, Math.max(4200, wordCount * 650));
-    };
+    const myGen = speechGenRef.current;
+    speechQueueRef.current = splitSpeechSentences(cleanSpeech);
+    startBargeInMonitor(myGen);
 
-    const onSpeechComplete = () => {
+    const finishAllSpeech = () => {
+      if (speechGenRef.current !== myGen) return;
+      stopBargeInMonitor();
       if (ttsSafetyTimerRef.current) {
         clearTimeout(ttsSafetyTimerRef.current);
         ttsSafetyTimerRef.current = null;
@@ -453,64 +573,89 @@ const useCallSession = ({
           if (activeCallRef.current && callStatusRef.current === 'Connected' && !isMutedRef.current && !busyTurnRef.current) {
             startListeningRef.current && startListeningRef.current();
           }
-        }, 250);
+        }, 200);
       } else {
         setCallPhase('muted');
       }
     };
 
-    const fallbackSpeak = () => {
-      startSafetyTimer();
-      const pitch = currentGenderMode === 'boyfriend' ? 0.94 : 1.1;
-      const lang = speechLangRef.current || 'en-IN';
-      if (window.SofiaAndroid && typeof window.SofiaAndroid.speakNative === 'function') {
-        window.__onNativeTtsDone = onSpeechComplete;
-        try {
-          const started = window.SofiaAndroid.speakNative.length >= 3
-            ? window.SofiaAndroid.speakNative(cleanSpeech, pitch, lang)
-            : window.SofiaAndroid.speakNative(cleanSpeech);
-          if (started) return;
-        } catch (e) {}
+    const speakNextChunk = () => {
+      if (speechGenRef.current !== myGen || !activeCallRef.current || callStatusRef.current !== 'Connected') return;
+      const chunk = speechQueueRef.current.shift();
+      if (!chunk) {
+        finishAllSpeech();
+        return;
       }
 
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
-        try {
-          const utter = new SpeechSynthesisUtterance(cleanSpeech);
-          utter.lang = lang;
-          utter.pitch = pitch;
-          utter.rate = 1.02;
-          utter.onend = onSpeechComplete;
-          utter.onerror = onSpeechComplete;
-          window.speechSynthesis.speak(utter);
-          return;
-        } catch (e) {}
+      const wordCount = chunk.split(/\s+/).length;
+      const onChunkDone = () => {
+        if (speechGenRef.current !== myGen) return;
+        if (ttsSafetyTimerRef.current) {
+          clearTimeout(ttsSafetyTimerRef.current);
+          ttsSafetyTimerRef.current = null;
+        }
+        window.__onNativeTtsDone = null;
+        speakNextChunk();
+      };
+      const startSafetyTimer = () => {
+        if (ttsSafetyTimerRef.current) clearTimeout(ttsSafetyTimerRef.current);
+        ttsSafetyTimerRef.current = setTimeout(onChunkDone, Math.max(3200, wordCount * 650));
+      };
+
+      const fallbackSpeak = () => {
+        startSafetyTimer();
+        const pitch = currentGenderMode === 'boyfriend' ? 0.94 : 1.1;
+        const lang = speechLangRef.current || 'en-IN';
+        if (window.SofiaAndroid && typeof window.SofiaAndroid.speakNative === 'function') {
+          window.__onNativeTtsDone = onChunkDone;
+          try {
+            const started = window.SofiaAndroid.speakNative.length >= 3
+              ? window.SofiaAndroid.speakNative(chunk, pitch, lang)
+              : window.SofiaAndroid.speakNative(chunk);
+            if (started) return;
+          } catch (e) {}
+        }
+
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+          try {
+            const utter = new SpeechSynthesisUtterance(chunk);
+            utter.lang = lang;
+            utter.pitch = pitch;
+            utter.rate = 1.02;
+            utter.onend = onChunkDone;
+            utter.onerror = onChunkDone;
+            window.speechSynthesis.speak(utter);
+            return;
+          } catch (e) {}
+        }
+
+        if (ttsSafetyTimerRef.current) clearTimeout(ttsSafetyTimerRef.current);
+        ttsSafetyTimerRef.current = setTimeout(onChunkDone, 1400);
+      };
+
+      if (window.LocalTinyTTS && window.LocalTinyTTS.isLoaded()) {
+        let fellBack = false;
+        const triggerOnce = () => {
+          if (!fellBack && speechGenRef.current === myGen && activeCallRef.current && callStatusRef.current === 'Connected') {
+            fellBack = true;
+            fallbackSpeak();
+          }
+        };
+        window.LocalTinyTTS.speak(chunk, {
+          onStarted: startSafetyTimer,
+          onEnded: onChunkDone,
+          onError: triggerOnce,
+        }).then((ok) => {
+          if (!ok) triggerOnce();
+        });
+        return;
       }
 
-      if (ttsSafetyTimerRef.current) clearTimeout(ttsSafetyTimerRef.current);
-      ttsSafetyTimerRef.current = setTimeout(onSpeechComplete, 1600);
+      fallbackSpeak();
     };
 
-    // Start safety timer only once Tiny TTS finishes synthesizing or falls back
-    if (window.LocalTinyTTS && window.LocalTinyTTS.isLoaded()) {
-      let fellBack = false;
-      const triggerOnce = () => {
-        if (!fellBack && activeCallRef.current && callStatusRef.current === 'Connected') {
-          fellBack = true;
-          fallbackSpeak();
-        }
-      };
-      window.LocalTinyTTS.speak(cleanSpeech, {
-        onStarted: startSafetyTimer,
-        onEnded: onSpeechComplete,
-        onError: triggerOnce,
-      }).then((ok) => {
-        if (!ok) triggerOnce();
-      });
-      return;
-    }
-
-    fallbackSpeak();
-  }, [stopListening, stopSpeaking, currentGenderMode]);
+    speakNextChunk();
+  }, [stopListening, stopSpeaking, stopBargeInMonitor, startBargeInMonitor, splitSpeechSentences, currentGenderMode]);
 
   const sendCallUtterance = useCallback(async (rawText, callOpts = {}) => {
     const text = (rawText || '').trim();
@@ -571,7 +716,9 @@ const useCallSession = ({
       onResult: (finalText) => {
         captureStopRef.current = null;
         if (finalText && activeCallRef.current) {
-          sendCallUtterance(finalText);
+          const isVideoCall = activeCallRef.current === 'Video';
+          const imageBase64 = isVideoCall ? captureVideoFrame() : null;
+          sendCallUtterance(finalText, { isVideoCall, imageBase64 });
         }
       },
       onPermission: (granted) => {
@@ -625,7 +772,7 @@ const useCallSession = ({
         }, delay);
       },
     });
-  }, [sendCallUtterance, stopListening]);
+  }, [sendCallUtterance, stopListening, captureVideoFrame]);
 
   startListeningRef.current = startListening;
 
@@ -650,6 +797,7 @@ const useCallSession = ({
     const kind = activeCallRef.current;
     const dur = callTimeRef.current;
     const wasConnected = callStatusRef.current === 'Connected';
+    callSessionIdRef.current += 1;
 
     if (connectTimerRef.current) {
       clearTimeout(connectTimerRef.current);
@@ -684,7 +832,11 @@ const useCallSession = ({
 
   const startCall = useCallback((kind = 'Voice') => {
     if (activeCallRef.current) return;
+    const sessionId = callSessionIdRef.current + 1;
+    callSessionIdRef.current = sessionId;
     emptyRetryCountRef.current = 0;
+    activeCallRef.current = kind;
+    callStatusRef.current = 'Calling...';
     setActiveCall(kind);
     setCallStatus('Calling...');
     setCallPhase('ringing');
@@ -696,6 +848,15 @@ const useCallSession = ({
     setSpeechAvailable(true);
     setSpeechStatusMsg('');
 
+    const fallbackToVoice = () => {
+      if (callSessionIdRef.current !== sessionId || activeCallRef.current !== 'Video') return;
+      activeCallRef.current = 'Voice';
+      setActiveCall('Voice');
+      if (onErrorToast) {
+        onErrorToast('Camera unavailable or permission denied. Continuing as voice call.');
+      }
+    };
+
     // Pre-request Android mic permission while ringing so connect -> listen (and Video cam prompt) doesn't collide
     let micAlreadyOk = true;
     try {
@@ -706,12 +867,18 @@ const useCallSession = ({
 
     if (kind === 'Video') {
       if (micAlreadyOk) {
-        startCallVideo();
+        startCallVideo().then((ok) => {
+          if (!ok) fallbackToVoice();
+        });
       } else {
         const prevHandler = window.__onNativeAudioPermission;
         window.__onNativeAudioPermission = (granted) => {
           if (typeof prevHandler === 'function') prevHandler(granted);
-          if (activeCallRef.current === 'Video') startCallVideo();
+          if (callSessionIdRef.current === sessionId && activeCallRef.current === 'Video') {
+            startCallVideo().then((ok) => {
+              if (!ok) fallbackToVoice();
+            });
+          }
         };
       }
     }
@@ -745,7 +912,9 @@ const useCallSession = ({
     } catch (e) {}
 
     connectTimerRef.current = setTimeout(() => {
+      if (callSessionIdRef.current !== sessionId || !activeCallRef.current) return;
       stopRingAudio();
+      callStatusRef.current = 'Connected';
       setCallStatus('Connected');
       durationIntervalRef.current = setInterval(() => setCallTime((p) => p + 1), 1000);
       const greeting = currentGenderMode === 'boyfriend'
@@ -753,7 +922,7 @@ const useCallSession = ({
         : `Heyy! Finally called me? Miss kar rahi thi tumhari aawaz.`;
       speakCallText(greeting);
     }, 1800);
-  }, [currentGenderMode, speakCallText, startCallVideo, stopRingAudio]);
+  }, [currentGenderMode, onErrorToast, speakCallText, startCallVideo, stopRingAudio]);
 
   const toggleMute = useCallback(() => {
     setIsMuted((prev) => {
@@ -827,7 +996,9 @@ const useCallSession = ({
     speechStatusMsg,
     speechLang,
     setSpeechLang,
+    bargeInActive,
     callVideoRef,
+    captureVideoFrame,
     startCall,
     endCall,
     tapCallOrb,

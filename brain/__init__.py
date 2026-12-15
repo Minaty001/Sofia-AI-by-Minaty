@@ -34,6 +34,10 @@ save_companion_profile = _brain_module.save_companion_profile
 
 # R is now in hinglish.py - re-export from there
 from .hinglish import (
+    DELHI_TZ_NAME,
+    delhi_now,
+    delhi_routine,
+    delhi_time_context,
     RESPONSE_TEMPLATES as R,
     BOYFRIEND_TEMPLATES,
     fix_hinglish_gender,
@@ -80,6 +84,10 @@ __all__ = [
     "load_companion_profile",
     "save_companion_profile",
     # from brain.hinglish
+    "DELHI_TZ_NAME",
+    "delhi_now",
+    "delhi_routine",
+    "delhi_time_context",
     "fix_hinglish_gender",
     "detect_register",
     "get_time_greeting",

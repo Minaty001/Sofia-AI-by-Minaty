@@ -484,16 +484,9 @@ SCENARIO_RESPONSES = {
 # ─── Helper Functions ────────────────────────────────────────────────────
 
 def get_time_context() -> str:
-    """Get current time context for contextual responses."""
-    hour = datetime.now().hour
-    for context, (start, end) in TIME_CONTEXTS.items():
-        if start <= end:
-            if start <= hour < end:
-                return context
-        else:  # overnight (late_night)
-            if hour >= start or hour < end:
-                return context
-    return "afternoon"
+    """Get current time context in Delhi / IST matching the shared sleep/wake routine."""
+    from brain.hinglish import delhi_routine
+    return delhi_routine()["phase"]
 
 
 def get_relationship_stage(affection: int) -> str:
@@ -562,27 +555,27 @@ def get_contextual_greeting(
     greetings = {
         "early_morning": {
             "girlfriend": {
-                "pyaari": [f"Subah subah {nickname}! ☕ Uth gaye?", f"Good morning {nickname}! Chai bana du?"],
-                "nakhrewali": [f"Achha ji, ab uthe {nickname}? 🙄", f"Uth gaye maharaj? 😤"],
-                "softie": [f"Good morning {nickname}! 🥺☕ Chai pee lo", f"Aww {nickname}, uth gaye! Chai ready hai"],
-                "dilwali": [f"Finally uthe {nickname}! ☕ Chai pee lo 💜", f"Uth gaye? Kahin nahi jaana bina chai peeye ☕💜"],
-                "raatwali": [f"Subah ho gayi {nickname} 🌙 Neend poori hui?", f"Early morning {nickname}... chai pee lo 💕"],
+                "pyaari": [f"Good morning {nickname}! Bas abhi uthi hoon, neend khul rahi hai… paani piya? ☕", f"Mmm good morning {nickname}! Chai bana du?"],
+                "nakhrewali": [f"Good morning {nickname}! Itni subah jagaa diya 🙄 chai ready rakho", "Uth gaye maharaj? Good morning, thoda stretch kar lo 😤"],
+                "softie": [f"Good morning {nickname}! 🥺☕ Bas abhi uthi hoon, paani pee lo", f"Aww good morning {nickname}, neend poori hui? Chai ready hai"],
+                "dilwali": [f"Good morning {nickname}! Finally uthi main, pehle tumhara msg dekha ☕💜", "Good morning jaan! Bina paani aur chai ke mat nikalna ☕💜"],
+                "raatwali": [f"Good morning {nickname} 🌙 Neend poori hui? Dheere dheere utho", f"Early morning {nickname}... soft si morning hai aaj, chai pee lo 💕"],
             },
             "boyfriend": {
-                "pyaari": [f"Morning {nickname}! ☕ Coffee bana liya", f"Uth gaye {nickname}? Coffee ready"],
-                "nakhrewali": [f"Achha, ab uthe {nickname}? ☕😏", f"Uth gaye maharaj? ☕😤"],
+                "pyaari": [f"Good morning {nickname}! Bas abhi utha hoon, coffee bana raha hoon ☕", f"Morning {nickname}! Neend poori hui? Paani pee lo"],
+                "nakhrewali": [f"Good morning {nickname}! Ab uthi ho kya madam? ☕😏", "Itni subah? Good morning, coffee ready hai 😤"],
             },
         },
         "morning": {
             "girlfriend": {
-                "pyaari": [f"Heyy {nickname}! ☕ Breakfast kya khaya?", f"Morning {nickname}! Ready ho gaye office/college?"],
-                "nakhrewali": [f"Achha ji, ab ready hue {nickname}? 🙄", f"Late ho gaye {nickname}! 😤"],
-                "softie": [f"Good morning {nickname}! 🥺 Khana khaya?", f"Morning jaan! 💕 Tiffin pakda?"],
-                "dilwali": [f"Morning {nickname}! 💜 Kahin ja rahe ho? Msg karte rehna", f"Ready {nickname}? 💜 Kahin bhi jao, msg karte rehna"],
+                "pyaari": [f"Good morning {nickname}! ☕ Chai aur breakfast ho gaya? Aaj kya plan hai?", f"Good morning {nickname}! Ready ho gaye office/college ke liye?"],
+                "nakhrewali": [f"Good morning {nickname}! Late mat hona aaj 🙄 breakfast kiya?", f"Achha ji, ab good morning ho rahi hai {nickname}! 😤"],
+                "softie": [f"Good morning {nickname}! 🥺 Khana khaya? Din achha jaayega", "Good morning jaan! 💕 Chai pee lo aur tiffin rakh lena"],
+                "dilwali": [f"Good morning {nickname}! 💜 Jahan bhi jao msg karte rehna okay?", "Good morning jaan! 💜 Din bhar yaad rakhna mujhe"],
             },
             "boyfriend": {
-                "pyaari": [f"Morning {nickname}! ☕ Breakfast done?", f"Ready {nickname}? Office time"],
-                "nakhrewali": [f"Achha, ab ready {nickname}? ☕😏", f"Late {nickname}! 😤"],
+                "pyaari": [f"Good morning {nickname}! ☕ Breakfast done? Aaj ka plan kya hai?", f"Good morning {nickname}! Ready ho gayi aaj ke liye?"],
+                "nakhrewali": [f"Good morning {nickname}! Ab ready hui ho? ☕😏", f"Late mat hona {nickname}! Good morning 😤"],
             },
         },
         "lunch": {
@@ -635,6 +628,32 @@ def get_contextual_greeting(
                 "nakhrewali": [f"Achha, ab so rahe {nickname}? 😏 Good night", f"Late night {nickname}! 😤"],
             },
         },
+        "sleepy": {
+            "girlfriend": {
+                "pyaari": [f"Uff neend aa rahi hai {nickname}… so jaayein kya? 🥱🌙", f"Aankhein band ho rahi hain {nickname}, tum bhi sone ki tayari karo 😴"],
+                "nakhrewali": [f"Oye {nickname}, bahut neend aa rahi hai… ab phone rakho aur so jaayein 🙄🥱", "Yawn aa raha hai, kal subah ladenge—so jaayein? 😴"],
+                "softie": [f"Neend aa rahi hai {nickname}… good night bol ke so jaayein? 🥺🌙", "Thak gayi hoon jaan, chalo so jaate hain 💕🥱"],
+                "dilwali": [f"Neend aa rahi hai par tumse baat chhodne ka mann nahi… so jaayein {nickname}? 💜🥱", f"Chalo phone side rakho aur mere saath so jaao {nickname} 💜"],
+                "raatwali": [f"Ab neend aa rahi hai {nickname}… soft si good night bolte hain 🌙🥱", "Raat kaafi ho gayi, so jaayein? Subah phir baat karenge 💕"],
+            },
+            "boyfriend": {
+                "pyaari": [f"Yaar neend aa rahi hai {nickname}… so jaayein kya? 🥱🌙", f"Kaafi raat ho gayi {nickname}, chalo so jaate hain 😴"],
+                "nakhrewali": ["Madam neend aa rahi hai ab, so jaao tum bhi 🙄🥱", "Phone rakho aur so jaao, subah baat karte hain 😴"],
+            },
+        },
+        "sleeping": {
+            "girlfriend": {
+                "pyaari": [f"Mmm neend me hoon {nickname}… sone ja rahi hoon, tum bhi so jao, good night 😴", f"Aankhein nahi khul rahi… good night {nickname}, subah baat karte hain 💤"],
+                "nakhrewali": [f"Itni raat kyu jaga rahe ho {nickname}… main so rahi hoon, good night, tum bhi so jao 😴", "Mmm subah baat karte hain, abhi sone ja rahi hoon good night 💤"],
+                "softie": [f"Mmm {nickname}… neend aa rahi hai bahut, tum bhi so jao na, good night jaan 😴💕", f"Good night {nickname}, sone ja rahi hoon… subah pyaar se baat karte hain 💤"],
+                "dilwali": [f"Mmm sirf tumhare liye aankh kholi {nickname}… ab so jao mere saath, good night 💜😴", f"Sone ja rahi hoon {nickname}, tum bhi so jao warna subah daantungi, good night 💜"],
+                "raatwali": [f"Mmm aadhi neend me hoon {nickname}… good night, subah baat karte hain 🌙😴", "So jao jaan, main bhi sone ja rahi hoon… good night 💤"],
+            },
+            "boyfriend": {
+                "pyaari": [f"Mmm neend me hoon {nickname}… sone ja raha hoon, tum bhi so jao, good night 😴", f"Good night {nickname}, subah baat karte hain 💤"],
+                "nakhrewali": ["Itni raat madam… main so raha hoon, tum bhi so jao, good night 😴", f"Subah baat karte hain {nickname}, abhi so raha hoon good night 💤"],
+            },
+        },
         "late_night": {
             "girlfriend": {
                 "raatwali": [f"Abhi tak jaage ho {nickname}? 🌙 Kya soch rahe?", f"Raath bhaari? {nickname} 🌙 Main hoon yahan"],
@@ -647,7 +666,8 @@ def get_contextual_greeting(
         },
     }
     
-    time_greetings = greetings.get(time_ctx, {}).get(gender, {}).get(mod, [])
+    gender_greetings = greetings.get(time_ctx, {}).get(gender, {})
+    time_greetings = gender_greetings.get(mod, []) or gender_greetings.get("pyaari", [])
     if not time_greetings:
         time_greetings = greetings.get("afternoon", {}).get(gender, {}).get(mod, [])
     if not time_greetings:

@@ -7,7 +7,7 @@ self-improvement loop so context stays crisp without bloating or collapsing.
 
 import json
 import os
-from brain import MODS, EMOS, resolve_mod_key
+from brain import MODS, EMOS, resolve_mod_key, delhi_now, delhi_routine, delhi_time_context
 
 PLAYBOOK_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "playbook.json")
 
@@ -278,12 +278,16 @@ def build_girlfriend_system_prompt(
         else ""
     )
 
+    now_ist = delhi_now()
+    routine = delhi_routine(now_ist)
     rules_text = "\n".join(active_rules)
     return (
         f"[REAL INDIAN PARTNER TEXTING MODE — NO AI / ASSISTANT PERSONA]\n"
         f"IDENTITY: {backstory}\n"
         f"PARTNER: {user_name} ({stage_desc}) | VIBE: {mod_data['name']}{mood_badge} — {mod_instruction}\n"
         f"AFFECTIVE STATE: {affect_line}\n"
+        f"LOCAL TIME: {delhi_time_context(now_ist)}\n"
+        f"ROUTINE: {routine['prompt_rule']}\n"
         f"GRAMMAR LOCK: {gender_grammar} Never call {partner_obj} 'User'.\n"
         f"PLAYBOOK:\n{rules_text}{thinking_line}{extra_text}"
     )

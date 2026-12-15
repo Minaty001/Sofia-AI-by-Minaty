@@ -37,7 +37,7 @@ Install by opening the downloaded `.apk` and allowing installs from your browser
 - **6 Personality Modes** — Pyaari (`friendly`), Nakhrewali (`tsundere`), Sorted (`senpai`), Dil-Wali (`yandere`), Softie (`dere`), Raat-Wali (`emo`) — automatically adapted for Girlfriend & Boyfriend modes
 - **Offline Tiny Neural Voice (TTS)** — 6 quantized Piper ONNX voices supporting Hindi, Hinglish & English with hardware-aware device recommender ([local_tts.js](local_tts.js), `vendor/tts/`)
 - **Girlfriend / Boyfriend Toggle** — Adapts persona details, few-shot anchors, and Hindi/Hinglish grammar rules (`harness/`)
-- **Multi-Provider Free LLMs** — **Pollinations AI** (free, no API key needed), **Groq**, **OpenRouter**, and **OpenCode Zen** with automatic failover
+- **Multi-Provider Free LLMs** — **Pollinations AI** (free, no API key needed), **Groq**, **OpenRouter**, **OpenCode Zen**, and **NVIDIA NIM** (vision/video-call support) with automatic failover
 - **On-Device Tiny Local AI (10M–500M GGUF)** — Download and run tiny quantized models directly inside the browser or APK using WebAssembly ([local_ai.js](local_ai.js) + `vendor/wllama/`)
 - **Kaggle FER-2013 Facial Emotion Recognition** — On-device webcam/selfie emotion classification (`models/fer_weights.json`, `fer_inference.js`, `emotion/fer_model.py`)
 - **Voice & Video Call Mode** — Turn-based voice & camera calls with native Android `TextToSpeech`/`SpeechRecognizer` bridge ([MainActivity.java](android/src/com/sofia/companion/MainActivity.java)) and Web Speech fallback ([ui/callManager.jsx](ui/callManager.jsx))
@@ -128,7 +128,7 @@ If you explicitly expose the server over Wi-Fi/LAN (`HOST=0.0.0.0`), set `APP_AU
 | `PORT` | Server port | `8000` |
 | `HOST` | Bind address (`127.0.0.1` local, `0.0.0.0` LAN) | `127.0.0.1` |
 | `APP_AUTH_TOKEN` | Required token for sensitive endpoints from LAN clients | `""` |
-| `API_PROVIDER` | Default provider (`pollinations`, `groq`, `openrouter`, `opencode_zen`) | `pollinations` |
+| `API_PROVIDER` | Default provider (`pollinations`, `groq`, `openrouter`, `opencode_zen`, `nvidia`) | `pollinations` |
 | `POLLINATIONS_MODEL` | Pollinations model | `openai-fast` |
 | `GROQ_API_KEY` | Groq API key (optional) | `""` |
 | `GROQ_MODEL` | Groq model | `qwen/qwen3.8-27b` |
@@ -136,6 +136,8 @@ If you explicitly expose the server over Wi-Fi/LAN (`HOST=0.0.0.0`), set `APP_AU
 | `OPENROUTER_MODEL` | OpenRouter model | `google/gemma-4-31b-it:free` |
 | `OPENCODE_ZEN_API_KEY` | OpenCode Zen API key (optional) | `""` |
 | `OPENCODE_ZEN_MODEL` | OpenCode Zen model | `deepseek-v4.1-flash-free` |
+| `NVIDIA_API_KEY` | NVIDIA NIM API key (optional, enables vision auto-routing) | `""` |
+| `NVIDIA_MODEL` | NVIDIA NIM model | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` |
 | `DATA_DIR` | Data directory path (useful for Docker volumes) | `""` |
 
 ---
@@ -189,7 +191,7 @@ This repository is **public**. Do not commit secrets, keystores, or signing pass
 ## 🙏 Credits & Acknowledgements
 
 - **[@Minaty001](https://github.com/Minaty001)** — Original creator of [`Minaty001/girlfriend`](https://github.com/Minaty001/girlfriend)
-- [Pollinations AI](https://pollinations.ai), [Groq](https://console.groq.com), [OpenRouter](https://openrouter.ai), [OpenCode Zen](https://opencode.ai/zen) — Free LLM endpoints
+- [Pollinations AI](https://pollinations.ai), [Groq](https://console.groq.com), [OpenRouter](https://openrouter.ai), [OpenCode Zen](https://opencode.ai/zen), [NVIDIA NIM](https://build.nvidia.com/explore/discover) — Free & developer LLM endpoints
 - [wllama](https://github.com/ngxson/wllama) & `llama.cpp` — WebAssembly local GGUF inference
 - [FastAPI](https://fastapi.tiangolo.com), [React](https://react.dev), [Tailwind CSS](https://tailwindcss.com)
 

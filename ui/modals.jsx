@@ -55,9 +55,9 @@ const FerScannerModal = ({
 
   return (
     <ModalDialog isOpen={isOpen} onClose={onClose} titleId="fer-modal-title" maxWidth="max-w-md">
-      <div className="flex items-center justify-between border-b border-pastelPink-200/40 dark:border-plum-800 pb-3 mb-4 shrink-0">
+      <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#2A3942] pb-3 mb-4 shrink-0">
         <div>
-          <h2 id="fer-modal-title" className="font-heading font-bold text-lg text-slate-900 dark:text-white">
+          <h2 id="fer-modal-title" className="font-heading font-bold text-lg text-[#111B21] dark:text-[#E9EDEF]">
             FER-2013 Mood Scan
           </h2>
           <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
@@ -67,7 +67,7 @@ const FerScannerModal = ({
         <button
           type="button"
           onClick={onClose}
-          className="touch-target flex items-center justify-center rounded-full hover:bg-pastelPink-100/70 dark:hover:bg-plum-800 btn-press"
+          className="touch-target flex items-center justify-center rounded-full hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] text-[#54656F] dark:text-[#D1D7DB] btn-press"
           aria-label="Close mood scanner"
         >
           <Icon name="x" className="w-5 h-5" />
@@ -80,16 +80,16 @@ const FerScannerModal = ({
             <button
               type="button"
               onClick={() => onStartCamera()}
-              className="min-h-[44px] rounded-xl bg-pastelPink-500 hover:bg-pastelPink-600 dark:bg-plum-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 px-2 btn-press"
+              className="min-h-[44px] rounded-xl bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A] text-xs font-bold flex items-center justify-center gap-1.5 px-2 btn-press"
             >
               <Icon name="camera" className="w-4 h-4 shrink-0" />
               <span>Live Cam</span>
             </button>
-            <label className="min-h-[44px] rounded-xl border border-emerald-400/70 dark:border-emerald-700 text-emerald-700 dark:text-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/30 text-xs font-bold flex items-center justify-center cursor-pointer hover:bg-emerald-100/70 px-2 btn-press">
+            <label className="min-h-[44px] rounded-xl border border-[#008069]/40 dark:border-[#00A884]/50 text-[#008069] dark:text-[#00A884] bg-[#D9FDD3]/40 dark:bg-[#005C4B]/30 text-xs font-bold flex items-center justify-center cursor-pointer hover:bg-[#D9FDD3]/70 dark:hover:bg-[#005C4B]/50 px-2 btn-press">
               <span>Snap Photo</span>
               <input type="file" accept="image/*" capture="user" className="hidden" onChange={handleFilePick} />
             </label>
-            <label className="min-h-[44px] rounded-xl border border-pastelPink-300 dark:border-plum-600 text-pastelPink-700 dark:text-plum-100 text-xs font-bold flex items-center justify-center cursor-pointer hover:bg-pastelPink-50 dark:hover:bg-plum-800 px-2 btn-press">
+            <label className="min-h-[44px] rounded-xl border border-slate-300 dark:border-[#2A3942] text-[#111B21] dark:text-[#E9EDEF] text-xs font-bold flex items-center justify-center cursor-pointer hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] px-2 btn-press">
               <span>Gallery</span>
               <input type="file" accept="image/*" className="hidden" onChange={handleFilePick} />
             </label>
@@ -100,14 +100,14 @@ const FerScannerModal = ({
               type="button"
               onClick={() => onAnalyze(null, true, { silent: false })}
               disabled={ferBusy}
-              className="col-span-2 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold btn-press"
+              className="col-span-2 min-h-[44px] rounded-xl bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A] text-xs font-bold btn-press"
             >
               {ferBusy ? 'Scanning...' : 'Capture & Detect'}
             </button>
             <button
               type="button"
               onClick={onToggleLiveScan}
-              className={`min-h-[44px] rounded-xl text-xs font-bold border btn-press ${liveScanActive ? 'bg-pastelPink-500 text-white border-pastelPink-500' : 'border-pastelPink-300 dark:border-plum-600 text-slate-700 dark:text-plum-100'}`}
+              className={`min-h-[44px] rounded-xl text-xs font-bold border btn-press ${liveScanActive ? 'bg-[#008069] dark:bg-[#00A884] text-white dark:text-[#0B141A] border-[#008069] dark:border-[#00A884]' : 'border-slate-300 dark:border-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]'}`}
             >
               {liveScanActive ? 'Auto: ON' : 'Auto: OFF'}
             </button>
@@ -115,7 +115,7 @@ const FerScannerModal = ({
               <button
                 type="button"
                 onClick={onToggleFacing}
-                className="flex-1 min-h-[44px] rounded-xl border border-pastelPink-300 dark:border-plum-600 text-xs font-bold btn-press"
+                className="flex-1 min-h-[44px] rounded-xl border border-slate-300 dark:border-[#2A3942] text-[#111B21] dark:text-[#E9EDEF] text-xs font-bold btn-press"
                 title="Switch front/back camera"
               >
                 Flip
@@ -123,7 +123,7 @@ const FerScannerModal = ({
               <button
                 type="button"
                 onClick={onStopCamera}
-                className="flex-1 min-h-[44px] rounded-xl border border-red-300 dark:border-red-800 text-red-600 dark:text-red-300 text-xs font-bold btn-press"
+                className="flex-1 min-h-[44px] rounded-xl border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 text-xs font-bold btn-press"
               >
                 Stop
               </button>
@@ -181,22 +181,22 @@ const FerScannerModal = ({
         )}
 
         {ferResult && (
-          <div className="space-y-2.5 bg-pastelPink-50/70 dark:bg-plum-900/60 p-3.5 rounded-2xl border border-pastelPink-200 dark:border-plum-700">
+          <div className="space-y-2.5 bg-[#F0F2F5] dark:bg-[#202C33] p-3.5 rounded-2xl border border-slate-200 dark:border-[#2A3942]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="text-lg">{ferResult.emoji || '😊'}</span>
                 <div>
-                  <span className="text-sm font-bold text-slate-900 dark:text-white capitalize">
+                  <span className="text-sm font-bold text-[#111B21] dark:text-[#E9EDEF] capitalize">
                     {ferResult.emotion}
                   </span>
                   {ferResult.secondary && ferResult.secondary.confidence > 0.14 && (
-                    <span className="ml-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-white/70 dark:bg-plum-950/80 text-slate-600 dark:text-plum-200 capitalize">
+                    <span className="ml-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-white dark:bg-[#111B21] text-[#3B4A54] dark:text-[#D1D7DB] capitalize">
                       +{ferResult.secondary.emotion}
                     </span>
                   )}
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold text-pastelPink-700 dark:text-plum-200">
+              <span className="text-xs font-mono font-bold text-[#008069] dark:text-[#00A884]">
                 {Math.round(ferResult.confidence * 100)}% conf
               </span>
             </div>
@@ -205,9 +205,9 @@ const FerScannerModal = ({
                 .sort((a, b) => b[1] - a[1])
                 .map(([lbl, prob]) => (
                   <div key={lbl} className="flex items-center gap-2 text-xs">
-                    <span className="w-20 capitalize text-slate-800 dark:text-plum-100">{lbl}</span>
-                    <div className="flex-1 h-2 bg-white dark:bg-plum-950 rounded-full overflow-hidden">
-                      <div className="h-full bg-pastelPink-500 dark:bg-plum-400 transition-all duration-150" style={{ width: `${Math.round(prob * 100)}%` }} />
+                    <span className="w-20 capitalize text-[#111B21] dark:text-[#E9EDEF]">{lbl}</span>
+                    <div className="flex-1 h-2 bg-white dark:bg-[#111B21] rounded-full overflow-hidden">
+                      <div className="h-full bg-[#008069] dark:bg-[#00A884] transition-all duration-150" style={{ width: `${Math.round(prob * 100)}%` }} />
                     </div>
                     <span className="w-10 text-right font-mono text-[11px]">{Math.round(prob * 100)}%</span>
                   </div>
@@ -217,14 +217,14 @@ const FerScannerModal = ({
               <button
                 type="button"
                 onClick={onSyncChat}
-                className="flex-1 min-h-[44px] rounded-xl bg-pastelPink-500 hover:bg-pastelPink-600 dark:bg-plum-500 text-white text-xs font-bold btn-press"
+                className="flex-1 min-h-[44px] rounded-xl bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A] text-xs font-bold btn-press"
               >
                 Share Mood with {companionName}
               </button>
               <button
                 type="button"
                 onClick={onClearScan}
-                className="px-3.5 min-h-[44px] rounded-xl border border-pastelPink-300 dark:border-plum-600 text-xs font-bold text-slate-700 dark:text-plum-100 btn-press"
+                className="px-3.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-[#2A3942] text-xs font-bold text-[#111B21] dark:text-[#E9EDEF] hover:bg-white/70 dark:hover:bg-[#2A3942] btn-press"
               >
                 Clear
               </button>
@@ -239,14 +239,14 @@ const FerScannerModal = ({
 // ─── Virtual Gift Tray Modal ────────────────────────────────────────
 const GiftTrayModal = ({ isOpen, onClose, companionName, giftNote, onChangeGiftNote, onSendGift }) => (
   <ModalDialog isOpen={isOpen} onClose={onClose} titleId="gift-modal-title" maxWidth="max-w-md">
-    <div className="flex items-center justify-between border-b border-pastelPink-200/40 dark:border-plum-800 pb-3 mb-4 shrink-0">
-      <h2 id="gift-modal-title" className="font-heading font-bold text-lg text-slate-900 dark:text-white">
+    <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#2A3942] pb-3 mb-4 shrink-0">
+      <h2 id="gift-modal-title" className="font-heading font-bold text-lg text-[#111B21] dark:text-[#E9EDEF]">
         Send a Gift to {companionName}
       </h2>
       <button
         type="button"
         onClick={onClose}
-        className="touch-target flex items-center justify-center rounded-full hover:bg-pastelPink-100/70 dark:hover:bg-plum-800 btn-press"
+        className="touch-target flex items-center justify-center rounded-full hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] text-[#54656F] dark:text-[#D1D7DB] btn-press"
         aria-label="Close gifts"
       >
         <Icon name="x" className="w-5 h-5" />
@@ -260,7 +260,7 @@ const GiftTrayModal = ({ isOpen, onClose, companionName, giftNote, onChangeGiftN
         onChange={(e) => onChangeGiftNote(e.target.value)}
         placeholder="Add an optional sweet note..."
         aria-label="Gift note"
-        className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+        className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF] placeholder-[#54656F] dark:placeholder-[#98A8B2]"
       />
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         {GIFTS.map((g) => (
@@ -268,11 +268,11 @@ const GiftTrayModal = ({ isOpen, onClose, companionName, giftNote, onChangeGiftN
             key={g.id}
             type="button"
             onClick={() => onSendGift(g)}
-            className="p-3 rounded-2xl border border-pastelPink-200/80 dark:border-plum-700 bg-cream-50 dark:bg-plum-900/60 hover:border-pastelPink-500 flex flex-col items-center gap-1 min-h-[76px] btn-press"
+            className="p-3 rounded-2xl border border-slate-200 dark:border-[#2A3942] bg-[#F0F2F5] dark:bg-[#202C33] hover:border-[#008069] dark:hover:border-[#00A884] flex flex-col items-center gap-1 min-h-[76px] btn-press"
           >
             <span className="text-2xl" aria-hidden="true">{g.emoji}</span>
-            <span className="text-xs font-bold text-slate-900 dark:text-plum-100">{g.label}</span>
-            <span className="text-[11px] font-medium text-pastelPink-600 dark:text-plum-300">+{g.points} pts</span>
+            <span className="text-xs font-bold text-[#111B21] dark:text-[#E9EDEF]">{g.label}</span>
+            <span className="text-[11px] font-semibold text-[#008069] dark:text-[#00A884]">+{g.points} pts</span>
           </button>
         ))}
       </div>
@@ -321,12 +321,13 @@ const SettingsModal = ({
   tinyAiStatus,
   onOpenTinyTts,
   tinyTtsStatus,
+  notifProps,
   onSave,
 }) => (
   <ModalDialog isOpen={isOpen} onClose={onClose} titleId="settings-modal-title" maxWidth="max-w-lg">
-    <div className="flex items-center justify-between border-b border-pastelPink-200/40 dark:border-plum-800 pb-3 mb-4 shrink-0">
+    <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#2A3942] pb-3 mb-4 shrink-0">
       <div>
-        <h2 id="settings-modal-title" className="font-heading font-bold text-lg text-slate-900 dark:text-white">
+        <h2 id="settings-modal-title" className="font-heading font-bold text-lg text-[#111B21] dark:text-[#E9EDEF]">
           Settings & Free AI
         </h2>
         <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
@@ -336,7 +337,7 @@ const SettingsModal = ({
       <button
         type="button"
         onClick={onClose}
-        className="touch-target flex items-center justify-center rounded-full hover:bg-pastelPink-100/70 dark:hover:bg-plum-800 btn-press"
+        className="touch-target flex items-center justify-center rounded-full hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] text-[#54656F] dark:text-[#D1D7DB] btn-press"
         aria-label="Close settings"
       >
         <Icon name="x" className="w-5 h-5" />
@@ -345,15 +346,15 @@ const SettingsModal = ({
 
     <div className="space-y-4 overflow-y-auto pr-1 flex-1">
       <div>
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-plum-200 block mb-1.5">Theme</span>
-        <div className="grid grid-cols-2 gap-1.5 bg-cream-200/80 dark:bg-plum-900 p-1 rounded-xl">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#3B4A54] dark:text-[#D1D7DB] block mb-1.5">Theme</span>
+        <div className="grid grid-cols-2 gap-1.5 bg-[#F0F2F5] dark:bg-[#202C33] p-1 rounded-xl">
           {['light', 'dark'].map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setTempTheme(t)}
               className={`min-h-[42px] rounded-lg text-xs font-bold capitalize btn-press ${
-                tempTheme === t ? 'bg-white dark:bg-plum-600 text-pastelPink-600 dark:text-white shadow-sm' : 'text-slate-700 dark:text-plum-200'
+                tempTheme === t ? 'bg-white dark:bg-[#00A884] text-[#008069] dark:text-[#0B141A] shadow-sm' : 'text-[#3B4A54] dark:text-[#D1D7DB]'
               }`}
             >
               {t} Mode
@@ -363,8 +364,8 @@ const SettingsModal = ({
       </div>
 
       <div>
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-plum-200 block mb-1.5">Execution Mode</span>
-        <div className="grid grid-cols-2 gap-1.5 bg-cream-200/80 dark:bg-plum-900 p-1 rounded-xl">
+        <span className="text-xs font-bold uppercase tracking-wider text-[#3B4A54] dark:text-[#D1D7DB] block mb-1.5">Execution Mode</span>
+        <div className="grid grid-cols-2 gap-1.5 bg-[#F0F2F5] dark:bg-[#202C33] p-1 rounded-xl">
           {[
             { id: 'direct', label: 'Direct Cloud' },
             { id: 'tiny_local', label: 'Tiny AI (10M–500M)' },
@@ -376,7 +377,7 @@ const SettingsModal = ({
               type="button"
               onClick={() => setTempMode(m.id)}
               className={`min-h-[42px] px-2 rounded-lg text-xs font-bold btn-press ${
-                tempMode === m.id ? 'bg-white dark:bg-plum-600 text-pastelPink-600 dark:text-white shadow-sm' : 'text-slate-700 dark:text-plum-200'
+                tempMode === m.id ? 'bg-white dark:bg-[#00A884] text-[#008069] dark:text-[#0B141A] shadow-sm' : 'text-[#3B4A54] dark:text-[#D1D7DB]'
               }`}
             >
               {m.label}
@@ -386,10 +387,10 @@ const SettingsModal = ({
       </div>
 
       {tempMode === 'tiny_local' && (
-        <div className="p-3.5 rounded-2xl bg-pastelPink-50/70 dark:bg-plum-900/60 border border-pastelPink-200 dark:border-plum-700 space-y-2.5">
+        <div className="p-3.5 rounded-2xl bg-[#F0F2F5] dark:bg-[#202C33] border border-slate-200 dark:border-[#2A3942] space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-bold text-slate-900 dark:text-white">On-Device Tiny GGUF Engine</p>
+              <p className="text-xs font-bold text-[#111B21] dark:text-[#E9EDEF]">On-Device Tiny GGUF Engine</p>
               <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
                 {tinyAiStatus?.loaded ? `Active: ${tinyAiStatus.name}` : tinyAiStatus?.savedUrl ? 'Cached model available — tap to load' : 'Download a 10M–500M model inside APK'}
               </p>
@@ -398,7 +399,7 @@ const SettingsModal = ({
           <button
             type="button"
             onClick={onOpenTinyAi}
-            className="w-full min-h-[44px] rounded-xl bg-pastelPink-500 hover:bg-pastelPink-600 dark:bg-plum-600 text-white text-xs font-bold flex items-center justify-center gap-2 btn-press"
+            className="w-full min-h-[44px] rounded-xl bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A] text-xs font-bold flex items-center justify-center gap-2 btn-press"
           >
             <Icon name="download" className="w-4 h-4" />
             <span>Open Tiny AI Model Downloader</span>
@@ -409,7 +410,7 @@ const SettingsModal = ({
       {tempMode === 'backend' && (
         <div className="space-y-2">
           <div>
-            <label htmlFor="cfg-backend-url" className="text-xs font-semibold text-slate-800 dark:text-plum-100 block mb-1">
+            <label htmlFor="cfg-backend-url" className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF] block mb-1">
               FastAPI Server URL
             </label>
             <input
@@ -417,11 +418,11 @@ const SettingsModal = ({
               type="url"
               value={tempBackendUrl}
               onChange={(e) => setTempBackendUrl(e.target.value)}
-              className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+              className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
             />
           </div>
           <div>
-            <label htmlFor="cfg-auth-token" className="text-xs font-semibold text-slate-800 dark:text-plum-100 block mb-1">
+            <label htmlFor="cfg-auth-token" className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF] block mb-1">
               Server Auth Token (Optional for LAN)
             </label>
             <input
@@ -430,15 +431,15 @@ const SettingsModal = ({
               value={tempAuthToken || ''}
               onChange={(e) => setTempAuthToken && setTempAuthToken(e.target.value)}
               placeholder="APP_AUTH_TOKEN if set on server"
-              className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+              className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF] placeholder-[#54656F] dark:placeholder-[#98A8B2]"
             />
           </div>
         </div>
       )}
 
       {(tempMode === 'direct' || tempMode === 'backend') && (
-        <div className="space-y-3 p-3.5 rounded-2xl bg-pastelPink-50/70 dark:bg-plum-900/60 border border-pastelPink-200 dark:border-plum-700">
-          <span className="text-xs font-bold uppercase tracking-wider text-pastelPink-700 dark:text-plum-200 block">
+        <div className="space-y-3 p-3.5 rounded-2xl bg-[#F0F2F5] dark:bg-[#202C33] border border-slate-200 dark:border-[#2A3942]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#008069] dark:text-[#00A884] block">
             Free API Provider
           </span>
           <div className="grid grid-cols-2 gap-1.5">
@@ -449,8 +450,8 @@ const SettingsModal = ({
                 onClick={() => setTempApiProvider(p.id)}
                 className={`min-h-[46px] px-3 py-2 rounded-xl border text-left btn-press ${
                   tempApiProvider === p.id
-                    ? 'border-pastelPink-500 bg-white dark:bg-plum-700 text-pastelPink-700 dark:text-white shadow-sm'
-                    : 'border-pastelPink-200/70 dark:border-plum-800 text-slate-800 dark:text-plum-200'
+                    ? 'border-[#008069] dark:border-[#00A884] bg-white dark:bg-[#005C4B] text-[#008069] dark:text-[#E9EDEF] shadow-sm'
+                    : 'border-slate-200 dark:border-[#2A3942] text-[#111B21] dark:text-[#D1D7DB] hover:bg-white/60 dark:hover:bg-[#2A3942]/60'
                 }`}
               >
                 <div className="text-xs font-bold">{p.name}</div>
@@ -469,7 +470,7 @@ const SettingsModal = ({
                 id="cfg-poll-model"
                 value={tempPollinationsModel}
                 onChange={(e) => setTempPollinationsModel(e.target.value)}
-                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               >
                 {FREE_PROVIDERS.pollinations.models.map((m) => (
                   <option key={m.id} value={m.id}>{m.label}</option>
@@ -489,14 +490,14 @@ const SettingsModal = ({
                 value={tempGroqKey}
                 onChange={(e) => setTempGroqKey(e.target.value)}
                 placeholder="gsk_..."
-                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               />
               <label htmlFor="cfg-groq-model" className="text-xs font-semibold block">Groq Model</label>
               <select
                 id="cfg-groq-model"
                 value={tempGroqModel}
                 onChange={(e) => setTempGroqModel(e.target.value)}
-                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               >
                 {FREE_PROVIDERS.groq.models.map((m) => (
                   <option key={m.id} value={m.id}>{m.label}</option>
@@ -514,14 +515,14 @@ const SettingsModal = ({
                 value={tempOpenrouterKey}
                 onChange={(e) => setTempOpenrouterKey(e.target.value)}
                 placeholder="sk-or-..."
-                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               />
               <label htmlFor="cfg-or-model" className="text-xs font-semibold block">OpenRouter Free Model</label>
               <select
                 id="cfg-or-model"
                 value={tempOpenrouterModel}
                 onChange={(e) => setTempOpenrouterModel(e.target.value)}
-                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               >
                 {FREE_PROVIDERS.openrouter.models.map((m) => (
                   <option key={m.id} value={m.id}>{m.label}</option>
@@ -539,14 +540,14 @@ const SettingsModal = ({
                 value={tempOpencodeZenKey}
                 onChange={(e) => setTempOpencodeZenKey(e.target.value)}
                 placeholder="oc_..."
-                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               />
               <label htmlFor="cfg-oc-model" className="text-xs font-semibold block">OpenCode Zen Free Model</label>
               <select
                 id="cfg-oc-model"
                 value={tempOpencodeZenModel}
                 onChange={(e) => setTempOpencodeZenModel(e.target.value)}
-                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               >
                 {FREE_PROVIDERS.opencode_zen.models.map((m) => (
                   <option key={m.id} value={m.id}>{m.label}</option>
@@ -564,34 +565,34 @@ const SettingsModal = ({
                 value={tempNvidiaKey}
                 onChange={(e) => setTempNvidiaKey(e.target.value)}
                 placeholder="nvapi-..."
-                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               />
               <label htmlFor="cfg-nvidia-model" className="text-xs font-semibold block">NVIDIA Vision Model</label>
               <select
                 id="cfg-nvidia-model"
                 value={tempNvidiaModel}
                 onChange={(e) => setTempNvidiaModel(e.target.value)}
-                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+                className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               >
                 {FREE_PROVIDERS.nvidia.models.map((m) => (
                   <option key={m.id} value={m.id}>{m.label}</option>
                 ))}
               </select>
               <p className="text-xs text-cyan-700 dark:text-cyan-300 font-medium">
-                Auto-selected for video calls & image sharing (Nemotron 3 Nano vision-capable)
+                Auto-selected for video calls & image sharing (Nemotron 3 Nano Omni)
               </p>
             </div>
           )}
 
           <div className="flex items-center justify-between pt-1">
-            <span className="text-xs font-semibold text-slate-800 dark:text-plum-100">Deep Reasoning Mode</span>
+            <span className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF]">Deep Reasoning Mode</span>
             <button
               type="button"
               role="switch"
               aria-checked={tempThinkingMode}
               onClick={() => setTempThinkingMode(!tempThinkingMode)}
               aria-label="Toggle thinking mode"
-              className={`w-12 h-7 rounded-full p-1 transition-colors ${tempThinkingMode ? 'bg-pastelPink-500 dark:bg-plum-500' : 'bg-slate-300 dark:bg-plum-800'}`}
+              className={`w-12 h-7 rounded-full p-1 transition-colors ${tempThinkingMode ? 'bg-[#008069] dark:bg-[#00A884]' : 'bg-slate-300 dark:bg-[#374248]'}`}
             >
               <div className={`w-5 h-5 rounded-full bg-white transition-transform ${tempThinkingMode ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
@@ -601,7 +602,7 @@ const SettingsModal = ({
             <button
               type="button"
               onClick={onTestConnection}
-              className="w-full min-h-[44px] rounded-xl border border-pastelPink-400 dark:border-plum-500 text-xs font-bold text-pastelPink-700 dark:text-plum-100 hover:bg-white dark:hover:bg-plum-800 btn-press"
+              className="w-full min-h-[44px] rounded-xl border border-[#008069]/50 dark:border-[#00A884]/60 text-xs font-bold text-[#008069] dark:text-[#00A884] hover:bg-white dark:hover:bg-[#2A3942] btn-press"
             >
               Test Connection
             </button>
@@ -615,10 +616,10 @@ const SettingsModal = ({
       )}
 
       {/* Offline Tiny Neural Voice (Hindi / Hinglish / English) */}
-      <div className="p-3.5 rounded-2xl bg-pastelPink-50/70 dark:bg-plum-900/60 border border-pastelPink-200 dark:border-plum-700 space-y-2.5">
+      <div className="p-3.5 rounded-2xl bg-[#F0F2F5] dark:bg-[#202C33] border border-slate-200 dark:border-[#2A3942] space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-bold text-slate-900 dark:text-white">Offline Voice Models (Tiny TTS)</p>
+            <p className="text-xs font-bold text-[#111B21] dark:text-[#E9EDEF]">Offline Voice Models (Tiny TTS)</p>
             <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
               {tinyTtsStatus?.loaded ? `Active offline voice: ${tinyTtsStatus.name}` : 'Hindi, Hinglish & English neural voices with device recommender'}
             </p>
@@ -627,19 +628,127 @@ const SettingsModal = ({
         <button
           type="button"
           onClick={onOpenTinyTts}
-          className="w-full min-h-[44px] rounded-xl border border-pastelPink-400 dark:border-plum-500 text-xs font-bold text-pastelPink-700 dark:text-plum-100 hover:bg-white dark:hover:bg-plum-800 flex items-center justify-center gap-2 btn-press"
+          className="w-full min-h-[44px] rounded-xl border border-[#008069]/50 dark:border-[#00A884]/60 text-xs font-bold text-[#008069] dark:text-[#00A884] hover:bg-white dark:hover:bg-[#2A3942] flex items-center justify-center gap-2 btn-press"
         >
           <Icon name="volume2" className="w-4 h-4" />
           <span>Manage Offline Voice Models (6 Variants)</span>
         </button>
       </div>
+
+      {/* WhatsApp-Style Notifications & Proactive Auto-Messages */}
+      {notifProps && notifProps.prefs && (
+        <div className="p-3.5 rounded-2xl bg-[#F0F2F5] dark:bg-[#202C33] border border-slate-200 dark:border-[#2A3942] space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold text-[#111B21] dark:text-[#E9EDEF]">Notifications & Auto-Messages</p>
+              <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                {notifProps.permState === 'granted'
+                  ? 'Alerts enabled · replies work from shade'
+                  : notifProps.permState === 'denied'
+                    ? 'Blocked in system/browser settings'
+                    : notifProps.permState === 'unsupported'
+                      ? 'Notifications unsupported on this device'
+                      : 'Allow alerts for replies & check-ins'}
+              </p>
+            </div>
+            {notifProps.permState !== 'granted' && notifProps.permState !== 'unsupported' && (
+              <button
+                type="button"
+                onClick={notifProps.requestPermission}
+                className="min-h-[40px] px-3 rounded-xl bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A] text-xs font-bold shrink-0 btn-press"
+              >
+                Enable
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF]">WhatsApp-Style Notifications</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!!notifProps.prefs.enabled}
+              aria-label="Toggle WhatsApp-style notifications"
+              onClick={() => notifProps.updatePrefs({ enabled: !notifProps.prefs.enabled })}
+              className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${notifProps.prefs.enabled ? 'bg-[#008069] dark:bg-[#00A884]' : 'bg-slate-300 dark:bg-[#374248]'}`}
+            >
+              <div className={`w-5 h-5 rounded-full bg-white transition-transform ${notifProps.prefs.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF]">Auto-Messages (Khud se msg)</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!!notifProps.prefs.autoMsgEnabled}
+              aria-label="Toggle proactive auto-messages"
+              onClick={() => notifProps.updatePrefs({ autoMsgEnabled: !notifProps.prefs.autoMsgEnabled })}
+              className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${notifProps.prefs.autoMsgEnabled ? 'bg-[#008069] dark:bg-[#00A884]' : 'bg-slate-300 dark:bg-[#374248]'}`}
+            >
+              <div className={`w-5 h-5 rounded-full bg-white transition-transform ${notifProps.prefs.autoMsgEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+            </button>
+          </div>
+
+          <div>
+            <label htmlFor="cfg-notif-interval" className="text-xs font-semibold block mb-1 text-[#111B21] dark:text-[#E9EDEF]">Check-in Frequency</label>
+            <select
+              id="cfg-notif-interval"
+              value={notifProps.prefs.intervalMin}
+              onChange={(e) => notifProps.updatePrefs({ intervalMin: Number(e.target.value) || 0 })}
+              className="w-full min-h-[44px] text-base sm:text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#111B21] text-[#111B21] dark:text-[#E9EDEF]"
+            >
+              {NOTIF_INTERVAL_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF]">Notification Sound</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!!notifProps.prefs.sound}
+              aria-label="Toggle notification sound"
+              onClick={() => notifProps.updatePrefs({ sound: !notifProps.prefs.sound })}
+              className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${notifProps.prefs.sound ? 'bg-[#008069] dark:bg-[#00A884]' : 'bg-slate-300 dark:bg-[#374248]'}`}
+            >
+              <div className={`w-5 h-5 rounded-full bg-white transition-transform ${notifProps.prefs.sound ? 'translate-x-5' : 'translate-x-0'}`} />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF]">Respect Sleep Hours (1 AM – 5 AM IST)</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!!notifProps.prefs.quietHours}
+              aria-label="Respect Delhi sleep hours"
+              onClick={() => notifProps.updatePrefs({ quietHours: !notifProps.prefs.quietHours })}
+              className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${notifProps.prefs.quietHours ? 'bg-[#008069] dark:bg-[#00A884]' : 'bg-slate-300 dark:bg-[#374248]'}`}
+            >
+              <div className={`w-5 h-5 rounded-full bg-white transition-transform ${notifProps.prefs.quietHours ? 'translate-x-5' : 'translate-x-0'}`} />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={notifProps.sendTestNotification}
+            className="w-full min-h-[44px] rounded-xl border border-[#008069]/50 dark:border-[#00A884]/60 text-xs font-bold text-[#008069] dark:text-[#00A884] hover:bg-white dark:hover:bg-[#2A3942] flex items-center justify-center gap-2 btn-press"
+          >
+            <Icon name="send" className="w-4 h-4" />
+            <span>Send Test Notification</span>
+          </button>
+        </div>
+      )}
     </div>
 
     <div className="flex gap-2 pt-4 shrink-0">
-      <button type="button" onClick={onClose} className="flex-1 min-h-[44px] rounded-xl border border-pastelPink-300 dark:border-plum-700 text-xs font-bold btn-press">
+      <button type="button" onClick={onClose} className="flex-1 min-h-[44px] rounded-xl border border-slate-300 dark:border-[#2A3942] text-[#111B21] dark:text-[#E9EDEF] hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] text-xs font-bold btn-press">
         Cancel
       </button>
-      <button type="button" onClick={onSave} className="flex-1 min-h-[44px] rounded-xl bg-pastelPink-500 hover:bg-pastelPink-600 dark:bg-plum-500 text-white text-xs font-bold shadow-sm btn-press">
+      <button type="button" onClick={onSave} className="flex-1 min-h-[44px] rounded-xl bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A] text-xs font-bold shadow-sm btn-press">
         Save Settings
       </button>
     </div>
@@ -666,14 +775,14 @@ const EditProfileModal = ({
 
   return (
     <ModalDialog isOpen={isOpen} onClose={onClose} titleId="profile-modal-title" maxWidth="max-w-md">
-      <div className="flex items-center justify-between border-b border-pastelPink-200/40 dark:border-plum-800 pb-3 mb-4 shrink-0">
-        <h2 id="profile-modal-title" className="font-heading font-bold text-lg text-slate-900 dark:text-white">
+      <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#2A3942] pb-3 mb-4 shrink-0">
+        <h2 id="profile-modal-title" className="font-heading font-bold text-lg text-[#111B21] dark:text-[#E9EDEF]">
           Edit Profiles
         </h2>
         <button
           type="button"
           onClick={onClose}
-          className="touch-target flex items-center justify-center rounded-full hover:bg-pastelPink-100/70 dark:hover:bg-plum-800 btn-press"
+          className="touch-target flex items-center justify-center rounded-full hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] text-[#54656F] dark:text-[#D1D7DB] btn-press"
           aria-label="Close edit profile"
         >
           <Icon name="x" className="w-5 h-5" />
@@ -683,11 +792,11 @@ const EditProfileModal = ({
       <div className="space-y-3 overflow-y-auto pr-1 flex-1">
         <div className="flex flex-col items-center gap-1.5">
           <label className="relative cursor-pointer">
-            <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-pastelPink-400">
+            <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-[#008069] dark:border-[#00A884]">
               <img
-                src={tempCompanionAvatar || 'sofia_avatar.jpg'}
+                src={tempCompanionAvatar || 'sofia_icon.png'}
                 alt="Companion avatar"
-                onError={(e) => { e.currentTarget.src = 'sofia_avatar.jpg'; }}
+                onError={(e) => { e.currentTarget.src = 'sofia_icon.png'; }}
                 className="w-full h-full object-cover"
               />
             </div>
@@ -724,7 +833,7 @@ const EditProfileModal = ({
             type="text"
             value={tempCompanionName || ''}
             onChange={(e) => setTempCompanionName(e.target.value)}
-            className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+            className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
           />
         </div>
         <div>
@@ -734,7 +843,7 @@ const EditProfileModal = ({
             rows="2"
             value={tempCompanionBio || ''}
             onChange={(e) => setTempCompanionBio(e.target.value)}
-            className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white resize-none"
+            className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF] resize-none"
           />
         </div>
         <div>
@@ -745,7 +854,7 @@ const EditProfileModal = ({
             value={tempUserName || ''}
             onChange={(e) => setTempUserName(e.target.value)}
             placeholder="What should they call you?"
-            className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+            className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF] placeholder-[#54656F] dark:placeholder-[#98A8B2]"
           />
         </div>
         <div>
@@ -756,16 +865,16 @@ const EditProfileModal = ({
             value={tempUserBio || ''}
             onChange={(e) => setTempUserBio(e.target.value)}
             placeholder="Your hobbies, daily routine, likes..."
-            className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white resize-none"
+            className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF] placeholder-[#54656F] dark:placeholder-[#98A8B2] resize-none"
           />
         </div>
       </div>
 
       <div className="flex gap-2 pt-4 shrink-0">
-        <button type="button" onClick={onClose} className="flex-1 min-h-[44px] rounded-xl border border-pastelPink-300 dark:border-plum-700 text-xs font-bold btn-press">
+        <button type="button" onClick={onClose} className="flex-1 min-h-[44px] rounded-xl border border-slate-300 dark:border-[#2A3942] text-[#111B21] dark:text-[#E9EDEF] hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] text-xs font-bold btn-press">
           Cancel
         </button>
-        <button type="button" onClick={onSave} className="flex-1 min-h-[44px] rounded-xl bg-pastelPink-500 hover:bg-pastelPink-600 dark:bg-plum-500 text-white text-xs font-bold btn-press">
+        <button type="button" onClick={onSave} className="flex-1 min-h-[44px] rounded-xl bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A] text-xs font-bold btn-press">
           Save Profile
         </button>
       </div>
@@ -793,6 +902,7 @@ const CallOverlayModal = ({
   onChangeSpeechLang,
   onTapOrb,
   callVideoRef,
+  onCaptureVideoFrame,
   onToggleMute,
   onToggleSpeaker,
   onToggleVideo,
@@ -803,29 +913,6 @@ const CallOverlayModal = ({
   const callPanelRef = useRef(null);
   useFocusTrap(!!activeCall, callPanelRef, onEndCall);
   if (!activeCall) return null;
-
-  // Capture current video frame as base64 JPEG from callVideoRef (user's camera feed)
-  const captureVideoFrame = useCallback(() => {
-    if (!callVideoRef || !callVideoRef.current) return null;
-    const video = callVideoRef.current;
-    if (video.readyState < 2 || !video.videoWidth) return null;
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return null;
-      // Mirror for front camera (PiP shows mirrored)
-      if (video.style.transform?.includes('scaleX(-1)')) {
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL('image/jpeg', 0.8).split(',')[1]; // Return base64 without data URL prefix
-    } catch (e) {
-      return null;
-    }
-  }, [callVideoRef]);
 
   const formatted = `${String(Math.floor(callTime / 60)).padStart(2, '0')}:${String(callTime % 60).padStart(2, '0')}`;
   const phaseLabel = callStatus !== 'Connected'
@@ -847,9 +934,9 @@ const CallOverlayModal = ({
   const orbRingClass = callStatus !== 'Connected'
     ? 'border-white/30'
     : callPhase === 'speaking'
-      ? 'border-pastelPink-400 scale-105 shadow-[0_0_28px_rgba(244,63,94,0.45)]'
+      ? 'border-[#00A884] scale-105 shadow-[0_0_28px_rgba(0,168,132,0.5)]'
       : callPhase === 'listening'
-        ? 'border-emerald-400 shadow-[0_0_28px_rgba(52,211,153,0.4)]'
+        ? 'border-[#53BDEB] shadow-[0_0_28px_rgba(83,189,235,0.4)]'
         : callPhase === 'permission_needed' || callPhase === 'unavailable' || callPhase === 'paused'
           ? 'border-amber-400 border-dashed'
           : 'border-white/30';
@@ -859,7 +946,7 @@ const CallOverlayModal = ({
     if (!clean) return;
     setQuickSay('');
     const isVideoCall = activeCall === 'Video';
-    const imageBase64 = isVideoCall ? captureVideoFrame() : null;
+    const imageBase64 = isVideoCall && onCaptureVideoFrame ? onCaptureVideoFrame() : null;
     onSendCallText(clean, { isVideoCall, imageBase64 });
   };
 
@@ -870,7 +957,7 @@ const CallOverlayModal = ({
       role="dialog"
       aria-modal="true"
       aria-label={`${companionName} ${activeCall} call`}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#160B29] via-[#0B0616] to-black text-white p-5 sm:p-6 animate-fade-in"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#0B141A] via-[#111B21] to-[#0B141A] text-[#E9EDEF] p-5 sm:p-6 animate-fade-in"
       style={{
         paddingTop: 'calc(1.5rem + env(safe-area-inset-top, 0px))',
         paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))',
@@ -879,8 +966,8 @@ const CallOverlayModal = ({
       {/* Top Status Bar, Voice Language & Optional Front Camera PiP */}
       <div className="w-full max-w-md flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 text-left">
-          <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-pastelPink-200 font-semibold">
-            <span className={`w-2 h-2 rounded-full ${callStatus === 'Connected' ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`} />
+          <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-[#D9FDD3] font-semibold">
+            <span className={`w-2 h-2 rounded-full ${callStatus === 'Connected' ? 'bg-[#00A884]' : 'bg-amber-400 animate-pulse'}`} />
             <span>{activeCall} Call · {callStatus === 'Connected' ? formatted : 'Ringing'}</span>
           </span>
           <div className="inline-flex rounded-full bg-white/10 p-0.5" role="group" aria-label="Speech language">
@@ -891,8 +978,8 @@ const CallOverlayModal = ({
                 onClick={() => onChangeSpeechLang(opt.id)}
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition-colors ${
                   speechLang === opt.id
-                    ? 'bg-pastelPink-500 text-white'
-                    : 'text-white/70 hover:text-white'
+                    ? 'bg-[#00A884] text-[#0B141A]'
+                    : 'text-white/75 hover:text-white'
                 }`}
               >
                 {opt.label}
@@ -919,9 +1006,9 @@ const CallOverlayModal = ({
         >
           <div className={`w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 transition-all ${orbRingClass}`}>
             <img
-              src={companionAvatar || 'sofia_avatar.jpg'}
+              src={companionAvatar || 'sofia_icon.png'}
               alt={companionName}
-              onError={(e) => { e.currentTarget.src = 'sofia_avatar.jpg'; }}
+              onError={(e) => { e.currentTarget.src = 'sofia_icon.png'; }}
               className="w-full h-full object-cover"
             />
           </div>
@@ -955,7 +1042,7 @@ const CallOverlayModal = ({
               <span
                 key={idx}
                 className={`w-1.5 rounded-full transition-all duration-150 ${
-                  callPhase === 'speaking' ? 'bg-pastelPink-400 waveform-bar-active' : callPhase === 'listening' ? 'bg-emerald-400' : 'bg-white/25'
+                  callPhase === 'speaking' ? 'bg-[#00A884] waveform-bar-active' : callPhase === 'listening' ? 'bg-[#53BDEB]' : 'bg-white/25'
                 }`}
                 style={{ height: `${boost}%`, animationDelay: `${idx * 0.08}s` }}
               />
@@ -995,7 +1082,7 @@ const CallOverlayModal = ({
                   type="button"
                   onClick={() => {
                     const isVideoCall = activeCall === 'Video';
-                    const imageBase64 = isVideoCall ? captureVideoFrame() : null;
+                    const imageBase64 = isVideoCall && onCaptureVideoFrame ? onCaptureVideoFrame() : null;
                     onSendCallText(chip, { isVideoCall, imageBase64 });
                   }}
                   className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-medium text-white/90 btn-press"
@@ -1012,14 +1099,14 @@ const CallOverlayModal = ({
                 onKeyDown={(e) => { if (e.key === 'Enter') handleQuickSend(); }}
                 placeholder="Type to say during call..."
                 aria-label="Speak line during call"
-                className="flex-1 text-base sm:text-xs px-3.5 py-2.5 rounded-full bg-white/10 border border-white/20 text-white placeholder-white/50 outline-none focus:border-pastelPink-400"
+                className="flex-1 text-base sm:text-xs px-3.5 py-2.5 rounded-full bg-[#202C33] border border-white/15 text-[#E9EDEF] placeholder-[#98A8B2] outline-none focus:border-[#00A884]"
               />
               <button
                 type="button"
                 disabled={!quickSay.trim()}
                 onClick={handleQuickSend}
                 aria-label="Send spoken line"
-                className="touch-target rounded-full bg-pastelPink-500 hover:bg-pastelPink-600 text-white flex items-center justify-center disabled:opacity-40 btn-press"
+                className="touch-target rounded-full bg-[#00A884] hover:bg-[#06CF9C] text-[#0B141A] flex items-center justify-center disabled:opacity-40 btn-press"
               >
                 <Icon name="send" className="w-4 h-4" />
               </button>
@@ -1060,7 +1147,7 @@ const CallOverlayModal = ({
           aria-pressed={videoOn}
           aria-label={videoOn ? 'Turn camera off' : 'Turn camera on'}
           className={`w-12 h-12 rounded-full border flex items-center justify-center btn-press ${
-            videoOn ? 'bg-pastelPink-500 border-pastelPink-400 text-white' : 'bg-white/15 border-white/25 text-white'
+            videoOn ? 'bg-[#00A884] border-[#06CF9C] text-[#0B141A]' : 'bg-white/15 border-white/25 text-white'
           }`}
         >
           <Icon name={videoOn ? 'video' : 'videoOff'} className="w-5 h-5" />
@@ -1081,12 +1168,12 @@ const CallOverlayModal = ({
 
 const LightboxModal = ({ imageUrl, onClose }) => (
   <ModalDialog isOpen={!!imageUrl} onClose={onClose} titleId="lightbox-title" maxWidth="max-w-md">
-    <div className="flex items-center justify-between mb-3">
-      <h2 id="lightbox-title" className="text-sm font-bold text-slate-900 dark:text-white">Shared Photo</h2>
+      <div className="flex items-center justify-between mb-3">
+      <h2 id="lightbox-title" className="text-sm font-bold text-[#111B21] dark:text-[#E9EDEF]">Shared Photo</h2>
       <button
         type="button"
         onClick={onClose}
-        className="touch-target flex items-center justify-center rounded-full hover:bg-pastelPink-100/70 dark:hover:bg-plum-800 btn-press"
+        className="touch-target flex items-center justify-center rounded-full hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] text-[#54656F] dark:text-[#D1D7DB] btn-press"
         aria-label="Close photo"
       >
         <Icon name="x" className="w-5 h-5" />
@@ -1116,9 +1203,9 @@ const TinyAiModal = ({
 
   return (
     <ModalDialog isOpen={isOpen} onClose={onClose} titleId="tiny-ai-modal-title" maxWidth="max-w-lg">
-      <div className="flex items-center justify-between border-b border-pastelPink-200/40 dark:border-plum-800 pb-3 mb-4 shrink-0">
+      <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#2A3942] pb-3 mb-4 shrink-0">
         <div>
-          <h2 id="tiny-ai-modal-title" className="font-heading font-bold text-lg text-slate-900 dark:text-white">
+          <h2 id="tiny-ai-modal-title" className="font-heading font-bold text-lg text-[#111B21] dark:text-[#E9EDEF]">
             Local Tiny AI (10M–500M)
           </h2>
           <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
@@ -1128,7 +1215,7 @@ const TinyAiModal = ({
         <button
           type="button"
           onClick={onClose}
-          className="touch-target flex items-center justify-center rounded-full hover:bg-pastelPink-100/70 dark:hover:bg-plum-800 btn-press"
+          className="touch-target flex items-center justify-center rounded-full hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] text-[#54656F] dark:text-[#D1D7DB] btn-press"
           aria-label="Close Local Tiny AI manager"
         >
           <Icon name="x" className="w-5 h-5" />
@@ -1137,12 +1224,12 @@ const TinyAiModal = ({
 
       <div className="space-y-4 overflow-y-auto pr-1 flex-1">
         {/* Active Status */}
-        <div className="rounded-2xl p-3.5 bg-pastelPink-50/70 dark:bg-plum-900/60 border border-pastelPink-200 dark:border-plum-700 flex items-center justify-between gap-3">
+        <div className="rounded-2xl p-3.5 bg-[#F0F2F5] dark:bg-[#202C33] border border-slate-200 dark:border-[#2A3942] flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-xs font-bold uppercase tracking-wider text-pastelPink-700 dark:text-plum-200">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#008069] dark:text-[#00A884]">
               Engine Status
             </div>
-            <div className="text-xs font-semibold text-slate-900 dark:text-white truncate mt-0.5">
+            <div className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF] truncate mt-0.5">
               {tinyAiStatus?.loaded
                 ? `Loaded & Active: ${tinyAiStatus.name}`
                 : 'No tiny model loaded in RAM yet'}
@@ -1150,8 +1237,8 @@ const TinyAiModal = ({
           </div>
           <span className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold ${
             tinyAiStatus?.loaded
-              ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
-              : 'bg-cream-200 dark:bg-plum-800 text-slate-700 dark:text-plum-200'
+              ? 'bg-[#D9FDD3] dark:bg-[#005C4B] text-[#111B21] dark:text-[#E9EDEF]'
+              : 'bg-slate-200 dark:bg-[#2A3942] text-[#3B4A54] dark:text-[#D1D7DB]'
           }`}>
             {tinyAiStatus?.loaded ? 'Ready Offline' : 'Idle'}
           </span>
@@ -1172,9 +1259,9 @@ const TinyAiModal = ({
                 </span>
               )}
             </div>
-            <div className="w-full h-2.5 bg-cream-200 dark:bg-plum-900 rounded-full overflow-hidden">
+            <div className="w-full h-2.5 bg-slate-200 dark:bg-[#2A3942] rounded-full overflow-hidden">
               <div
-                className="h-full bg-pastelPink-500 dark:bg-plum-400 transition-all duration-150"
+                className="h-full bg-[#008069] dark:bg-[#00A884] transition-all duration-150"
                 style={{ width: `${downloadProgress.percent}%` }}
               />
             </div>
@@ -1210,15 +1297,15 @@ const TinyAiModal = ({
                 key={m.id}
                 className={`p-3.5 rounded-2xl border transition-colors ${
                   isLoaded
-                    ? 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20'
-                    : 'border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-900/50'
+                    ? 'border-[#008069] dark:border-[#00A884] bg-[#D9FDD3]/40 dark:bg-[#005C4B]/30'
+                    : 'border-slate-200 dark:border-[#2A3942] bg-white dark:bg-[#202C33]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-sm font-bold text-slate-900 dark:text-white">{m.name}</span>
-                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-pastelPink-100 dark:bg-plum-800 text-pastelPink-700 dark:text-plum-200 font-semibold">
+                      <span className="text-sm font-bold text-[#111B21] dark:text-[#E9EDEF]">{m.name}</span>
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F0F2F5] dark:bg-[#2A3942] text-[#3B4A54] dark:text-[#D1D7DB] font-semibold">
                         {m.params} · {m.quant}
                       </span>
                       {isCached && (
@@ -1240,10 +1327,10 @@ const TinyAiModal = ({
                     onClick={() => onDownloadModel(m)}
                     className={`flex-1 min-h-[44px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 btn-press ${
                       isLoaded
-                        ? 'bg-emerald-600 text-white cursor-default'
+                        ? 'bg-[#005C4B] text-[#E9EDEF] cursor-default'
                         : downloadingId
-                          ? 'bg-cream-200 dark:bg-plum-800 text-slate-500 cursor-not-allowed'
-                          : 'bg-pastelPink-500 hover:bg-pastelPink-600 dark:bg-plum-600 text-white'
+                          ? 'bg-slate-200 dark:bg-[#2A3942] text-slate-500 dark:text-[#98A8B2] cursor-not-allowed'
+                          : 'bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A]'
                     }`}
                   >
                     <Icon name={isLoaded ? 'check' : 'download'} className="w-4 h-4" />
@@ -1286,18 +1373,18 @@ const TinyAiModal = ({
               value={customUrl}
               onChange={(e) => setCustomUrl(e.target.value)}
               placeholder="https://huggingface.co/.../model-q4_k_m.gguf"
-              className="flex-1 text-base sm:text-xs px-3 py-2.5 rounded-xl border border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-950 text-slate-900 dark:text-white"
+              className="flex-1 text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF] placeholder-[#54656F] dark:placeholder-[#98A8B2]"
             />
             <button
               type="button"
               disabled={!customUrl.trim() || !!downloadingId}
               onClick={() => onDownloadModel(customUrl.trim())}
-              className="touch-target px-3.5 rounded-xl bg-pastelPink-500 hover:bg-pastelPink-600 dark:bg-plum-600 text-white text-xs font-bold btn-press disabled:opacity-50"
+              className="touch-target px-3.5 rounded-xl bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A] text-xs font-bold btn-press disabled:opacity-50"
             >
               Get
             </button>
           </div>
-          <label className={`w-full min-h-[44px] rounded-xl border border-pastelPink-300 dark:border-plum-600 text-xs font-bold text-pastelPink-700 dark:text-plum-100 flex items-center justify-center gap-2 btn-press ${downloadingId ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-pastelPink-50 dark:hover:bg-plum-800'}`}>
+          <label className={`w-full min-h-[44px] rounded-xl border border-[#008069]/50 dark:border-[#00A884]/60 text-xs font-bold text-[#008069] dark:text-[#00A884] flex items-center justify-center gap-2 btn-press ${downloadingId ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942]'}`}>
             <Icon name="download" className="w-4 h-4" />
             <span>Import .gguf File from Phone Storage</span>
             <input
@@ -1369,9 +1456,9 @@ const TinyTtsModal = ({
 
   return (
     <ModalDialog isOpen={isOpen} onClose={onClose} titleId="tiny-tts-modal-title" maxWidth="max-w-lg">
-      <div className="flex items-center justify-between border-b border-pastelPink-200/40 dark:border-plum-800 pb-3 mb-4 shrink-0">
+      <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#2A3942] pb-3 mb-4 shrink-0">
         <div>
-          <h2 id="tiny-tts-modal-title" className="font-heading font-bold text-lg text-slate-900 dark:text-white">
+          <h2 id="tiny-tts-modal-title" className="font-heading font-bold text-lg text-[#111B21] dark:text-[#E9EDEF]">
             Offline Tiny Voice (TTS)
           </h2>
           <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
@@ -1381,7 +1468,7 @@ const TinyTtsModal = ({
         <button
           type="button"
           onClick={onClose}
-          className="touch-target flex items-center justify-center rounded-full hover:bg-pastelPink-100/70 dark:hover:bg-plum-800 btn-press"
+          className="touch-target flex items-center justify-center rounded-full hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] text-[#54656F] dark:text-[#D1D7DB] btn-press"
           aria-label="Close Offline Voice Manager"
         >
           <Icon name="x" className="w-5 h-5" />
@@ -1390,13 +1477,13 @@ const TinyTtsModal = ({
 
       <div className="space-y-4 overflow-y-auto pr-1 flex-1">
         {/* Detected Device Profile & Active Status */}
-        <div className="rounded-2xl p-3.5 bg-pastelPink-50/70 dark:bg-plum-900/60 border border-pastelPink-200 dark:border-plum-700 space-y-2">
+        <div className="rounded-2xl p-3.5 bg-[#F0F2F5] dark:bg-[#202C33] border border-slate-200 dark:border-[#2A3942] space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-xs font-bold uppercase tracking-wider text-pastelPink-700 dark:text-plum-200">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#008069] dark:text-[#00A884]">
                 Voice Engine · {rec.device.ramGB} GB RAM · {rec.device.cores} Cores {rec.device.wasmSimd ? '· SIMD' : ''}
               </div>
-              <div className="text-xs font-semibold text-slate-900 dark:text-white truncate mt-0.5">
+              <div className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF] truncate mt-0.5">
                 {tinyTtsStatus?.loaded
                   ? `Active Offline: ${tinyTtsStatus.name}`
                   : 'Using Android / Browser System Voice (no model loaded)'}
@@ -1404,8 +1491,8 @@ const TinyTtsModal = ({
             </div>
             <span className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold ${
               tinyTtsStatus?.loaded
-                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300'
-                : 'bg-cream-200 dark:bg-plum-800 text-slate-700 dark:text-plum-200'
+                ? 'bg-[#D9FDD3] dark:bg-[#005C4B] text-[#111B21] dark:text-[#E9EDEF]'
+                : 'bg-slate-200 dark:bg-[#2A3942] text-[#3B4A54] dark:text-[#D1D7DB]'
             }`}>
               {tinyTtsStatus?.loaded ? 'Offline Ready' : rec.device.tier.toUpperCase()}
             </span>
@@ -1414,7 +1501,7 @@ const TinyTtsModal = ({
             <button
               type="button"
               onClick={onTestVoice}
-              className="w-full min-h-[38px] rounded-xl bg-white dark:bg-plum-800 border border-pastelPink-300 dark:border-plum-600 text-xs font-bold text-pastelPink-700 dark:text-white flex items-center justify-center gap-1.5 btn-press"
+              className="w-full min-h-[38px] rounded-xl bg-white dark:bg-[#2A3942] border border-[#008069]/40 dark:border-[#00A884]/50 text-xs font-bold text-[#008069] dark:text-[#00A884] flex items-center justify-center gap-1.5 btn-press"
             >
               <Icon name="volume2" className="w-4 h-4" />
               <span>Test Voice Sample (Hinglish &amp; English)</span>
@@ -1441,9 +1528,9 @@ const TinyTtsModal = ({
                 </span>
               )}
             </div>
-            <div className="w-full h-2.5 bg-cream-200 dark:bg-plum-900 rounded-full overflow-hidden">
+            <div className="w-full h-2.5 bg-slate-200 dark:bg-[#2A3942] rounded-full overflow-hidden">
               <div
-                className="h-full bg-pastelPink-500 dark:bg-plum-400 transition-all duration-150"
+                className="h-full bg-[#008069] dark:bg-[#00A884] transition-all duration-150"
                 style={{ width: `${downloadProgress.percent}%` }}
               />
             </div>
@@ -1479,22 +1566,22 @@ const TinyTtsModal = ({
                 key={v.id}
                 className={`p-3.5 rounded-2xl border transition-colors ${
                   isLoaded
-                    ? 'border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/20'
+                    ? 'border-[#008069] dark:border-[#00A884] bg-[#D9FDD3]/40 dark:bg-[#005C4B]/30'
                     : v.recommended
-                      ? 'border-pastelPink-400 dark:border-plum-400 bg-white dark:bg-plum-900/70'
-                      : 'border-pastelPink-200 dark:border-plum-700 bg-white dark:bg-plum-900/50'
+                      ? 'border-[#008069]/60 dark:border-[#00A884]/70 bg-white dark:bg-[#202C33]'
+                      : 'border-slate-200 dark:border-[#2A3942] bg-white dark:bg-[#202C33]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-sm font-bold text-slate-900 dark:text-white">{v.name}</span>
+                      <span className="text-sm font-bold text-[#111B21] dark:text-[#E9EDEF]">{v.name}</span>
                       {v.recommended && (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-pastelPink-500 text-white font-bold">
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#008069] dark:bg-[#00A884] text-white dark:text-[#0B141A] font-bold">
                           Recommended
                         </span>
                       )}
-                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-pastelPink-100 dark:bg-plum-800 text-pastelPink-700 dark:text-plum-200 font-semibold">
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F0F2F5] dark:bg-[#2A3942] text-[#3B4A54] dark:text-[#D1D7DB] font-semibold">
                         {v.langLabel}
                       </span>
                       {isCached && (
@@ -1516,10 +1603,10 @@ const TinyTtsModal = ({
                     onClick={() => onDownloadVoice(v)}
                     className={`flex-1 min-h-[44px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 btn-press ${
                       isLoaded
-                        ? 'bg-emerald-600 text-white cursor-default'
+                        ? 'bg-[#005C4B] text-[#E9EDEF] cursor-default'
                         : downloadingId
-                          ? 'bg-cream-200 dark:bg-plum-800 text-slate-500 cursor-not-allowed'
-                          : 'bg-pastelPink-500 hover:bg-pastelPink-600 dark:bg-plum-600 text-white'
+                          ? 'bg-slate-200 dark:bg-[#2A3942] text-slate-500 dark:text-[#98A8B2] cursor-not-allowed'
+                          : 'bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A]'
                     }`}
                   >
                     <Icon name={isLoaded ? 'check' : 'download'} className="w-4 h-4" />
@@ -1620,9 +1707,9 @@ const MascotGalleryModal = ({
 
   return (
     <ModalDialog isOpen={isOpen} onClose={onClose} titleId="mascot-gallery-title" maxWidth="max-w-2xl">
-      <div className="flex items-center justify-between border-b border-pastelPink-200/40 dark:border-plum-800 pb-3 mb-3 shrink-0">
+      <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#2A3942] pb-3 mb-3 shrink-0">
         <div>
-          <h2 id="mascot-gallery-title" className="font-heading font-bold text-lg text-slate-900 dark:text-white">
+          <h2 id="mascot-gallery-title" className="font-heading font-bold text-lg text-[#111B21] dark:text-[#E9EDEF]">
             3D Chibi Character Gallery ({ANIME_MASCOT_CHARACTERS.length})
           </h2>
           <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
@@ -1632,7 +1719,7 @@ const MascotGalleryModal = ({
         <button
           type="button"
           onClick={onClose}
-          className="touch-target rounded-xl flex items-center justify-center hover:bg-pastelPink-50 dark:hover:bg-plum-800"
+          className="touch-target rounded-xl flex items-center justify-center hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] text-[#54656F] dark:text-[#D1D7DB]"
           aria-label="Close character gallery"
         >
           <Icon name="x" className="w-5 h-5" />
@@ -1700,8 +1787,8 @@ const MascotGalleryModal = ({
             onClick={() => setSeriesFilter(grp)}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
               seriesFilter === grp
-                ? 'bg-pastelPink-500 dark:bg-plum-500 text-white'
-                : 'bg-pastelPink-50 dark:bg-plum-900 text-slate-700 dark:text-plum-200 hover:bg-pastelPink-100 dark:hover:bg-plum-800'
+                ? 'bg-[#008069] dark:bg-[#00A884] text-white dark:text-[#0B141A]'
+                : 'bg-[#F0F2F5] dark:bg-[#202C33] text-[#3B4A54] dark:text-[#D1D7DB] hover:bg-slate-200 dark:hover:bg-[#2A3942]'
             }`}
           >
             {grp}
@@ -1720,8 +1807,8 @@ const MascotGalleryModal = ({
               key={char.id}
               className={`p-3 rounded-2xl border text-left transition-all flex flex-col items-center gap-2 ${
                 isSelected
-                  ? 'border-pastelPink-500 dark:border-plum-400 bg-pastelPink-50/70 dark:bg-plum-900/80 ring-2 ring-pastelPink-400/40'
-                  : 'border-pastelPink-200/70 dark:border-plum-800 bg-white/80 dark:bg-plum-950/60'
+                  ? 'border-[#008069] dark:border-[#00A884] bg-[#D9FDD3]/40 dark:bg-[#005C4B]/40 ring-2 ring-[#008069]/30 dark:ring-[#00A884]/35'
+                  : 'border-slate-200 dark:border-[#2A3942] bg-white dark:bg-[#202C33]'
               }`}
             >
               <button
@@ -1764,8 +1851,8 @@ const MascotGalleryModal = ({
                   </span>
                 </div>
                 <div className="w-full text-center">
-                  <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{char.name}</div>
-                  <div className="text-[10px] font-semibold text-pastelPink-600 dark:text-plum-300 truncate">{char.anime}</div>
+                  <div className="text-xs font-bold text-[#111B21] dark:text-[#E9EDEF] truncate">{char.name}</div>
+                  <div className="text-[10px] font-semibold text-[#008069] dark:text-[#00A884] truncate">{char.anime}</div>
                   <div className="text-[10px] mt-0.5 line-clamp-1" style={{ color: 'var(--color-text-secondary)' }}>
                     {char.tagline}
                   </div>
@@ -1782,7 +1869,7 @@ const MascotGalleryModal = ({
                     uploadTargetIdRef.current = char.id;
                     fileInputRef.current?.click();
                   }}
-                  className="flex-1 py-1 rounded-lg bg-pastelPink-100 hover:bg-pastelPink-200 dark:bg-plum-800 dark:hover:bg-plum-700 text-[10px] font-bold text-pastelPink-800 dark:text-plum-100"
+                  className="flex-1 py-1 rounded-lg bg-[#F0F2F5] hover:bg-slate-200 dark:bg-[#2A3942] dark:hover:bg-[#374248] text-[10px] font-bold text-[#111B21] dark:text-[#E9EDEF]"
                 >
                   {customSrc ? 'Replace Photo' : 'Upload Photo'}
                 </button>
@@ -1800,6 +1887,173 @@ const MascotGalleryModal = ({
             </div>
           );
         })}
+      </div>
+    </ModalDialog>
+  );
+};
+
+// ─── Real-Time Peer-to-Peer WebRTC Call Modal ────────────────────────
+const WebRtcRoomModal = ({ isOpen, onClose, rtc }) => {
+  const [roomInput, setRoomInput] = useState(() => generateCallRoomId());
+  const formatDur = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+  if (rtc && rtc.rtcActive) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="WebRTC peer-to-peer call"
+        className="fixed inset-0 z-50 flex flex-col justify-between bg-[#0B141A] text-[#E9EDEF] p-5"
+        style={{
+          paddingTop: 'calc(1.25rem + env(safe-area-inset-top, 0px))',
+          paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))',
+        }}
+      >
+        <div className="flex items-center justify-between gap-2 z-10">
+          <div className="min-w-0">
+            <p className="text-sm font-bold truncate">Room: {rtc.rtcRoomId}</p>
+            <p className="text-xs text-[#98A8B2]">
+              {rtc.rtcStatus}{rtc.rtcStatus === 'Connected' ? ` · ${formatDur(rtc.rtcTime)}` : ''}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={rtc.copyRoomId}
+            className="min-h-[44px] px-3.5 rounded-full bg-[#202C33] hover:bg-[#2A3942] border border-white/15 text-xs font-bold btn-press"
+          >
+            Copy ID
+          </button>
+        </div>
+
+        <div className="relative flex-1 my-4 rounded-3xl overflow-hidden bg-[#111B21] border border-white/10 flex items-center justify-center">
+          <video
+            ref={rtc.remoteVideoRef}
+            autoPlay
+            playsInline
+            className={`w-full h-full object-cover ${rtc.rtcHasRemoteVideo ? '' : 'hidden'}`}
+          />
+          <audio ref={rtc.remoteAudioRef} autoPlay className="hidden" />
+          {!rtc.rtcHasRemoteVideo && (
+            <div className="text-center p-6 space-y-2">
+              <div className="w-20 h-20 mx-auto rounded-full bg-[#202C33] border-2 border-[#00A884] flex items-center justify-center">
+                <Icon name={rtc.rtcKind === 'Video' ? 'video' : 'phone'} className="w-8 h-8 text-[#00A884]" />
+              </div>
+              <p className="text-sm font-semibold">{rtc.rtcStatus}</p>
+              <p className="text-xs text-[#98A8B2] max-w-xs">
+                Share room ID <strong className="text-[#E9EDEF]">{rtc.rtcRoomId}</strong> so the other person can join from their browser.
+              </p>
+              {rtc.rtcError && <p role="alert" className="text-xs text-rose-300 mt-2">{rtc.rtcError}</p>}
+            </div>
+          )}
+          {rtc.rtcKind === 'Video' && rtc.rtcVideoOn && (
+            <div className="absolute bottom-3 right-3 w-28 h-36 rounded-2xl overflow-hidden border-2 border-white/25 bg-black shadow-lg">
+              <video ref={rtc.localVideoRef} autoPlay playsInline muted className="w-full h-full object-cover scale-x-[-1]" />
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-center gap-4 z-10">
+          <button
+            type="button"
+            onClick={rtc.toggleRtcMute}
+            aria-label={rtc.rtcMuted ? 'Unmute microphone' : 'Mute microphone'}
+            className={`w-14 h-14 rounded-full flex items-center justify-center btn-press ${rtc.rtcMuted ? 'bg-amber-500 text-[#0B141A]' : 'bg-[#202C33] text-[#E9EDEF]'}`}
+          >
+            <Icon name="mic" className="w-5 h-5" />
+          </button>
+          {rtc.rtcKind === 'Video' && (
+            <button
+              type="button"
+              onClick={rtc.toggleRtcVideo}
+              aria-label={rtc.rtcVideoOn ? 'Turn camera off' : 'Turn camera on'}
+              className={`w-14 h-14 rounded-full flex items-center justify-center btn-press ${rtc.rtcVideoOn ? 'bg-[#202C33] text-[#E9EDEF]' : 'bg-amber-500 text-[#0B141A]'}`}
+            >
+              <Icon name="video" className="w-5 h-5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => { rtc.endRtcCall(); onClose(); }}
+            aria-label="End P2P call"
+            className="w-16 h-14 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center btn-press"
+          >
+            <Icon name="phone" className="w-5 h-5 rotate-[135deg]" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <ModalDialog isOpen={isOpen} onClose={onClose} titleId="webrtc-modal-title" maxWidth="max-w-md">
+      <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#2A3942] pb-3 mb-4 shrink-0">
+        <div>
+          <h2 id="webrtc-modal-title" className="font-heading font-bold text-lg text-[#111B21] dark:text-[#E9EDEF]">
+            Real P2P Call (WebRTC)
+          </h2>
+          <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+            Direct audio/video between 2 browsers via signaling room
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close P2P call dialog"
+          className="touch-target flex items-center justify-center rounded-full hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] text-[#54656F] dark:text-[#D1D7DB] btn-press"
+        >
+          <Icon name="x" className="w-5 h-5" />
+        </button>
+      </div>
+
+      <div className="space-y-3">
+        <div>
+          <label htmlFor="webrtc-room-id" className="text-xs font-semibold block mb-1 text-[#111B21] dark:text-[#E9EDEF]">
+            Room ID
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="webrtc-room-id"
+              type="text"
+              value={roomInput}
+              onChange={(e) => setRoomInput(e.target.value)}
+              placeholder="sofia-abc123"
+              className="flex-1 min-h-[44px] text-base sm:text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#111B21] text-[#111B21] dark:text-[#E9EDEF]"
+            />
+            <button
+              type="button"
+              onClick={() => setRoomInput(generateCallRoomId())}
+              className="min-h-[44px] px-3 rounded-xl border border-slate-300 dark:border-[#2A3942] text-xs font-bold text-[#111B21] dark:text-[#E9EDEF] hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] btn-press"
+            >
+              New
+            </button>
+          </div>
+        </div>
+
+        {rtc && rtc.rtcError && (
+          <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{rtc.rtcError}</p>
+        )}
+
+        <div className="grid grid-cols-2 gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => rtc && rtc.startRtcCall(roomInput, 'Voice')}
+            className="min-h-[46px] rounded-xl border border-[#008069]/50 dark:border-[#00A884]/60 text-xs font-bold text-[#008069] dark:text-[#00A884] hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] flex items-center justify-center gap-2 btn-press"
+          >
+            <Icon name="phone" className="w-4 h-4" />
+            <span>Voice Call</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => rtc && rtc.startRtcCall(roomInput, 'Video')}
+            className="min-h-[46px] rounded-xl bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A] text-xs font-bold flex items-center justify-center gap-2 btn-press"
+          >
+            <Icon name="video" className="w-4 h-4" />
+            <span>Video Call</span>
+          </button>
+        </div>
+        <p className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
+          Both peers need to join the same Room ID against the same running backend (`APP_AUTH_TOKEN` supported automatically).
+        </p>
       </div>
     </ModalDialog>
   );

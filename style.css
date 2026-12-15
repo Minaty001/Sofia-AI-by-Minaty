@@ -1,31 +1,50 @@
 /* ═════════════════════════════════════════════════════════════════════
-   Sofia v3.1 — Rose Velvet & Midnight Plum Design System
+   Sofia v4.0 — WhatsApp Web (Desktop) + WhatsApp Android (Mobile) Theme
    Token-driven light/dark WCAG AA+ contrast, 44px/48dp touch ergonomics,
-   mobile-safe font sizing (16px inputs), and GPU-friendly surfaces.
+   inline offline SVG chat wallpaper, GPU-composited mascot motion, and
+   backward-compatible surface primitives for modals & call screens.
    ═════════════════════════════════════════════════════════════════════ */
 
 :root {
-  --font-heading: 'Outfit', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Segoe UI', 'Helvetica Neue', system-ui, -apple-system, Roboto, 'Noto Sans', sans-serif;
+  --font-body: 'Segoe UI', 'Helvetica Neue', system-ui, -apple-system, Roboto, 'Noto Sans', sans-serif;
 
-  /* ── Light Theme: Soft Rose Velvet (WCAG AA+ >= 5:1 body ink) ── */
-  --color-bg-base: #FDF8F9;
-  --color-bg-panel: rgba(255, 255, 255, 0.92);
+  /* ── Light Theme: WhatsApp Classic (WCAG AA+ >= 4.89:1 verified) ── */
+  --color-bg-base: #EFEAE2;
+  --color-bg-panel: #F0F2F5;
+  --color-bg-panel-translucent: rgba(240, 242, 245, 0.94);
   --color-bg-elevated: #FFFFFF;
-  --color-bg-subtle: #F7ECEF;
-  --color-border: rgba(190, 18, 60, 0.13);
-  --color-border-strong: rgba(190, 18, 60, 0.28);
-  --color-text-primary: #24111B;
-  --color-text-secondary: #593E4D;
-  --color-text-muted: #694D5D;
-  --color-bubble-ai: #FFFFFF;
-  --color-bubble-ai-text: #24111B;
-  --color-bubble-user: linear-gradient(135deg, #E11D48 0%, #F43F5E 100%);
-  --color-bubble-user-text: #FFFFFF;
-  --color-accent: #E11D48;
-  --color-accent-hover: #BE123C;
-  --color-ring: #E11D48;
-  --color-scrim: rgba(20, 8, 15, 0.56);
+  --color-bg-subtle: #F0F2F5;
+  --color-bg-hover: #E9EDEF;
+  --color-border: rgba(17, 27, 33, 0.10);
+  --color-border-strong: rgba(17, 27, 33, 0.20);
+
+  --color-text-primary: #111B21;
+  --color-text-secondary: #3B4A54;
+  --color-text-muted: #54656F;
+
+  --color-bubble-in: #FFFFFF;
+  --color-bubble-in-text: #111B21;
+  --color-bubble-out: #D9FDD3;
+  --color-bubble-out-text: #111B21;
+  --color-bubble-meta: #54656F;
+  --color-bubble-out-meta: #54656F;
+  --color-bubble-ai: var(--color-bubble-in);
+  --color-bubble-ai-text: var(--color-bubble-in-text);
+  --color-bubble-user: var(--color-bubble-out);
+  --color-bubble-user-text: var(--color-bubble-out-text);
+  --color-read-tick: #53BDEB;
+
+  --color-accent: #008069;
+  --color-accent-hover: #017561;
+  --color-on-accent: #FFFFFF;
+  --color-ring: #008069;
+  --color-scrim: rgba(11, 20, 26, 0.56);
+  --color-wa-band: #00A884;
+  --color-date-pill-bg: rgba(255, 255, 255, 0.94);
+  --color-date-pill-text: #3B4A54;
+  --color-scrollbar: rgba(17, 27, 33, 0.22);
+  --color-scrollbar-hover: rgba(17, 27, 33, 0.36);
 
   /* Spacing Rhythm (4/8dp) */
   --space-1: 4px;
@@ -35,34 +54,56 @@
   --space-5: 20px;
   --space-6: 24px;
 
-  --shadow-sm: 0 1px 3px rgba(36, 17, 27, 0.05), 0 1px 2px rgba(190, 18, 60, 0.04);
-  --shadow-md: 0 10px 26px -6px rgba(36, 17, 27, 0.11), 0 4px 10px -4px rgba(225, 29, 72, 0.08);
-  --shadow-xl: 0 22px 44px -10px rgba(36, 17, 27, 0.18);
+  --shadow-bubble: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+  --shadow-sm: 0 1px 2px rgba(11, 20, 26, 0.08);
+  --shadow-md: 0 8px 24px -6px rgba(11, 20, 26, 0.14), 0 2px 8px -2px rgba(11, 20, 26, 0.08);
+  --shadow-xl: 0 20px 44px -10px rgba(11, 20, 26, 0.22);
 }
 
 .dark {
-  /* ── Dark Theme: Deep Midnight Plum (WCAG AA+ >= 5.5:1 body ink) ── */
-  --color-bg-base: #090512;
-  --color-bg-panel: rgba(19, 10, 34, 0.92);
-  --color-bg-elevated: #1A0E2E;
-  --color-bg-subtle: #24153E;
-  --color-border: rgba(192, 132, 252, 0.18);
-  --color-border-strong: rgba(192, 132, 252, 0.38);
-  --color-text-primary: #F5EFFA;
-  --color-text-secondary: #D4C5E6;
-  --color-text-muted: #B8A7CE;
-  --color-bubble-ai: #1D1033;
-  --color-bubble-ai-text: #F5EFFA;
-  --color-bubble-user: linear-gradient(135deg, #7C3AED 0%, #C026D3 100%);
-  --color-bubble-user-text: #FFFFFF;
-  --color-accent: #A855F7;
-  --color-accent-hover: #9333EA;
-  --color-ring: #C084FC;
-  --color-scrim: rgba(4, 2, 10, 0.72);
+  /* ── Dark Theme: WhatsApp Night Slate (WCAG AA+ >= 4.72:1 verified) ── */
+  --color-bg-base: #0B141A;
+  --color-bg-panel: #202C33;
+  --color-bg-panel-translucent: rgba(32, 44, 51, 0.92);
+  --color-bg-elevated: #111B21;
+  --color-bg-subtle: #202C33;
+  --color-bg-hover: #2A3942;
+  --color-border: rgba(233, 237, 239, 0.10);
+  --color-border-strong: rgba(233, 237, 239, 0.22);
 
-  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 12px 28px -6px rgba(0, 0, 0, 0.55), 0 4px 12px -4px rgba(124, 58, 237, 0.16);
-  --shadow-xl: 0 24px 48px -10px rgba(0, 0, 0, 0.68);
+  --color-text-primary: #E9EDEF;
+  --color-text-secondary: #D1D7DB;
+  /* Bumped from #8696A0 (4.68:1 on #202C33) to #98A8B2 (5.84:1 on #202C33, 7.13:1 on #111B21) */
+  --color-text-muted: #98A8B2;
+
+  --color-bubble-in: #202C33;
+  --color-bubble-in-text: #E9EDEF;
+  --color-bubble-out: #005C4B;
+  --color-bubble-out-text: #E9EDEF;
+  --color-bubble-meta: #98A8B2;
+  /* Higher-contrast mint-gray timestamp inside #005C4B outgoing bubble (5.49:1) */
+  --color-bubble-out-meta: #C0DCD5;
+  --color-bubble-ai: var(--color-bubble-in);
+  --color-bubble-ai-text: var(--color-bubble-in-text);
+  --color-bubble-user: var(--color-bubble-out);
+  --color-bubble-user-text: var(--color-bubble-out-text);
+  --color-read-tick: #53BDEB;
+
+  --color-accent: #00A884;
+  --color-accent-hover: #06CF9C;
+  --color-on-accent: #0B141A;
+  --color-ring: #00A884;
+  --color-scrim: rgba(4, 9, 12, 0.72);
+  --color-wa-band: #111B21;
+  --color-date-pill-bg: #182229;
+  --color-date-pill-text: #D1D7DB;
+  --color-scrollbar: rgba(233, 237, 239, 0.20);
+  --color-scrollbar-hover: rgba(233, 237, 239, 0.34);
+
+  --shadow-bubble: 0 1px 0.5px rgba(0, 0, 0, 0.32);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 12px 28px -6px rgba(0, 0, 0, 0.50), 0 4px 12px -4px rgba(0, 0, 0, 0.32);
+  --shadow-xl: 0 24px 48px -10px rgba(0, 0, 0, 0.66);
 }
 
 *,
@@ -79,23 +120,80 @@ body {
   margin: 0;
   padding: 0;
   overflow: hidden;
+  overflow-x: hidden;
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   background-color: var(--color-bg-base);
   color: var(--color-text-primary);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  text-rendering: optimizeLegibility;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
-/* Soft GPU-cheap radial aura instead of animated fullscreen blurs */
+/* Crisp flat backdrop matching WhatsApp Web / Android */
 .ambient-canvas {
-  background-image:
-    radial-gradient(60% 45% at 12% 8%, rgba(251, 113, 133, 0.14) 0%, transparent 70%),
-    radial-gradient(50% 40% at 88% 82%, rgba(244, 63, 94, 0.10) 0%, transparent 70%);
+  background-color: var(--color-bg-base);
+  background-image: none;
 }
-.dark .ambient-canvas {
-  background-image:
-    radial-gradient(60% 45% at 12% 8%, rgba(139, 92, 246, 0.18) 0%, transparent 70%),
-    radial-gradient(50% 40% at 88% 82%, rgba(192, 38, 211, 0.12) 0%, transparent 70%);
+
+/* ── WhatsApp Shell & Structural Regions ───────────────────────────── */
+.wa-shell {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-bg-base);
+}
+
+/* Subtle WhatsApp Web desktop top teal accent strip behind elevated content */
+@media (min-width: 1024px) {
+  .wa-shell::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 127px;
+    background-color: var(--color-wa-band);
+    pointer-events: none;
+    z-index: 0;
+  }
+}
+
+.wa-header {
+  background-color: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  border-bottom: 1px solid var(--color-border);
+  min-height: 56px;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.wa-sidebar {
+  background-color: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  border-right: 1px solid var(--color-border);
+}
+
+.wa-composer {
+  background-color: var(--color-bg-panel);
+  color: var(--color-text-primary);
+  border-top: 1px solid var(--color-border);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Offline inline SVG geometric/doodle chat wallpaper (zero network assets) */
+.wa-wallpaper {
+  background-color: var(--color-bg-base);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none' stroke='%23111B21' stroke-opacity='0.055' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 28h20a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H31l-7 6v-6a6 6 0 0 1-6-6V34a6 6 0 0 1 6-6Z'/%3E%3Cpath d='M104 28c-4-5-11-4-11 2 0 5 7 9 11 12 4-3 11-7 11-12 0-6-7-7-11-2Z'/%3E%3Cpath d='M168 30h16v12a8 8 0 0 1-16 0V30Zm16 2h4a3 3 0 0 1 0 6h-4'/%3E%3Cpath d='M173 24v3m6-4v4'/%3E%3Cpath d='M48 96a12 12 0 1 0 12 12 9 9 0 0 1-12-12Z'/%3E%3Cpath d='M122 86l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z'/%3E%3Cpath d='M196 96l-18 8 7 3 3 7 8-18Z'/%3E%3Cpath d='M28 158l14-6v16l-14 4v-14Zm0 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm14-4a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z'/%3E%3Ccircle cx='106' cy='160' r='10'/%3E%3Cpath d='M102 157h.01M110 157h.01M102 163c2 2.5 6 2.5 8 0'/%3E%3Cpath d='M172 154l4 8 9 1-6.5 6 1.5 9-8-4.5-8 4.5 1.5-9-6.5-6 9-1 4-8Z'/%3E%3Ccircle cx='78' cy='62' r='1.5' fill='%23111B21' fill-opacity='0.055' stroke='none'/%3E%3Ccircle cx='146' cy='66' r='1.5' fill='%23111B21' fill-opacity='0.055' stroke='none'/%3E%3Ccircle cx='80' cy='128' r='1.5' fill='%23111B21' fill-opacity='0.055' stroke='none'/%3E%3Ccircle cx='152' cy='132' r='1.5' fill='%23111B21' fill-opacity='0.055' stroke='none'/%3E%3Ccircle cx='66' cy='198' r='1.5' fill='%23111B21' fill-opacity='0.055' stroke='none'/%3E%3Ccircle cx='140' cy='196' r='1.5' fill='%23111B21' fill-opacity='0.055' stroke='none'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  background-repeat: repeat;
+}
+
+.dark .wa-wallpaper {
+  background-color: var(--color-bg-base);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none' stroke='%23E9EDEF' stroke-opacity='0.038' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 28h20a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H31l-7 6v-6a6 6 0 0 1-6-6V34a6 6 0 0 1 6-6Z'/%3E%3Cpath d='M104 28c-4-5-11-4-11 2 0 5 7 9 11 12 4-3 11-7 11-12 0-6-7-7-11-2Z'/%3E%3Cpath d='M168 30h16v12a8 8 0 0 1-16 0V30Zm16 2h4a3 3 0 0 1 0 6h-4'/%3E%3Cpath d='M173 24v3m6-4v4'/%3E%3Cpath d='M48 96a12 12 0 1 0 12 12 9 9 0 0 1-12-12Z'/%3E%3Cpath d='M122 86l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z'/%3E%3Cpath d='M196 96l-18 8 7 3 3 7 8-18Z'/%3E%3Cpath d='M28 158l14-6v16l-14 4v-14Zm0 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm14-4a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z'/%3E%3Ccircle cx='106' cy='160' r='10'/%3E%3Cpath d='M102 157h.01M110 157h.01M102 163c2 2.5 6 2.5 8 0'/%3E%3Cpath d='M172 154l4 8 9 1-6.5 6 1.5 9-8-4.5-8 4.5 1.5-9-6.5-6 9-1 4-8Z'/%3E%3Ccircle cx='78' cy='62' r='1.5' fill='%23E9EDEF' fill-opacity='0.038' stroke='none'/%3E%3Ccircle cx='146' cy='66' r='1.5' fill='%23E9EDEF' fill-opacity='0.038' stroke='none'/%3E%3Ccircle cx='80' cy='128' r='1.5' fill='%23E9EDEF' fill-opacity='0.038' stroke='none'/%3E%3Ccircle cx='152' cy='132' r='1.5' fill='%23E9EDEF' fill-opacity='0.038' stroke='none'/%3E%3Ccircle cx='66' cy='198' r='1.5' fill='%23E9EDEF' fill-opacity='0.038' stroke='none'/%3E%3Ccircle cx='140' cy='196' r='1.5' fill='%23E9EDEF' fill-opacity='0.038' stroke='none'/%3E%3C/svg%3E");
 }
 
 /* Visible Keyboard Focus Ring (WCAG 2.2) */
@@ -104,32 +202,37 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 a:focus-visible,
+[role="button"]:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
 }
 
-/* Subtle Custom Scrollbars */
+/* Subtle Custom Scrollbars (WebKit + Firefox) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar) transparent;
+}
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(190, 18, 60, 0.20);
+  background: var(--color-scrollbar);
   border-radius: 99px;
 }
-.dark ::-webkit-scrollbar-thumb {
-  background: rgba(192, 132, 252, 0.28);
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-scrollbar-hover);
 }
 
-/* Surface Primitives */
+/* Surface Primitives (preserved for modals & call screens) */
 .glass-panel {
-  background: var(--color-bg-panel);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: var(--color-bg-panel-translucent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-color: var(--color-border);
   box-shadow: var(--shadow-sm);
 }
@@ -150,10 +253,16 @@ a:focus-visible,
   font-family: var(--font-heading);
 }
 
-/* Accessible Touch Targets (>= 44px Web / >= 48dp Android friendly) */
+/* Accessible Touch Targets (>= 44px Web / >= 48dp Android composer primary) */
 .touch-target {
   min-width: 44px;
   min-height: 44px;
+  touch-action: manipulation;
+}
+
+.touch-target-lg {
+  min-width: 48px;
+  min-height: 48px;
   touch-action: manipulation;
 }
 
@@ -163,30 +272,119 @@ a:focus-visible,
   transition: transform 100ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
 }
 .btn-press:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
-/* Chat Bubbles */
+/* ── WhatsApp Chat Bubbles with Authentic Asymmetric Corner Tails ──── */
+.wa-bubble-in,
+.wa-bubble-out {
+  position: relative;
+  border-radius: 10px;
+  box-shadow: var(--shadow-bubble);
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.wa-bubble-in {
+  background-color: var(--color-bubble-in);
+  color: var(--color-bubble-in-text);
+  border-top-left-radius: 0;
+}
+
+.wa-bubble-in::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -8px;
+  width: 8px;
+  height: 13px;
+  background-color: var(--color-bubble-in);
+  -webkit-clip-path: polygon(100% 0, 0 0, 100% 100%);
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+  pointer-events: none;
+}
+
+.wa-bubble-out {
+  background-color: var(--color-bubble-out);
+  color: var(--color-bubble-out-text);
+  border-top-right-radius: 0;
+}
+
+.wa-bubble-out::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -8px;
+  width: 8px;
+  height: 13px;
+  background-color: var(--color-bubble-out);
+  -webkit-clip-path: polygon(0 0, 100% 0, 0 100%);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  pointer-events: none;
+}
+
+.wa-bubble-no-tail.wa-bubble-in {
+  border-top-left-radius: 10px;
+}
+
+.wa-bubble-no-tail.wa-bubble-out {
+  border-top-right-radius: 10px;
+}
+
+.wa-bubble-no-tail::before {
+  display: none;
+}
+
+.wa-bubble-in .wa-bubble-meta {
+  color: var(--color-bubble-meta);
+}
+
+.wa-bubble-out .wa-bubble-meta {
+  color: var(--color-bubble-out-meta);
+}
+
+/* Legacy Chat Bubble Aliases mapped to WhatsApp tokens */
 .bubble-ai {
-  background-color: var(--color-bubble-ai);
-  color: var(--color-bubble-ai-text);
+  background-color: var(--color-bubble-in);
+  color: var(--color-bubble-in-text);
   border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-bubble);
 }
 
 .bubble-user {
-  background: var(--color-bubble-user);
-  color: var(--color-bubble-user-text);
-  box-shadow: 0 4px 14px -4px rgba(225, 29, 72, 0.34);
-}
-.dark .bubble-user {
-  box-shadow: 0 4px 14px -4px rgba(124, 58, 237, 0.42);
+  background-color: var(--color-bubble-out);
+  color: var(--color-bubble-out-text);
+  box-shadow: var(--shadow-bubble);
 }
 
-/* Micro-animations */
+/* Centered Date Pill (WhatsApp style) */
+.wa-date-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 12px;
+  border-radius: 8px;
+  background-color: var(--color-date-pill-bg);
+  color: var(--color-date-pill-text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  box-shadow: var(--shadow-bubble);
+}
+
+/* Double-check Blue Read Tick */
+.wa-read-tick {
+  color: var(--color-read-tick);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/* ── Micro-animations ──────────────────────────────────────────────── */
 @keyframes typing-bounce {
-  0%, 100% { transform: translateY(0); opacity: 0.45; }
-  50% { transform: translateY(-4px); opacity: 1; }
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.45; }
+  50% { transform: translate3d(0, -4px, 0); opacity: 1; }
 }
 .typing-dot { animation: typing-bounce 1.05s infinite ease-in-out; }
 .typing-dot:nth-child(2) { animation-delay: 0.16s; }
@@ -199,17 +397,17 @@ a:focus-visible,
 .waveform-bar-active { animation: voice-wave 0.9s infinite ease-in-out; }
 
 @keyframes ring-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.40); }
-  70% { box-shadow: 0 0 0 14px rgba(225, 29, 72, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(0, 128, 105, 0.40); }
+  70% { box-shadow: 0 0 0 14px rgba(0, 128, 105, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 128, 105, 0); }
 }
 .ring-pulse { animation: ring-pulse 2s infinite; }
 
 .dark .ring-pulse { animation: ring-pulse-dark 2s infinite; }
 @keyframes ring-pulse-dark {
-  0% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.42); }
-  70% { box-shadow: 0 0 0 14px rgba(168, 85, 247, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0.42); }
+  70% { box-shadow: 0 0 0 14px rgba(0, 168, 132, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 168, 132, 0); }
 }
 
 .typing-cursor {
@@ -227,16 +425,62 @@ a:focus-visible,
 }
 
 @keyframes modal-enter {
-  from { opacity: 0; transform: translateY(6px) scale(0.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.985); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 .animate-modal-in { animation: modal-enter 160ms cubic-bezier(0.16, 1, 0.3, 1); }
 
 @keyframes fade-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .animate-fade-in { animation: fade-in 180ms ease-out; }
+
+/* ── GPU-Composited Floating Mascot Utilities ───────────────────────── */
+@keyframes mascot-sleep-bob {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1, 0.99); }
+  50% { transform: translate3d(0, 4px, 0) scale(1.018, 0.975); }
+}
+.mascot-sleep-bob {
+  animation: mascot-sleep-bob 3.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes mascot-zzz-drift {
+  0% { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.7) rotate(-8deg); }
+  22% { opacity: 0.95; }
+  80% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate3d(14px, -30px, 0) scale(1.12) rotate(8deg); }
+}
+.mascot-zzz {
+  display: inline-block;
+  pointer-events: none;
+  user-select: none;
+  animation: mascot-zzz-drift 2.8s ease-out infinite;
+  will-change: transform, opacity;
+}
+.mascot-zzz:nth-child(2) { animation-delay: 0.9s; }
+.mascot-zzz:nth-child(3) { animation-delay: 1.8s; }
+
+.mascot-dock {
+  background: var(--color-bg-panel-translucent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 9999px;
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-md);
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 180ms ease;
+  will-change: transform, opacity;
+}
+
+.mascot-dock-hidden {
+  opacity: 0;
+  transform: translate3d(0, 6px, 0) scale(0.95);
+  pointer-events: none;
+}
 
 /* ─── ChibiDesk 2.5D Nendoroid Mascot Animations ───────────────────── */
 .chibi-widget-stage {
@@ -245,7 +489,7 @@ a:focus-visible,
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body);
   will-change: transform;
 }
 
@@ -258,15 +502,15 @@ a:focus-visible,
 .chibi-pose-pop { animation: chibi-pose-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1); }
 
 @keyframes chibi-idle-breathe {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-2.5px) scale(1.015, 0.99); }
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -2.5px, 0) scale(1.015, 0.99); }
 }
 
 @keyframes chibi-walk-bob {
-  0%, 100% { transform: translateY(0) rotate(-1.8deg); }
-  25% { transform: translateY(-5px) rotate(1.3deg); }
-  50% { transform: translateY(0) rotate(1.8deg); }
-  75% { transform: translateY(-5px) rotate(-1.3deg); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.8deg); }
+  25% { transform: translate3d(0, -5px, 0) rotate(1.3deg); }
+  50% { transform: translate3d(0, 0, 0) rotate(1.8deg); }
+  75% { transform: translate3d(0, -5px, 0) rotate(-1.3deg); }
 }
 
 @keyframes chibi-jump-squash {
@@ -276,34 +520,34 @@ a:focus-visible,
 }
 
 @keyframes chibi-sleep-bob {
-  0%, 100% { transform: translateY(3px) scale(1, 0.98) rotate(-1.5deg); }
-  50% { transform: translateY(5px) scale(1.025, 0.96) rotate(0deg); }
+  0%, 100% { transform: translate3d(0, 3px, 0) scale(1, 0.98) rotate(-1.5deg); }
+  50% { transform: translate3d(0, 5px, 0) scale(1.025, 0.96) rotate(0deg); }
 }
 
 @keyframes chibi-floating-kiss {
-  0%, 100% { transform: translateY(0) rotate(-1.5deg) scale(1); }
-  45% { transform: translateY(-5px) rotate(2.2deg) scale(1.05); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.5deg) scale(1); }
+  45% { transform: translate3d(0, -5px, 0) rotate(2.2deg) scale(1.05); }
 }
 
 @keyframes chibi-read-book {
-  0%, 100% { transform: translateY(0) rotate(-1.2deg); }
-  50% { transform: translateY(-2.5px) rotate(1.2deg); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.2deg); }
+  50% { transform: translate3d(0, -2.5px, 0) rotate(1.2deg); }
 }
 
 @keyframes chibi-cute-work {
-  0%, 100% { transform: translateX(-2px) rotate(-2.5deg); }
-  50% { transform: translateX(2.5px) rotate(2.5deg); }
+  0%, 100% { transform: translate3d(-2px, 0, 0) rotate(-2.5deg); }
+  50% { transform: translate3d(2.5px, 0, 0) rotate(2.5deg); }
 }
 
 @keyframes chibi-smile-bounce {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-4px) scale(1.05); }
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(0, -4px, 0) scale(1.05); }
 }
 
 @keyframes chibi-laser-recoil {
-  0%, 100% { transform: translateX(0) rotate(0deg); }
-  25% { transform: translateX(-3px) rotate(-1.5deg); }
-  50% { transform: translateX(1px) rotate(0.4deg); }
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  25% { transform: translate3d(-3px, 0, 0) rotate(-1.5deg); }
+  50% { transform: translate3d(1px, 0, 0) rotate(0.4deg); }
 }
 
 @keyframes chibi-dragged-dangle {
@@ -315,7 +559,7 @@ a:focus-visible,
   position: relative;
   overflow: hidden;
   border-radius: 18px;
-  box-shadow: 0 14px 28px -6px rgba(15, 23, 42, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.24) inset;
+  box-shadow: 0 14px 28px -6px rgba(11, 20, 26, 0.42), 0 0 0 1px rgba(255, 255, 255, 0.24) inset;
 }
 
 .realistic-stage-card::after {
@@ -323,7 +567,7 @@ a:focus-visible,
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%, rgba(9, 5, 18, 0.35) 100%);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.20) 0%, transparent 42%, rgba(11, 20, 26, 0.35) 100%);
 }
 
 @keyframes chibi-laser-pulse {
@@ -332,21 +576,21 @@ a:focus-visible,
 }
 
 @keyframes chibi-zzz-float {
-  0% { opacity: 0; transform: translate(0, 6px) scale(0.6) rotate(-8deg); }
+  0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.6) rotate(-8deg); }
   25% { opacity: 1; }
-  100% { opacity: 0; transform: translate(18px, -38px) scale(1.15) rotate(8deg); }
+  100% { opacity: 0; transform: translate3d(18px, -38px, 0) scale(1.15) rotate(8deg); }
 }
 
 @keyframes chibi-heart-fly {
-  0% { opacity: 0; transform: translate(0, 0) scale(0.4) rotate(-12deg); }
-  20% { opacity: 1; transform: translate(16px, -12px) scale(1.05) rotate(8deg); }
-  100% { opacity: 0; transform: translate(74px, -48px) scale(0.7) rotate(18deg); }
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.4) rotate(-12deg); }
+  20% { opacity: 1; transform: translate3d(16px, -12px, 0) scale(1.05) rotate(8deg); }
+  100% { opacity: 0; transform: translate3d(74px, -48px, 0) scale(0.7) rotate(18deg); }
 }
 
 @keyframes chibi-mote-rise {
-  0% { opacity: 0; transform: translateY(4px) scale(0.5); }
+  0% { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.5); }
   30% { opacity: 0.95; }
-  100% { opacity: 0; transform: translateY(-28px) scale(1.1); }
+  100% { opacity: 0; transform: translate3d(0, -28px, 0) scale(1.1); }
 }
 
 @keyframes chibi-sparkle-burst {
@@ -374,20 +618,20 @@ a:focus-visible,
 
 /* 2.5D Layered Puppet Bone Rig (Head / Torso / Feet on Nendoroid sprites) */
 @keyframes puppet-head-idle {
-  0%, 100% { transform: rotate(-2.2deg) translateY(0); }
-  50% { transform: rotate(2.4deg) translateY(-1.2px); }
+  0%, 100% { transform: rotate(-2.2deg) translate3d(0, 0, 0); }
+  50% { transform: rotate(2.4deg) translate3d(0, -1.2px, 0); }
 }
 @keyframes puppet-head-walk {
-  0%, 100% { transform: rotate(-3deg) translateY(0); }
-  50% { transform: rotate(3deg) translateY(-2px); }
+  0%, 100% { transform: rotate(-3deg) translate3d(0, 0, 0); }
+  50% { transform: rotate(3deg) translate3d(0, -2px, 0); }
 }
 @keyframes puppet-head-sleep {
-  0%, 100% { transform: rotate(-3.5deg) translateY(1px); }
-  50% { transform: rotate(-1deg) translateY(3px); }
+  0%, 100% { transform: rotate(-3.5deg) translate3d(0, 1px, 0); }
+  50% { transform: rotate(-1deg) translate3d(0, 3px, 0); }
 }
 @keyframes puppet-head-nod {
-  0%, 100% { transform: rotate(-1.5deg) translateY(0); }
-  50% { transform: rotate(2.5deg) translateY(1.8px); }
+  0%, 100% { transform: rotate(-1.5deg) translate3d(0, 0, 0); }
+  50% { transform: rotate(2.5deg) translate3d(0, 1.8px, 0); }
 }
 @keyframes puppet-torso-breathe {
   0%, 100% { transform: scale(1, 1); }
@@ -405,7 +649,16 @@ a:focus-visible,
   pointer-events: none;
   will-change: transform;
 }
+/* Keep floating mascot cleanly out of the way when mobile drawer is open */
+@media (max-width: 1023px) {
+  body[data-drawer-open="true"] .chibi-widget-stage {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 .puppet-head {
+  -webkit-clip-path: inset(0% 0% 42% 0%);
   clip-path: inset(0% 0% 42% 0%);
   transform-origin: 50% 56%;
   animation: puppet-head-idle 3.1s ease-in-out infinite;
@@ -416,11 +669,13 @@ a:focus-visible,
 .puppet-head-flying_kiss { animation: puppet-head-walk 0.9s ease-in-out infinite; }
 .puppet-head-jump { animation: puppet-head-walk 0.55s ease-in-out infinite; }
 .puppet-torso {
+  -webkit-clip-path: inset(46% 0% 18% 0%);
   clip-path: inset(46% 0% 18% 0%);
   transform-origin: 50% 65%;
   animation: puppet-torso-breathe 2.9s ease-in-out infinite;
 }
 .puppet-feet {
+  -webkit-clip-path: inset(76% 0% 0% 0%);
   clip-path: inset(76% 0% 0% 0%);
   transform-origin: 50% 90%;
 }
@@ -433,7 +688,10 @@ a:focus-visible,
   .waveform-bar-active,
   .animate-fade-in,
   .animate-modal-in,
+  .animate-spin,
   .typing-cursor,
+  .mascot-sleep-bob,
+  .mascot-zzz,
   .chibi-anim-idle,
   .chibi-anim-walk,
   .chibi-anim-jump,
@@ -452,14 +710,18 @@ a:focus-visible,
   .puppet-feet-walk {
     animation: none !important;
   }
+  .mascot-zzz {
+    opacity: 0.7;
+  }
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
-/* Android 7.0+ (older WebView) safe viewport height with dvh progressive enhancement */
-.app-shell-height { height: 100vh; height: 100dvh; }
+/* Android 7.0+ (older WebView) safe viewport height */
+.app-shell-height { height: 100%; }
 .modal-max-h { max-height: 90vh; max-height: 90dvh; }
 .lightbox-max-h { max-height: 65vh; max-height: 65dvh; }

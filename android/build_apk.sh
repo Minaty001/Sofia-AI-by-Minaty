@@ -82,6 +82,7 @@ cp "$ROOT_DIR/local_ai.js" "$WWW_DIR/"
 cp "$ROOT_DIR/local_tts.js" "$WWW_DIR/"
 cp "$ROOT_DIR/mascot_3d.js" "$WWW_DIR/"
 cp "$ROOT_DIR/sofia_avatar.jpg" "$WWW_DIR/sofia_avatar.jpg"
+cp "$ROOT_DIR/sofia_icon.png" "$WWW_DIR/sofia_icon.png"
 if [ -d "$ROOT_DIR/assets/mascots" ] && [ -n "$(ls -A "$ROOT_DIR/assets/mascots" 2>/dev/null)" ]; then
   mkdir -p "$WWW_DIR/assets/mascots"
   cp -R "$ROOT_DIR/assets/mascots/"* "$WWW_DIR/assets/mascots/"
@@ -110,7 +111,7 @@ aapt package -f -m \
 echo "3. Compiling Java sources (--release 8 for dx compatibility)..."
 javac --release 8 -cp "$ANDROID_JAR" -d "$BUILD_DIR/obj" \
   "$BUILD_DIR/gen/com/sofia/companion/R.java" \
-  "$ANDROID_DIR/src/com/sofia/companion/MainActivity.java"
+  "$ANDROID_DIR/src/com/sofia/companion/"*.java
 
 echo "4. Converting classes to classes.dex..."
 if [ -n "$DX_BIN" ]; then

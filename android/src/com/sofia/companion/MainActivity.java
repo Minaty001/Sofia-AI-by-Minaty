@@ -11,10 +11,12 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -24,6 +26,7 @@ import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -38,8 +41,13 @@ import android.webkit.WebViewClient;
 import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.lang.ref.WeakReference;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -52,6 +60,16 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQ = 1001;
     private static final int PERMISSION_REQ = 1002;
     private static final int AUDIO_PERMISSION_REQ = 1003;
+    private static final int NOTIF_PERMISSION_REQ = 1004;
+
+    private static WeakReference<MainActivity> liveInstance;
+
+    public static void notifyLiveEvent() {
+        MainActivity inst = liveInstance != null ? liveInstance.get() : null;
+        if (inst != null) {
+            inst.dispatchJs("window.__onNativeNotifEvent && window.__onNativeNotifEvent();");
+        }
+    }
 
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
@@ -66,9 +84,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        liveInstance = new WeakReference<>(this);
+        NotificationHelper.ensureChannel(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
 
         webView = new WebView(this);
+        webView.setBackgroundColor(Color.parseColor("#111B21"));
+        webView.setFitsSystemWindows(true);
+        webView.setVerticalScrollBarEnabled(false);
+        webView.setHorizontalScrollBarEnabled(false);
         setContentView(webView);
 
         WebSettings settings = webView.getSettings();
@@ -79,8 +103,12 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        settings.setLoadWithOverviewMode(true);
+        settings.setLoadWithOverviewMode(false);
         settings.setUseWideViewPort(true);
+        settings.setTextZoom(100);
+        settings.setSupportZoom(false);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
 
         webView.addJavascriptInterface(new SofiaBridge(), "SofiaAndroid");
 
@@ -282,6 +310,12 @@ public class MainActivity extends Activity {
             dispatchJs("window.__onNativeAudioPermission && window.__onNativeAudioPermission(" + granted + ");");
             return;
         }
+        if (requestCode == NOTIF_PERMISSION_REQ) {
+            final boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            dispatchJs("window.__onNativeNotifPermission && window.__onNativeNotifPermission(" + granted + ");");
+            notifyLiveEvent();
+            return;
+        }
         if (requestCode == PERMISSION_REQ && pendingWebPermission != null) {
             boolean allGranted = grantResults.length > 0;
             for (int res : grantResults) {
@@ -303,15 +337,46 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
+        if (webView != null) {
+            webView.evaluateJavascript(
+                "(function(){try{return !!(window.__onAndroidBackPress && window.__onAndroidBackPress());}catch(e){return false;}})()",
+                new ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String value) {
+                        if ("true".equals(value)) return;
+                        if (webView != null && webView.canGoBack()) {
+                            webView.goBack();
+                        } else {
+                            MainActivity.super.onBackPressed();
+                        }
+                    }
+                }
+            );
+            return;
         }
+        super.onBackPressed();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        NotificationHelper.clearNotifications(this);
+        notifyLiveEvent();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        NotificationHelper.clearNotifications(this);
+        notifyLiveEvent();
     }
 
     @Override
     protected void onDestroy() {
+        if (liveInstance != null && liveInstance.get() == this) {
+            liveInstance = null;
+        }
         try {
             if (speechRecognizer != null) {
                 speechRecognizer.destroy();
@@ -350,9 +415,14 @@ public class MainActivity extends Activity {
                 }
             }
             if (raw == null) {
-                InputStream is = getAssets().open("www/sofia_avatar.jpg");
-                raw = BitmapFactory.decodeStream(is);
-                is.close();
+                try (InputStream is = getAssets().open("www/sofia_icon.png")) {
+                    raw = BitmapFactory.decodeStream(is);
+                } catch (IOException ignored) {}
+            }
+            if (raw == null) {
+                try (InputStream is = getAssets().open("www/sofia_avatar.jpg")) {
+                    raw = BitmapFactory.decodeStream(is);
+                } catch (IOException ignored) {}
             }
         } catch (Exception ignored) {}
         if (raw == null) return null;
@@ -581,6 +651,134 @@ public class MainActivity extends Activity {
                 }
             });
             return "started";
+        }
+
+        @JavascriptInterface
+        public void httpPostJson(final String reqId, final String urlStr, final String bearerKey, final String jsonBody) {
+            if (!"https://integrate.api.nvidia.com/v1/chat/completions".equals(urlStr)) {
+                dispatchJs("window.__onNativeHttpResult && window.__onNativeHttpResult("
+                    + JSONObject.quote(reqId == null ? "" : reqId) + ",0,\"\","
+                    + JSONObject.quote("Blocked URL") + ");");
+                return;
+            }
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    HttpURLConnection conn = null;
+                    int status = 0;
+                    String body = "";
+                    String err = "";
+                    try {
+                        conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                        conn.setRequestMethod("POST");
+                        conn.setConnectTimeout(15000);
+                        conn.setReadTimeout(60000);
+                        conn.setDoOutput(true);
+                        conn.setRequestProperty("Content-Type", "application/json");
+                        if (bearerKey != null && !bearerKey.trim().isEmpty()) {
+                            conn.setRequestProperty("Authorization", "Bearer " + bearerKey.trim());
+                        }
+                        byte[] outBytes = (jsonBody == null ? "{}" : jsonBody).getBytes("UTF-8");
+                        OutputStream os = conn.getOutputStream();
+                        os.write(outBytes);
+                        os.flush();
+                        os.close();
+
+                        status = conn.getResponseCode();
+                        InputStream is = (status >= 200 && status < 400) ? conn.getInputStream() : conn.getErrorStream();
+                        if (is != null) {
+                            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                            byte[] buf = new byte[4096];
+                            int n;
+                            while ((n = is.read(buf)) != -1) {
+                                baos.write(buf, 0, n);
+                            }
+                            is.close();
+                            body = new String(baos.toByteArray(), "UTF-8");
+                        }
+                    } catch (Exception e) {
+                        err = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                    } finally {
+                        if (conn != null) conn.disconnect();
+                    }
+                    dispatchJs("window.__onNativeHttpResult && window.__onNativeHttpResult("
+                        + JSONObject.quote(reqId == null ? "" : reqId) + ","
+                        + status + ","
+                        + JSONObject.quote(body) + ","
+                        + JSONObject.quote(err) + ");");
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void setSystemBarColors(final String bgHex, final boolean lightIcons) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        int color = Color.parseColor(bgHex);
+                        getWindow().setStatusBarColor(color);
+                        getWindow().setNavigationBarColor(lightIcons ? Color.parseColor("#F0F2F5") : Color.parseColor("#111B21"));
+                        View decor = getWindow().getDecorView();
+                        int flags = decor.getSystemUiVisibility();
+                        if (Build.VERSION.SDK_INT >= 23) {
+                            if (lightIcons) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                            else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                        }
+                        if (Build.VERSION.SDK_INT >= 26) {
+                            int lightNavFlag = 0x00000010; // View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                            if (lightIcons) flags |= lightNavFlag;
+                            else flags &= ~lightNavFlag;
+                        }
+                        decor.setSystemUiVisibility(flags);
+                        if (webView != null) {
+                            webView.setBackgroundColor(Color.parseColor(lightIcons ? "#EFEAE2" : "#0B141A"));
+                        }
+                    } catch (Exception ignored) {}
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public boolean hasNotificationPermission() {
+            return NotificationHelper.hasNotificationPermission(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public boolean requestNotificationPermission() {
+            if (NotificationHelper.hasNotificationPermission(MainActivity.this)) {
+                return true;
+            }
+            if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIF_PERMISSION_REQ);
+                    }
+                });
+            }
+            return false;
+        }
+
+        @JavascriptInterface
+        public void showChatNotification(final String sender, final String text, final boolean isProactive) {
+            NotificationHelper.showMessageNotification(MainActivity.this, sender, text, isProactive);
+        }
+
+        @JavascriptInterface
+        public void clearChatNotifications() {
+            NotificationHelper.clearNotifications(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void syncNotificationPrefs(final String prefsJson) {
+            NotificationHelper.syncPrefs(MainActivity.this, prefsJson);
+        }
+
+        @JavascriptInterface
+        public String drainPendingNotificationEvents() {
+            return NotificationHelper.drainPendingEvents(MainActivity.this);
         }
 
         @JavascriptInterface

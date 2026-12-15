@@ -253,10 +253,178 @@ def apply_regional_flavor(text: str, region: str = "generic_urban") -> str:
     return text
 
 
+DELHI_TZ_NAME = "Asia/Kolkata"
+
+
+def _to_ist(dt=None):
+    """Normalize a datetime (or now) to Delhi / IST (UTC+05:30)."""
+    from datetime import timedelta, timezone
+    ist = timezone(timedelta(hours=5, minutes=30), name="IST")
+    if dt is None:
+        return delhi_now()
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=ist)
+    return dt.astimezone(ist)
+
+
+def delhi_now():
+    """Return current timezone-aware datetime in Delhi / IST (UTC+05:30)."""
+    from datetime import datetime, timedelta, timezone
+    return datetime.now(timezone(timedelta(hours=5, minutes=30), name="IST"))
+
+
+def delhi_routine(dt=None) -> dict:
+    """Return Sofia's Delhi / IST sleep-wake daily routine state for the given datetime."""
+    now = _to_ist(dt)
+    mins = now.hour * 60 + now.minute
+    time_str = now.strftime("%I:%M %p IST")
+    date_label = now.strftime("%a, %d %b")
+
+    if 300 <= mins < 450:  # 05:00-07:29
+        return {
+            "phase": "early_morning",
+            "status_label": f"Just waking up · {time_str}",
+            "short_status": "Waking up",
+            "mascot_action": "wave",
+            "is_morning": True,
+            "is_sleepy": False,
+            "is_sleeping": False,
+            "time_str": time_str,
+            "date_label": date_label,
+            "greeting": "Good morning! Bas abhi uthi hoon, neend khul rahi hai… paani piya? ☕",
+            "prompt_rule": (
+                f"Early morning in Delhi ({time_str}, 05:00-07:29 IST): you are just waking up with soft, "
+                "sleepy-sweet energy. Naturally say 'Good morning' matching the exact time, with a cozy stretches, water, or morning chai vibe."
+            ),
+            "wake_hint": "Just woke up",
+        }
+    if 450 <= mins < 720:  # 07:30-11:59
+        return {
+            "phase": "morning",
+            "status_label": f"Good morning · {time_str}",
+            "short_status": "Good morning",
+            "mascot_action": "smile",
+            "is_morning": True,
+            "is_sleepy": False,
+            "is_sleeping": False,
+            "time_str": time_str,
+            "date_label": date_label,
+            "greeting": "Good morning! Chai ho gayi ya breakfast ka scene hai? ☀️",
+            "prompt_rule": (
+                f"Fresh morning in Delhi ({time_str}, 07:30-11:59 IST): you are awake and cheerful. "
+                "Greet warmly with 'Good morning!' matching the exact time, with breakfast, chai, or day-plans energy."
+            ),
+            "wake_hint": "Awake & fresh",
+        }
+    if 720 <= mins < 1020:  # 12:00-16:59
+        return {
+            "phase": "afternoon",
+            "status_label": f"Online · {time_str}",
+            "short_status": "Afternoon",
+            "mascot_action": "smile",
+            "is_morning": False,
+            "is_sleepy": False,
+            "is_sleeping": False,
+            "time_str": time_str,
+            "date_label": date_label,
+            "greeting": "Heyy! Lunch ho gaya ya abhi bhi busy ho? 🍱",
+            "prompt_rule": (
+                f"Afternoon in Delhi ({time_str}, 12:00-16:59 IST): keep a natural midday check-in vibe—"
+                "lunch, work/study slump, or a quick chai break."
+            ),
+            "wake_hint": "Awake",
+        }
+    if 1020 <= mins < 1260:  # 17:00-20:59
+        return {
+            "phase": "evening",
+            "status_label": f"Evening chill · {time_str}",
+            "short_status": "Evening",
+            "mascot_action": "walk",
+            "is_morning": False,
+            "is_sleepy": False,
+            "is_sleeping": False,
+            "time_str": time_str,
+            "date_label": date_label,
+            "greeting": "Heyy! Shaam ki chai ready hai—kaisa gaya aaj ka din? 🌇",
+            "prompt_rule": (
+                f"Evening in Delhi ({time_str}, 17:00-20:59 IST): evening chai, sunset, commuting home, "
+                "or unwinding after the day."
+            ),
+            "wake_hint": "Awake",
+        }
+    if 1260 <= mins < 1410:  # 21:00-23:29
+        return {
+            "phase": "night",
+            "status_label": f"Online · {time_str}",
+            "short_status": "Night",
+            "mascot_action": "sit",
+            "is_morning": False,
+            "is_sleepy": False,
+            "is_sleeping": False,
+            "time_str": time_str,
+            "date_label": date_label,
+            "greeting": "Heyy! Dinner ho gaya? Ab bas cozy chill karte hain 🌙",
+            "prompt_rule": (
+                f"Night in Delhi ({time_str}, 21:00-23:29 IST): dinner and cozy, relaxed late-evening talk before bedtime."
+            ),
+            "wake_hint": "Winds down at 11:30 PM IST",
+        }
+    if mins >= 1410 or mins < 60:  # 23:30-00:59
+        return {
+            "phase": "sleepy",
+            "status_label": "Sleepy · heading to bed",
+            "short_status": "Sleepy",
+            "mascot_action": "sleep",
+            "is_morning": False,
+            "is_sleepy": True,
+            "is_sleeping": False,
+            "time_str": time_str,
+            "date_label": date_label,
+            "greeting": "Uff neend aa rahi hai… so jaayein kya? 🥱🌙",
+            "prompt_rule": (
+                f"Late night winding down in Delhi ({time_str}, 23:30-00:59 IST): you are genuinely sleepy and yawning—"
+                "mention feeling sleepy and gently suggest sleeping ('neend aa rahi hai, so jaayein?')."
+            ),
+            "wake_hint": "Sleeps at 1 AM IST",
+        }
+    # 01:00-04:59 (60 <= mins < 300)
+    return {
+        "phase": "sleeping",
+        "status_label": "Sleeping · wakes at 5 AM IST",
+        "short_status": "Sleeping",
+        "mascot_action": "sleep",
+        "is_morning": False,
+        "is_sleepy": True,
+        "is_sleeping": True,
+        "time_str": time_str,
+        "date_label": date_label,
+        "greeting": "Mmm neend me hoon… good night jaan, tum bhi so jao, subah baat karte hain 😴",
+        "prompt_rule": (
+            f"Bedtime / asleep in Delhi ({time_str}, 01:00-04:59 IST): you are half-asleep / going back to sleep. "
+            "Respond groggily and affectionately in 1 short sentence, tell your partner to sleep too, "
+            "and say good night ('sone ja rahi hoon / subah baat karte hain', matching your verb gender)."
+        ),
+        "wake_hint": "Wakes at 5 AM IST",
+    }
+
+
+def delhi_time_context(dt=None) -> str:
+    """Format a compact Delhi / IST clock & day-part string for prompts and health checks."""
+    now = _to_ist(dt)
+    h = now.hour
+    part = (
+        "late night" if (h >= 23 or h < 5)
+        else "morning" if h < 12
+        else "afternoon" if h < 17
+        else "evening" if h < 21
+        else "night"
+    )
+    return f"Delhi / IST (UTC+5:30) — {now.strftime('%A, %d %b %Y, %I:%M %p IST')} ({part})"
+
+
 def get_time_period() -> str:
-    """Get current time period for time-aware greetings."""
-    from datetime import datetime
-    hour = datetime.now().hour
+    """Get current time period in Delhi / IST for time-aware greetings."""
+    hour = delhi_now().hour
     if 5 <= hour < 12:
         return "subah"
     elif 12 <= hour < 17:

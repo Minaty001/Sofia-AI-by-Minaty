@@ -5,7 +5,6 @@ Safe Firewall, Response Generation, and User Profiling.
 Redesigned with trait-based generative responses and authentic Hinglish.
 """
 
-from datetime import datetime
 import json
 import os
 import random
@@ -14,6 +13,7 @@ import tempfile
 from typing import Optional
 
 from brain.hinglish import (
+    delhi_now,
     fix_hinglish_gender,
     get_time_greeting,
     get_stage_vocab,
@@ -410,9 +410,8 @@ class Brain:
         if any(w in text_lower for w in ["traffic", "jam", "late", "metro", "uber", "ola", "auto", "rickshaw", "pahunch", "stuck"]):
             return "traffic"
         
-        # Late night
-        from datetime import datetime
-        hour = datetime.now().hour
+        # Late night (Delhi / IST)
+        hour = delhi_now().hour
         if hour >= 23 or hour < 5:
             if any(w in text_lower for w in ["jaag", "soye", "neend", "so jao", "raat", "late night", "jaage"]):
                 return "late_night"
@@ -855,7 +854,7 @@ def add_memory(state, user_text, ai_response):
     memory = {
         "user": user_text,
         "ai": ai_response,
-        "time": datetime.now().isoformat(),
+        "time": delhi_now().isoformat(),
     }
     state["memories"].append(memory)
     if len(state["memories"]) > 50:
@@ -961,7 +960,7 @@ class UserProfiler:
         return defaults
 
     def save_profile(self):
-        self.profile["last_updated"] = datetime.now().isoformat()
+        self.profile["last_updated"] = delhi_now().isoformat()
         atomic_write_json(self.profile_path, self.profile)
 
     def update_from_message(self, text, intent, state):
@@ -1132,7 +1131,7 @@ def default_companion_profile():
         "name": "Sofia",
         "bio": "22 · Design student, masala chai & late-night banter ✨",
         "greeting": "Heyy! Kahan gayab the aaj? Miss kar rahi thi tumhe 👀",
-        "avatar": "/sofia_avatar.jpg",
+        "avatar": "/sofia_icon.png",
         "personality_tags": ["pyaari", "teasing", "warm"],
     }
 
@@ -1153,5 +1152,5 @@ def load_companion_profile(path=COMPANION_PROFILE_FILE):
 
 
 def save_companion_profile(profile, path=COMPANION_PROFILE_FILE):
-    profile["last_updated"] = datetime.now().isoformat()
+    profile["last_updated"] = delhi_now().isoformat()
     atomic_write_json(path, profile)

@@ -161,6 +161,7 @@ const App = () => {
   const [showFerModal, setShowFerModal] = useState(false);
   const [showTinyAiModal, setShowTinyAiModal] = useState(false);
   const [showTinyTtsModal, setShowTinyTtsModal] = useState(false);
+  const [showWebRtcModal, setShowWebRtcModal] = useState(false);
   const [activeLightboxImage, setActiveLightboxImage] = useState(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
@@ -192,7 +193,10 @@ const App = () => {
   const [opencodeZenKey, setOpencodeZenKey] = useState(() => localStorage.getItem('opencodeZenKey') || '');
   const [opencodeZenModel, setOpencodeZenModel] = useState(() => localStorage.getItem('opencodeZenModel') || 'deepseek-v4.1-flash-free');
   const [nvidiaKey, setNvidiaKey] = useState(() => localStorage.getItem('nvidiaKey') || '');
-  const [nvidiaModel, setNvidiaModel] = useState(() => localStorage.getItem('nvidiaModel') || 'nvidia/nemotron-3-nano');
+  const [nvidiaModel, setNvidiaModel] = useState(() => {
+    const saved = localStorage.getItem('nvidiaModel') || '';
+    return FREE_PROVIDERS.nvidia.models.some((m) => m.id === saved) ? saved : FREE_PROVIDERS.nvidia.defaultModel;
+  });
   const [backendProvidersInfo, setBackendProvidersInfo] = useState(null);
   const [apiTestStatus, setApiTestStatus] = useState(null);
 
@@ -224,13 +228,66 @@ const App = () => {
   const [responseStyle, setResponseStyle] = useState(() => localStorage.getItem('responseStyle') || 'cozy');
   const [ttsEnabled, setTtsEnabled] = useState(() => localStorage.getItem('ttsEnabled') === 'true');
 
+  // Delhi / IST live sleep-wake routine helpers (Android 7 safe)
+  const getIstDateKey = useCallback((dateInput = new Date()) => {
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    const ms = Number.isNaN(d.getTime()) ? Date.now() : d.getTime();
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }).formatToParts(new Date(ms));
+      const y = parts.find((p) => p.type === 'year')?.value;
+      const m = parts.find((p) => p.type === 'month')?.value;
+      const day = parts.find((p) => p.type === 'day')?.value;
+      if (y && m && day) return `${y}-${m}-${day}`;
+    } catch (e) {}
+    const ist = new Date(ms + 5.5 * 3600000);
+    return `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, '0')}-${String(ist.getUTCDate()).padStart(2, '0')}`;
+  }, []);
+
+  const [delhiRoutine, setDelhiRoutine] = useState(() => getDelhiRoutine());
+  const [companionStatusOverride, setCompanionStatusOverride] = useState('');
+  const wakeTimerRef = useRef(null);
+
+  useEffect(() => {
+    const refreshRoutine = () => setDelhiRoutine(getDelhiRoutine());
+    const id = setInterval(refreshRoutine, 30000);
+    const onVisibility = () => {
+      if (!document.hidden) refreshRoutine();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [sidebarOpen]);
+
   // Profile State
   const [userName, setUserName] = useState(() => localStorage.getItem('userName') || '');
   const [userBio, setUserBio] = useState(() => localStorage.getItem('userBio') || '');
   const [companionName, setCompanionName] = useState(() => localStorage.getItem('companionName') || 'Sofia');
   const [companionBio, setCompanionBio] = useState(() => localStorage.getItem('companionBio') || '22 · Design student, masala chai & late-night banter ✨');
   const [companionGreeting, setCompanionGreeting] = useState(() => localStorage.getItem('companionGreeting') || '');
-  const [companionAvatar, setCompanionAvatar] = useState(() => localStorage.getItem('companionAvatar') || 'sofia_avatar.jpg');
+  const [companionAvatar, setCompanionAvatar] = useState(() => {
+    const saved = (localStorage.getItem('companionAvatar') || '').trim();
+    if (!saved || saved === 'sofia_avatar.jpg' || saved === '/sofia_avatar.jpg') {
+      try { localStorage.setItem('companionAvatar', 'sofia_icon.png'); } catch (e) {}
+      return 'sofia_icon.png';
+    }
+    return saved;
+  });
 
   const [tempUserName, setTempUserName] = useState(userName);
   const [tempUserBio, setTempUserBio] = useState(userBio);
@@ -281,6 +338,7 @@ const App = () => {
   useEffect(() => {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (wakeTimerRef.current) clearTimeout(wakeTimerRef.current);
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} });
         streamRef.current = null;
@@ -294,11 +352,31 @@ const App = () => {
     toastTimerRef.current = setTimeout(() => setToastMsg(''), 3800);
   }, []);
 
-  // Theme & Storage Sync
+  const handleWakeCompanion = useCallback(() => {
+    setCompanionStatusOverride('Just woke up for you');
+    showToast(`${companionName || 'Sofia'} woke up for you`);
+    if (wakeTimerRef.current) clearTimeout(wakeTimerRef.current);
+    wakeTimerRef.current = setTimeout(() => setCompanionStatusOverride(''), 12000);
+  }, [companionName, showToast]);
+
+  // Theme & Storage Sync + Native Android System Bars
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
+    const isDark = theme === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
     localStorage.setItem('theme', theme);
+    try {
+      if (window.SofiaAndroid && typeof window.SofiaAndroid.setSystemBarColors === 'function') {
+        window.SofiaAndroid.setSystemBarColors(isDark ? '#202C33' : '#F0F2F5', !isDark);
+      }
+    } catch (e) {}
   }, [theme]);
+
+  // Signal CSS to hide floating mascot while mobile drawer is open
+  useEffect(() => {
+    try {
+      document.body.setAttribute('data-drawer-open', sidebarOpen ? 'true' : 'false');
+    } catch (e) {}
+  }, [sidebarOpen]);
 
   useEffect(() => {
     localStorage.setItem('localState', JSON.stringify(localState));
@@ -410,6 +488,8 @@ const App = () => {
       setTempOpenrouterModel(openrouterModel);
       setTempOpencodeZenKey(opencodeZenKey);
       setTempOpencodeZenModel(opencodeZenModel);
+      setTempNvidiaKey(nvidiaKey);
+      setTempNvidiaModel(nvidiaModel);
       setTempMode(mode);
       setTempTheme(theme);
       setApiTestStatus(null);
@@ -462,7 +542,11 @@ const App = () => {
           if (data.selected_models.openrouter) setOpenrouterModel(data.selected_models.openrouter);
           if (data.selected_models.opencode_zen) setOpencodeZenModel(data.selected_models.opencode_zen);
           if (data.selected_models.pollinations) setPollinationsModel(data.selected_models.pollinations);
-          if (data.selected_models.nvidia) setNvidiaModel(data.selected_models.nvidia);
+          if (data.selected_models.nvidia) {
+            const nm = String(data.selected_models.nvidia).trim();
+            const isLegacy = nm === 'nvidia/nemotron-3-nano' || /:free$/i.test(nm);
+            setNvidiaModel(isLegacy ? FREE_PROVIDERS.nvidia.defaultModel : nm);
+          }
         }
       }
     } catch (e) {}
@@ -586,15 +670,57 @@ const App = () => {
     return () => clearTimeout(timer);
   }, [mode, isTyping, messages.length, brainStatus, memories]);
 
+  const getRoutineNoticeBucket = (phase) => {
+    if (phase === 'early_morning' || phase === 'morning') return 'morning';
+    if (phase === 'sleepy') return 'sleepy';
+    if (phase === 'sleeping') return 'sleeping';
+    return '';
+  };
+
+  const adaptGreetingGender = (text, genderMode) => {
+    if (!text) return '';
+    if (genderMode !== 'boyfriend') return text;
+    return text
+      .replace(/\brahi\b/gi, 'raha')
+      .replace(/\bkarti\b/gi, 'karta')
+      .replace(/\brehti\b/gi, 'rehta')
+      .replace(/\bgayi\b/gi, 'gaya')
+      .replace(/\bthi\b/gi, 'tha')
+      .replace(/\bsoyi\b/gi, 'soya');
+  };
+
   useEffect(() => {
+    const bucket = getRoutineNoticeBucket(delhiRoutine.phase);
+    const noticeKey = bucket ? `${getIstDateKey()}:${bucket}` : '';
+    const lastKey = (() => {
+      try { return localStorage.getItem('sofiaRoutineNoticeKey') || ''; } catch (e) { return ''; }
+    })();
+
     if (messages.length === 0) {
       const hasCustomBfGreeting = companionGreeting && !/miss kar rahi thi|chill kar rahi/i.test(companionGreeting);
+      const timeGreeting = adaptGreetingGender(delhiRoutine.greeting || '', currentGenderMode);
       const welcome = currentGenderMode === 'girlfriend'
-        ? (companionGreeting || 'Heyy! Kahan gayab the aaj? Miss kar rahi thi tumhe 👀')
-        : (hasCustomBfGreeting ? companionGreeting : 'Heyy! Just finished coffee—kaisa chal raha hai din? ☕');
+        ? (timeGreeting || companionGreeting || 'Heyy! Kahan gayab the aaj? Miss kar rahi thi tumhe 👀')
+        : (timeGreeting || (hasCustomBfGreeting ? companionGreeting : 'Heyy! Just finished coffee—kaisa chal raha hai din? ☕'));
+      if (noticeKey) {
+        try { localStorage.setItem('sofiaRoutineNoticeKey', noticeKey); } catch (e) {}
+      }
       setMessages([{ id: 'welcome-msg', role: 'ai', text: welcome, type: 'text', timestamp: new Date() }]);
+      return;
     }
-  }, [currentGenderMode, messages.length, companionGreeting]);
+
+    if (noticeKey && lastKey !== noticeKey && !isTyping) {
+      const proactiveText = adaptGreetingGender(delhiRoutine.greeting || '', currentGenderMode);
+      if (proactiveText) {
+        try { localStorage.setItem('sofiaRoutineNoticeKey', noticeKey); } catch (e) {}
+        setMessages((prev) => {
+          const lastMsg = prev[prev.length - 1];
+          if (lastMsg && lastMsg.role === 'ai' && lastMsg.text === proactiveText) return prev;
+          return [...prev, { id: `routine-${Date.now()}`, role: 'ai', text: proactiveText, type: 'text', timestamp: new Date() }];
+        });
+      }
+    }
+  }, [currentGenderMode, messages.length, companionGreeting, delhiRoutine.phase, delhiRoutine.greeting, isTyping, getIstDateKey]);
 
   // Auto-Scroll & Textarea Auto-Resize
   const scrollToBottom = useCallback((smooth = true) => {
@@ -693,11 +819,11 @@ const App = () => {
       groq: groqModel,
       openrouter: openrouterModel,
       opencode_zen: opencodeZenModel,
-      nvidia: 'nvidia/nemotron-3-nano', // Vision-capable default
+      nvidia: nvidiaModel,
     };
     const keyMap = { pollinations: '', groq: groqKey, openrouter: openrouterKey, opencode_zen: opencodeZenKey, nvidia: nvidiaKey };
     return { ...def, model: modelMap[def.id] || def.defaultModel, apiKey: (keyMap[def.id] || '').trim() };
-  }, [apiProvider, pollinationsModel, groqModel, openrouterModel, opencodeZenModel, groqKey, openrouterKey, opencodeZenKey, nvidiaKey]);
+  }, [apiProvider, pollinationsModel, groqModel, openrouterModel, opencodeZenModel, nvidiaModel, groqKey, openrouterKey, opencodeZenKey, nvidiaKey]);
 
   const computeLocalResponse = useCallback((text) => {
     const intent = detectLocalIntent(text);
@@ -745,6 +871,71 @@ const App = () => {
     });
   }, []);
 
+  const postProviderRequest = useCallback(async (def, apiKey, payload, targetBackendUrl, targetAuthToken) => {
+    const cleanKey = (apiKey || '').trim();
+    const parseErr = (data, status) => {
+      const msg = (data && (data.detail || (data.error && data.error.message) || data.title)) || '';
+      return msg ? `HTTP ${status}: ${String(msg).slice(0, 140)}` : `HTTP ${status}`;
+    };
+
+    if (def.id === 'nvidia') {
+      if (typeof window !== 'undefined' && window.SofiaAndroid && typeof window.SofiaAndroid.httpPostJson === 'function') {
+        const res = await new Promise((resolve, reject) => {
+          const reqId = `nv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          if (!window.__nativeHttpPending) window.__nativeHttpPending = {};
+          if (!window.__onNativeHttpResult) {
+            window.__onNativeHttpResult = (id, status, body, err) => {
+              const entry = window.__nativeHttpPending && window.__nativeHttpPending[id];
+              if (!entry) return;
+              delete window.__nativeHttpPending[id];
+              if (err) entry.reject(new Error(err));
+              else entry.resolve({ status, body });
+            };
+          }
+          window.__nativeHttpPending[reqId] = { resolve, reject };
+          try {
+            window.SofiaAndroid.httpPostJson(reqId, def.url, cleanKey, JSON.stringify(payload));
+          } catch (e) {
+            delete window.__nativeHttpPending[reqId];
+            reject(e);
+          }
+        });
+        let data = null;
+        try { data = res.body ? JSON.parse(res.body) : null; } catch (e) {}
+        if (res.status < 200 || res.status >= 300) throw new Error(parseErr(data, res.status));
+        return data || {};
+      }
+
+      const bUrl = (targetBackendUrl || '').replace(/\/+$/, '');
+      const hasHttpBackend = /^https?:\/\//i.test(bUrl) && !/appassets\.androidplatform\.net/i.test(bUrl);
+      if (hasHttpBackend) {
+        const res = await fetch(`${bUrl}/providers/proxy`, {
+          method: 'POST',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }, targetAuthToken),
+          body: JSON.stringify({ provider: def.id, api_key: cleanKey, payload }),
+        });
+        let data = null;
+        try { data = await res.json(); } catch (e) {}
+        if (!res.ok) throw new Error(parseErr(data, res.status));
+        return data || {};
+      }
+
+      throw new Error('NVIDIA blocks direct browser requests (CORS). Run python3 app.py (Backend mode) or use the updated Android APK.');
+    }
+
+    const headers = { 'Content-Type': 'application/json' };
+    if (cleanKey) headers.Authorization = `Bearer ${cleanKey}`;
+    if (def.id === 'openrouter') {
+      headers['HTTP-Referer'] = window.location.origin || 'https://sofia.app';
+      headers['X-Title'] = companionName || 'Sofia';
+    }
+    const res = await fetch(def.url, { method: 'POST', headers, body: JSON.stringify(payload) });
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) throw new Error(parseErr(data, res.status));
+    return data || {};
+  }, [getAuthHeaders, companionName]);
+
   const callDirectCloudProvider = useCallback(async (userText, historySnapshot, callOpts = {}) => {
     const forceNoThink = !!callOpts.isCall;
     const isVideoCall = !!callOpts.isVideoCall;
@@ -753,13 +944,6 @@ const App = () => {
 
     const cfg = getActiveProviderConfig();
     if (cfg.requiresKey && !cfg.apiKey) throw new Error(`${cfg.name} API key not configured`);
-
-    const headers = { 'Content-Type': 'application/json' };
-    if (cfg.apiKey) headers.Authorization = `Bearer ${cfg.apiKey}`;
-    if (cfg.id === 'openrouter') {
-      headers['HTTP-Referer'] = window.location.origin || 'https://sofia.app';
-      headers['X-Title'] = companionName || 'Sofia';
-    }
 
     const recentMsgs = historySnapshot
       .filter((m) => m.type === 'text' && m.text)
@@ -792,10 +976,11 @@ const App = () => {
         const allImages = imageBase64 ? [imageBase64] : [];
         if (images) allImages.push(...images);
         allImages.forEach((img) => {
+          if (typeof img !== 'string' || !img) return;
           const b64 = img.startsWith('data:image') ? img : `data:image/jpeg;base64,${img}`;
           contentParts.push({ type: 'image_url', image_url: { url: b64, detail: 'auto' } });
         });
-        return contentParts;
+        if (contentParts.length > 1) return contentParts;
       }
       return text;
     };
@@ -805,12 +990,14 @@ const App = () => {
         model: cfg.model,
         messages: [{ role: 'system', content: sysPrompt }, ...anchors, ...recentMsgs, { role: 'user', content: buildUserMessage(userText) }],
         temperature: effectiveThinking ? 0.7 : 0.85,
-        max_tokens: effectiveThinking ? 1200 : (isReasoningModel ? 520 : 160),
+        max_tokens: effectiveThinking ? 1200 : ((imageBase64 || images) ? Math.max(220, isReasoningModel ? 520 : 220) : (isReasoningModel ? 520 : 160)),
       };
-      if (effectiveThinking && (cfg.id === 'openrouter' || cfg.id === 'opencode_zen' || cfg.id === 'nvidia')) payload.reasoning = { enabled: true };
-      const res = await fetch(cfg.url, { method: 'POST', headers, body: JSON.stringify(payload) });
-      if (!res.ok) throw new Error(`${cfg.name} HTTP ${res.status}`);
-      const data = await res.json();
+      if (cfg.id === 'nvidia' && /nemotron-3|reasoning/i.test(cfg.model || '')) {
+        payload.chat_template_kwargs = { enable_thinking: effectiveThinking };
+      } else if (effectiveThinking && (cfg.id === 'openrouter' || cfg.id === 'opencode_zen')) {
+        payload.reasoning = { enabled: true };
+      }
+      const data = await postProviderRequest(cfg, cfg.apiKey, payload, backendUrl, authToken);
       const msg = data?.choices?.[0]?.message || {};
       let content = (msg.content || '').trim();
       let reasoning = (msg.reasoning || msg.reasoning_content || '').trim();
@@ -825,7 +1012,8 @@ const App = () => {
     };
 
     let rawReply = await runRequest(buildDirectSystemPrompt(promptCtx));
-    const guard = enforceGirlfriendReplyClient(rawReply, userText, currentGenderMode);
+    const evalUserText = callOpts.rawUserText !== undefined ? callOpts.rawUserText : userText;
+    const guard = enforceGirlfriendReplyClient(rawReply, evalUserText, currentGenderMode);
     if (guard.needsRewrite) {
       const genderHint = currentGenderMode === 'girlfriend'
         ? "Use strictly FEMININE Hindi verbs (karti/rehti/rahi, NEVER karta/rehta/raha)."
@@ -836,12 +1024,12 @@ const App = () => {
           rewriteFeedback: `Your draft failed persona check ("${rawReply.slice(0, 120)}"). Rewrite in MAX 1-2 short WhatsApp sentences matching partner language, using 'tum'. ${genderHint} Zero anime/AI tone.`,
         })
       );
-      const guard2 = enforceGirlfriendReplyClient(rawReply, userText, currentGenderMode);
+      const guard2 = enforceGirlfriendReplyClient(rawReply, evalUserText, currentGenderMode);
       if (!guard2.needsRewrite && guard2.clean) return guard2.clean;
-      return computeLocalResponse(userText).response;
+      return computeLocalResponse(evalUserText).response;
     }
     return guard.clean;
-  }, [getActiveProviderConfig, currentGenderMode, companionName, companionBio, currentMod, responseStyle, moodVal, localState.affection, memories, ferResult, userName, userBio, thinkingMode, computeLocalResponse]);
+  }, [getActiveProviderConfig, postProviderRequest, backendUrl, authToken, currentGenderMode, companionName, companionBio, currentMod, responseStyle, moodVal, localState.affection, memories, ferResult, userName, userBio, thinkingMode, computeLocalResponse]);
 
   const callTinyLocalAI = useCallback(async (userText, historySnapshot) => {
     if (!window.LocalTinyAI) throw new Error('Tiny AI engine not available');
@@ -874,6 +1062,7 @@ const App = () => {
 
   const generateCallReply = useCallback(async (spokenText, callOpts = {}) => {
     const isVideoCall = !!callOpts.isVideoCall;
+    const imageBase64 = callOpts.imageBase64 || null;
     const callCue = isVideoCall
       ? `[Video call: describe what you see briefly, then reply naturally in 1-2 short sentences] ${spokenText}`
       : `[Phone call: reply in 1 super short natural spoken sentence, under 15 words, zero emojis] ${spokenText}`;
@@ -892,6 +1081,7 @@ const App = () => {
             thinking_mode: false,
             is_voice_call: !isVideoCall,
             is_video_call: isVideoCall,
+            image_base64: imageBase64,
             response_style: responseStyle,
             mood_state: (MOOD_STATES[moodVal] && MOOD_STATES[moodVal].label) || 'Cozy',
             user_name: userName || 'User',
@@ -911,7 +1101,7 @@ const App = () => {
     }
     if (mode === 'direct' || mode === 'backend') {
       try {
-        return await callDirectCloudProvider(callCue, messages, { isCall: true, isVideoCall });
+        return await callDirectCloudProvider(callCue, messages, { isCall: true, isVideoCall, imageBase64 });
       } catch (e) {}
     }
     return computeLocalResponse(spokenText).response;
@@ -935,7 +1125,6 @@ const App = () => {
       showToast(summaryText);
     }, [showToast]),
     onErrorToast: showToast,
-    videoRef: callSession?.callVideoRef,
   });
 
   const handleDownloadTinyModel = useCallback(async (modelEntryOrUrl) => {
@@ -1046,7 +1235,7 @@ const App = () => {
     const text = (textToSend !== undefined ? textToSend : inputValue).trim();
     if (!text && !customMedia) return;
     isSendingRef.current = true;
-    if (customType === 'text') setInputValue('');
+    if (customType === 'text' || customType === 'image') setInputValue('');
     setShowScrollBottom(false);
 
     const newUserMessage = {
@@ -1062,23 +1251,31 @@ const App = () => {
     const historyBefore = [...messages];
     setMessages((prev) => [...prev, newUserMessage]);
     setIsTyping(true);
+    if (recordUserActivityRef.current) recordUserActivityRef.current();
 
     try {
       let responseText = '';
       let companionType = 'text';
       let companionMedia = null;
 
-      // Prepare vision fields for backend
+      // Prepare vision fields for backend / direct provider
       const isVideoCall = !!callOpts.isVideoCall;
-      const imageBase64 = callOpts.imageBase64 || null;
+      const imageBase64 = callOpts.imageBase64 || (customType === 'image' ? customMedia : null);
       const images = callOpts.images || null;
+      const hasImage = !!(imageBase64 || (images && images.length));
+      const directCallOpts = hasImage ? { ...callOpts, imageBase64, images, rawUserText: text } : callOpts;
+      const visionPromptText = hasImage && !isVideoCall
+        ? (text
+          ? `[Partner shared an image with a question or caption. Look closely at the image and answer their message accurately and naturally in character, matching their language (English or Roman Hinglish), in 1-3 short sentences.] ${text}`
+          : `[Partner sent ONLY an image with no caption or question. Look closely at the image—what is in it, the vibe, objects, text, food, outfit, selfie, scenery, meme, etc.—and decode it like an attentive partner. React naturally based on what you see: a specific compliment, curious observation, playful tease, or natural counter-question tied to a real detail in the image. 1-2 short sentences, zero generic filler like 'nice pic'.]`)
+        : text;
+      const visionUnavailableReply = () => (
+        (!text || isHinglishTextClient(text))
+          ? 'Yaar, is photo ko dekh kar reply karne ke liye Settings me ek vision provider (NVIDIA / OpenRouter / Groq) connect kar do — abhi image read nahi ho pa rahi.'
+          : "I can't read this photo right now—connect a vision provider (NVIDIA, OpenRouter, or Groq) in Settings so I can see and answer properly."
+      );
 
-      if (customType === 'image') {
-        responseText = currentGenderMode === 'boyfriend'
-          ? 'Nice click! Lookin good—saved this in mind 🥰'
-          : 'Cute pic! Saved that straight to my mind 🥰';
-        setLastActiveModeLabel('Media');
-      } else if (mode === 'backend') {
+      if (mode === 'backend') {
         try {
           const cfg = getActiveProviderConfig();
           const res = await fetch(`${backendUrl}/chat`, {
@@ -1103,20 +1300,33 @@ const App = () => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           responseText = data.response;
-          setLastActiveModeLabel(`Server · ${data.mode}`);
+          setLastActiveModeLabel(data.mode === 'vision-unavailable' ? 'Vision Needed' : `Server · ${data.mode}`);
           await fetchBackendState(backendUrl);
         } catch (err) {
-          try {
-            responseText = await callDirectCloudProvider(text, historyBefore);
-            setLastActiveModeLabel(`Direct · ${getActiveProviderConfig().name}`);
-            updateLocalMetrics(detectLocalIntent(text));
-          } catch (directErr) {
-            const local = computeLocalResponse(text);
-            responseText = local.response;
-            setLastActiveModeLabel('Offline');
-            updateLocalMetrics(local.intent);
+          if (hasImage && getActiveProviderConfig().id === 'pollinations') {
+            responseText = visionUnavailableReply();
+            setLastActiveModeLabel('Vision Needed');
+          } else {
+            try {
+              responseText = await callDirectCloudProvider(visionPromptText, historyBefore, directCallOpts);
+              setLastActiveModeLabel(`Direct · ${getActiveProviderConfig().name}`);
+              updateLocalMetrics(detectLocalIntent(text));
+            } catch (directErr) {
+              if (hasImage) {
+                responseText = visionUnavailableReply();
+                setLastActiveModeLabel('Vision Needed');
+              } else {
+                const local = computeLocalResponse(text);
+                responseText = local.response;
+                setLastActiveModeLabel('Offline');
+                updateLocalMetrics(local.intent);
+              }
+            }
           }
         }
+      } else if (hasImage && mode !== 'direct') {
+        responseText = visionUnavailableReply();
+        setLastActiveModeLabel('Vision Needed');
       } else if (mode === 'tiny_local') {
         try {
           responseText = await callTinyLocalAI(text, historyBefore);
@@ -1131,15 +1341,25 @@ const App = () => {
           showToast('Download a 10M–500M model in Tiny AI Manager first');
         }
       } else if (mode === 'direct') {
-        try {
-          responseText = await callDirectCloudProvider(text, historyBefore);
-          setLastActiveModeLabel(`Direct · ${getActiveProviderConfig().name}`);
-          updateLocalMetrics(detectLocalIntent(text));
-        } catch (err) {
-          const local = computeLocalResponse(text);
-          responseText = local.response;
-          setLastActiveModeLabel('Offline Fallback');
-          updateLocalMetrics(local.intent);
+        if (hasImage && getActiveProviderConfig().id === 'pollinations') {
+          responseText = visionUnavailableReply();
+          setLastActiveModeLabel('Vision Needed');
+        } else {
+          try {
+            responseText = await callDirectCloudProvider(visionPromptText, historyBefore, directCallOpts);
+            setLastActiveModeLabel(`Direct · ${getActiveProviderConfig().name}`);
+            updateLocalMetrics(detectLocalIntent(text));
+          } catch (err) {
+            if (hasImage) {
+              responseText = visionUnavailableReply();
+              setLastActiveModeLabel('Vision Needed');
+            } else {
+              const local = computeLocalResponse(text);
+              responseText = local.response;
+              setLastActiveModeLabel('Offline Fallback');
+              updateLocalMetrics(local.intent);
+            }
+          }
         }
       } else {
         const local = computeLocalResponse(text);
@@ -1174,6 +1394,7 @@ const App = () => {
         spokenTurnRef.current = false;
         simulateTypewriter(responseText, companionMsgId);
         speakText(responseText, shouldSpeak);
+        if (notifyIncomingRef.current) notifyIncomingRef.current(responseText, false);
       } else {
         spokenTurnRef.current = false;
       }
@@ -1184,6 +1405,49 @@ const App = () => {
       isSendingRef.current = false;
     }
   }, [inputValue, messages, mode, backendUrl, currentMod, currentGenderMode, apiProvider, thinkingMode, userName, ferResult, tinyAiStatus, responseStyle, moodVal, getAuthHeaders, getActiveProviderConfig, fetchBackendState, fetchBrainStatus, callDirectCloudProvider, callTinyLocalAI, updateLocalMetrics, computeLocalResponse, simulateTypewriter, speakText, showToast]);
+
+  const handleSendMessageRef = useRef(null);
+  const recordUserActivityRef = useRef(null);
+  const notifyIncomingRef = useRef(null);
+  handleSendMessageRef.current = handleSendMessage;
+
+  const notifications = useSofiaNotifications({
+    companionName,
+    currentGenderMode,
+    currentMod,
+    delhiRoutine,
+    onProactiveMessage: useCallback((msgText, meta = {}) => {
+      const clean = (msgText || '').trim();
+      if (!clean) return;
+      const ts = meta && meta.ts ? new Date(meta.ts) : new Date();
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `pro-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          role: 'ai',
+          text: clean,
+          type: 'text',
+          timestamp: Number.isNaN(ts.getTime()) ? new Date() : ts,
+        },
+      ]);
+      setMascotEvent({ id: Date.now(), type: delhiRoutine && (delhiRoutine.isSleeping || delhiRoutine.isSleepy) ? 'sleep' : 'wave' });
+    }, [delhiRoutine]),
+    onNativeDirectReply: useCallback((replyText) => {
+      const clean = (replyText || '').trim();
+      if (clean && handleSendMessageRef.current) {
+        handleSendMessageRef.current(clean, 'text');
+      }
+    }, []),
+    onErrorToast: showToast,
+  });
+  recordUserActivityRef.current = notifications.recordUserActivity;
+  notifyIncomingRef.current = notifications.notifyIncoming;
+
+  const webRtcCall = useWebRtcCall({
+    backendUrl,
+    authToken,
+    onErrorToast: showToast,
+  });
 
   const chatDictation = useChatDictation({
     speechLang: callSession.speechLang,
@@ -1197,6 +1461,31 @@ const App = () => {
   useEffect(() => {
     if (callSession.activeCall) chatDictation.stopDictation();
   }, [callSession.activeCall, chatDictation.stopDictation]);
+
+  // Android hardware / gesture back closes overlays & drawer instead of exiting app
+  useEffect(() => {
+    window.__onAndroidBackPress = () => {
+      if (activeLightboxImage) { setActiveLightboxImage(null); return true; }
+      if (showEmojiPicker) { setShowEmojiPicker(false); return true; }
+      if (webRtcCall.rtcActive) { webRtcCall.endRtcCall(); setShowWebRtcModal(false); return true; }
+      if (callSession.activeCall) { callSession.endCall(); return true; }
+      if (showWebRtcModal) { setShowWebRtcModal(false); return true; }
+      if (showSettingsModal) { setShowSettingsModal(false); return true; }
+      if (showEditProfile) { setShowEditProfile(false); return true; }
+      if (showGiftModal) { setShowGiftModal(false); return true; }
+      if (showFerModal) { setShowFerModal(false); return true; }
+      if (showTinyAiModal) { setShowTinyAiModal(false); return true; }
+      if (showTinyTtsModal) { setShowTinyTtsModal(false); return true; }
+      if (showMascotGallery) { setShowMascotGallery(false); return true; }
+      if (sidebarOpen) { setSidebarOpen(false); return true; }
+      return false;
+    };
+    return () => { delete window.__onAndroidBackPress; };
+  }, [
+    activeLightboxImage, showEmojiPicker, webRtcCall, callSession,
+    showWebRtcModal, showSettingsModal, showEditProfile, showGiftModal,
+    showFerModal, showTinyAiModal, showTinyTtsModal, showMascotGallery, sidebarOpen,
+  ]);
 
   const handleSendGift = useCallback(async (gift) => {
     setShowGiftModal(false);
@@ -1427,12 +1716,16 @@ const App = () => {
     setApiTestStatus({ loading: true, ok: null, msg: 'Testing connection...' });
     try {
       const def = FREE_PROVIDERS[tempApiProvider];
-      const modelMap = { pollinations: tempPollinationsModel, groq: tempGroqModel, openrouter: tempOpenrouterModel, opencode_zen: tempOpencodeZenModel };
-      const keyMap = { pollinations: '', groq: tempGroqKey, openrouter: tempOpenrouterKey, opencode_zen: tempOpencodeZenKey };
+      const modelMap = { pollinations: tempPollinationsModel, groq: tempGroqModel, openrouter: tempOpenrouterModel, opencode_zen: tempOpencodeZenModel, nvidia: tempNvidiaModel };
+      const keyMap = { pollinations: '', groq: tempGroqKey, openrouter: tempOpenrouterKey, opencode_zen: tempOpencodeZenKey, nvidia: tempNvidiaKey };
       const key = (keyMap[def.id] || '').trim();
       if (def.requiresKey && !key && tempMode === 'direct') {
         setApiTestStatus({ loading: false, ok: false, msg: `Enter your ${def.name} API key first.` });
         return;
+      }
+      const testBody = { model: modelMap[def.id], messages: [{ role: 'user', content: 'Say OK in 2 words.' }], max_tokens: 120 };
+      if (def.id === 'nvidia' && /nemotron-3|reasoning/i.test(modelMap[def.id] || '')) {
+        testBody.chat_template_kwargs = { enable_thinking: false };
       }
       if (tempMode === 'backend') {
         const res = await fetch(`${tempBackendUrl}/health`);
@@ -1445,30 +1738,22 @@ const App = () => {
         const serverHasKey = provRes.ok ? !!((await provRes.json())?.configured?.[def.id]) : false;
         if (def.requiresKey && !key && !serverHasKey) {
           setApiTestStatus({ loading: false, ok: true, msg: `Server OK, but enter ${def.name} API key or save it in .env.` });
+        } else if (def.id === 'nvidia') {
+          const data = await postProviderRequest(def, key, testBody, tempBackendUrl, tempAuthToken);
+          const reply = (data?.choices?.[0]?.message?.content || data?.choices?.[0]?.message?.reasoning || 'OK').slice(0, 48);
+          setApiTestStatus({ loading: false, ok: true, msg: `${def.name} OK: "${reply}"` });
         } else {
           setApiTestStatus({ loading: false, ok: true, msg: `Connected (${h.provider}, FER ${h.fer_ready ? 'ready' : 'off'})` });
         }
       } else {
-        const headers = { 'Content-Type': 'application/json' };
-        if (key) headers.Authorization = `Bearer ${key}`;
-        if (def.id === 'openrouter') {
-          headers['HTTP-Referer'] = window.location.origin || 'https://sofia.app';
-          headers['X-Title'] = companionName || 'Sofia';
-        }
-        const res = await fetch(def.url, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ model: modelMap[def.id], messages: [{ role: 'user', content: 'Say OK in 2 words.' }], max_tokens: 120 }),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
+        const data = await postProviderRequest(def, key, testBody, tempBackendUrl, tempAuthToken);
         const reply = (data?.choices?.[0]?.message?.content || data?.choices?.[0]?.message?.reasoning || 'OK').slice(0, 48);
         setApiTestStatus({ loading: false, ok: true, msg: `${def.name} OK: "${reply}"` });
       }
     } catch (err) {
       setApiTestStatus({ loading: false, ok: false, msg: `Error: ${err.message}` });
     }
-  }, [tempApiProvider, tempPollinationsModel, tempGroqModel, tempOpenrouterModel, tempOpencodeZenModel, tempGroqKey, tempOpenrouterKey, tempOpencodeZenKey, tempMode, tempBackendUrl]);
+  }, [tempApiProvider, tempPollinationsModel, tempGroqModel, tempOpenrouterModel, tempOpencodeZenModel, tempNvidiaModel, tempGroqKey, tempOpenrouterKey, tempOpencodeZenKey, tempNvidiaKey, tempMode, tempBackendUrl, tempAuthToken, postProviderRequest, getAuthHeaders]);
 
   const saveSettings = useCallback(async () => {
     setBackendUrl(tempBackendUrl);
@@ -1534,14 +1819,14 @@ const App = () => {
     }
     setShowSettingsModal(false);
     showToast('Settings saved');
-  }, [tempBackendUrl, tempApiProvider, tempThinkingMode, tempPollinationsModel, tempGroqKey, tempGroqModel, tempOpenrouterKey, tempOpenrouterModel, tempOpencodeZenKey, tempOpencodeZenModel, tempNvidiaKey, tempNvidiaModel, tempMode, tempTheme, currentMod, currentGenderMode, fetchBackendState, showToast]);
+  }, [tempBackendUrl, tempAuthToken, tempApiProvider, tempThinkingMode, tempPollinationsModel, tempGroqKey, tempGroqModel, tempOpenrouterKey, tempOpenrouterModel, tempOpencodeZenKey, tempOpencodeZenModel, tempNvidiaKey, tempNvidiaModel, tempMode, tempTheme, currentMod, currentGenderMode, fetchBackendState, fetchBackendProviders, showToast]);
 
   const saveEditProfile = useCallback(async () => {
     const cleanPartnerName = (tempCompanionName || '').trim() || 'Sofia';
     const cleanPartnerBio = (tempCompanionBio || '').trim();
     const cleanUserName = (tempUserName || '').trim();
     const cleanUserBio = (tempUserBio || '').trim();
-    const cleanAvatar = tempCompanionAvatar || 'sofia_avatar.jpg';
+    const cleanAvatar = tempCompanionAvatar || 'sofia_icon.png';
 
     setUserName(cleanUserName);
     setUserBio(cleanUserBio);
@@ -1559,7 +1844,7 @@ const App = () => {
     } catch (e) {
       storageOk = false;
       try {
-        localStorage.setItem('companionAvatar', 'sofia_avatar.jpg');
+        localStorage.setItem('companionAvatar', 'sofia_icon.png');
       } catch (inner) {}
     }
 
@@ -1625,208 +1910,247 @@ const App = () => {
   }, [localState.affection, intimacyInfo]);
 
   const activeProviderCfg = FREE_PROVIDERS[apiProvider] || FREE_PROVIDERS.pollinations;
+  const todayIstKey = getIstDateKey();
+  const yesterdayIstKey = getIstDateKey(new Date(Date.now() - 86400000));
+  const formatIstDatePill = (ts) => {
+    const key = getIstDateKey(ts);
+    if (key === todayIstKey) return delhiRoutine.dateLabel || 'Today';
+    if (key === yesterdayIstKey) return 'Yesterday';
+    const d = ts instanceof Date ? ts : new Date(ts);
+    try {
+      return new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short' }).format(d);
+    } catch (e) {
+      return key;
+    }
+  };
 
   return (
-    <div
-      className="flex w-full overflow-hidden font-body app-shell-height"
-      style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
-    >
+    <div className="wa-shell flex w-full overflow-hidden font-body relative">
       <ToastBanner toast={toastMsg} onDismiss={() => setToastMsg('')} />
 
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 z-30 lg:hidden animate-fade-in"
-          style={{ backgroundColor: 'var(--color-scrim)' }}
-          onClick={() => setSidebarOpen(false)}
-          aria-hidden="true"
-        />
-      )}
+      <div className="relative z-10 flex w-full h-full min-w-0 lg:max-w-[1600px] lg:mx-auto lg:shadow-2xl">
+        {sidebarOpen && (
+          <div
+            className="fixed inset-0 z-30 lg:hidden animate-fade-in"
+            style={{ backgroundColor: 'var(--color-scrim)' }}
+            onClick={() => setSidebarOpen(false)}
+            aria-hidden="true"
+          />
+        )}
 
-      <SidebarPanel
-        sidebarOpen={sidebarOpen}
-        onCloseSidebar={() => setSidebarOpen(false)}
-        mode={mode}
-        lastActiveModeLabel={lastActiveModeLabel}
-        companionAvatar={companionAvatar}
-        companionName={companionName}
-        companionBio={companionBio}
-        currentGenderMode={currentGenderMode}
-        onChangeGender={(g) => {
-          setCurrentGenderMode(g);
-          const defaultGfBio = '22 · Design student, masala chai & late-night banter ✨';
-          const defaultBfBio = '23 · Music producer, late-night coffee & long drives ✨';
-          const isDefaultName = !companionName || companionName === 'Sofia' || companionName === 'Leo';
-          const nextName = isDefaultName ? (g === 'boyfriend' ? 'Leo' : 'Sofia') : companionName;
-          const isDefaultBio = !companionBio || companionBio === defaultGfBio || companionBio === defaultBfBio;
-          const nextBio = isDefaultBio ? (g === 'boyfriend' ? defaultBfBio : defaultGfBio) : companionBio;
-          if (isDefaultName) {
-            setCompanionName(nextName);
-            localStorage.setItem('companionName', nextName);
-          }
-          if (isDefaultBio) {
-            setCompanionBio(nextBio);
-            localStorage.setItem('companionBio', nextBio);
-          }
-          if (mode === 'backend') {
-            fetch(`${backendUrl}/settings`, {
-              method: 'POST',
-              headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-              body: JSON.stringify({ gender_mode: g }),
-            }).catch(() => {});
-            if (isDefaultName || isDefaultBio) {
-              fetch(`${backendUrl}/profile/companion`, {
-                method: 'PUT',
-                headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-                body: JSON.stringify({ name: nextName, bio: nextBio }),
-              }).catch(() => {});
-            }
-          }
-        }}
-        currentMod={currentMod}
-        onChangeMod={(m) => {
-          setCurrentMod(m);
-          if (mode === 'backend') {
-            fetch(`${backendUrl}/settings`, {
-              method: 'POST',
-              headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
-              body: JSON.stringify({ mod: m }),
-            }).catch(() => {});
-          }
-        }}
-        moodVal={moodVal}
-        onChangeMood={setMoodVal}
-        ferResult={ferResult}
-        intimacyInfo={intimacyInfo}
-        intimacyProgress={intimacyProgress}
-        localState={localState}
-        memories={memories}
-        onAddMemory={(tag) => setMemories((p) => (p.includes(tag) ? p : [...p, tag]))}
-        onRemoveMemory={(tag) => setMemories((p) => p.filter((t) => t !== tag))}
-        ttsEnabled={ttsEnabled}
-        onToggleTts={() => setTtsEnabled((v) => !v)}
-        responseStyle={responseStyle}
-        onChangeStyle={setResponseStyle}
-        theme={theme}
-        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-        onOpenEditProfile={() => { setSidebarOpen(false); setShowEditProfile(true); }}
-        onOpenFer={() => { setSidebarOpen(false); setShowFerModal(true); }}
-        onOpenSettings={() => { setSidebarOpen(false); setShowSettingsModal(true); }}
-        onOpenTinyAi={() => { setSidebarOpen(false); setShowTinyAiModal(true); }}
-        tinyAiStatus={tinyAiStatus}
-        onOpenTinyTts={() => { setSidebarOpen(false); setShowTinyTtsModal(true); }}
-        tinyTtsStatus={tinyTtsStatus}
-        brainStatus={brainStatus}
-        onConsolidateBrain={handleConsolidateBrain}
-        onForgetBrain={handleForgetBrain}
-        onReset={handleReset}
-        mascotEnabled={mascotEnabled}
-        onToggleMascot={onToggleMascot}
-        mascotCharacterId={mascotCharacterId}
-        onChangeMascotCharacter={onChangeMascotCharacter}
-        mascotSize={mascotSize}
-        onChangeMascotSize={setMascotSize}
-        mascotBoredomMs={mascotBoredomMs}
-        onChangeMascotBoredomMs={setMascotBoredomMs}
-        customMascotImages={customMascotImages}
-        mascotAutoSavedAt={mascotAutoSavedAt}
-        customModelName={customModelName}
-        onOpenMascotGallery={() => { setSidebarOpen(false); setShowMascotGallery(true); }}
-      />
-
-      <main className="flex-1 flex flex-col h-full relative z-10 min-w-0">
-        <TopAppBar
+        <SidebarPanel
           sidebarOpen={sidebarOpen}
-          onOpenSidebar={() => setSidebarOpen(true)}
+          onCloseSidebar={() => setSidebarOpen(false)}
+          isDesktopSplit={true}
+          delhiRoutine={delhiRoutine}
+          onOpenGift={() => { setSidebarOpen(false); setShowGiftModal(true); }}
+          mode={mode}
+          lastActiveModeLabel={lastActiveModeLabel}
           companionAvatar={companionAvatar}
           companionName={companionName}
-          currentMod={currentMod}
+          companionBio={companionBio}
           currentGenderMode={currentGenderMode}
-          providerName={mode === 'tiny_local' ? (tinyAiStatus?.name || 'Tiny AI') : mode === 'local' ? 'Offline Rules' : activeProviderCfg.name}
-          isTyping={isTyping}
+          onChangeGender={(g) => {
+            setCurrentGenderMode(g);
+            const defaultGfBio = '22 · Design student, masala chai & late-night banter ✨';
+            const defaultBfBio = '23 · Music producer, late-night coffee & long drives ✨';
+            const isDefaultName = !companionName || companionName === 'Sofia' || companionName === 'Leo';
+            const nextName = isDefaultName ? (g === 'boyfriend' ? 'Leo' : 'Sofia') : companionName;
+            const isDefaultBio = !companionBio || companionBio === defaultGfBio || companionBio === defaultBfBio;
+            const nextBio = isDefaultBio ? (g === 'boyfriend' ? defaultBfBio : defaultGfBio) : companionBio;
+            if (isDefaultName) {
+              setCompanionName(nextName);
+              localStorage.setItem('companionName', nextName);
+            }
+            if (isDefaultBio) {
+              setCompanionBio(nextBio);
+              localStorage.setItem('companionBio', nextBio);
+            }
+            if (mode === 'backend') {
+              fetch(`${backendUrl}/settings`, {
+                method: 'POST',
+                headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({ gender_mode: g }),
+              }).catch(() => {});
+              if (isDefaultName || isDefaultBio) {
+                fetch(`${backendUrl}/profile/companion`, {
+                  method: 'PUT',
+                  headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+                  body: JSON.stringify({ name: nextName, bio: nextBio }),
+                }).catch(() => {});
+              }
+            }
+          }}
+          currentMod={currentMod}
+          onChangeMod={(m) => {
+            setCurrentMod(m);
+            if (mode === 'backend') {
+              fetch(`${backendUrl}/settings`, {
+                method: 'POST',
+                headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+                body: JSON.stringify({ mod: m }),
+              }).catch(() => {});
+            }
+          }}
+          moodVal={moodVal}
+          onChangeMood={setMoodVal}
           ferResult={ferResult}
-          moodLabel={MOOD_STATES[moodVal].label}
-          onOpenFer={() => setShowFerModal(true)}
-          onOpenGift={() => setShowGiftModal(true)}
-          onStartCall={callSession.startCall}
-          onOpenSettings={() => setShowSettingsModal(true)}
+          intimacyInfo={intimacyInfo}
+          intimacyProgress={intimacyProgress}
+          localState={localState}
+          memories={memories}
+          onAddMemory={(tag) => setMemories((p) => (p.includes(tag) ? p : [...p, tag]))}
+          onRemoveMemory={(tag) => setMemories((p) => p.filter((t) => t !== tag))}
+          ttsEnabled={ttsEnabled}
+          onToggleTts={() => setTtsEnabled((v) => !v)}
+          responseStyle={responseStyle}
+          onChangeStyle={setResponseStyle}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+          onOpenEditProfile={() => { setSidebarOpen(false); setShowEditProfile(true); }}
+          onOpenFer={() => { setSidebarOpen(false); setShowFerModal(true); }}
+          onOpenWebRtc={() => { setSidebarOpen(false); setShowWebRtcModal(true); }}
+          onOpenSettings={() => { setSidebarOpen(false); setShowSettingsModal(true); }}
+          onOpenTinyAi={() => { setSidebarOpen(false); setShowTinyAiModal(true); }}
+          tinyAiStatus={tinyAiStatus}
+          onOpenTinyTts={() => { setSidebarOpen(false); setShowTinyTtsModal(true); }}
+          tinyTtsStatus={tinyTtsStatus}
+          brainStatus={brainStatus}
+          onConsolidateBrain={handleConsolidateBrain}
+          onForgetBrain={handleForgetBrain}
+          onReset={handleReset}
+          mascotEnabled={mascotEnabled}
+          onToggleMascot={onToggleMascot}
+          mascotCharacterId={mascotCharacterId}
+          onChangeMascotCharacter={onChangeMascotCharacter}
+          mascotSize={mascotSize}
+          onChangeMascotSize={setMascotSize}
+          mascotBoredomMs={mascotBoredomMs}
+          onChangeMascotBoredomMs={setMascotBoredomMs}
+          customMascotImages={customMascotImages}
+          mascotAutoSavedAt={mascotAutoSavedAt}
+          customModelName={customModelName}
+          onOpenMascotGallery={() => { setSidebarOpen(false); setShowMascotGallery(true); }}
         />
 
-        <div className="flex-1 relative overflow-hidden flex flex-col">
-          <div
-            ref={chatContainerRef}
-            role="log"
-            aria-live="polite"
-            aria-label="Conversation"
-            onScroll={(e) => {
-              const el = e.currentTarget;
-              setShowScrollBottom(el.scrollHeight - el.scrollTop - el.clientHeight > 120);
-            }}
-            className="flex-1 overflow-y-auto overscroll-contain px-3 sm:px-6 pt-4 pb-3 space-y-2.5 max-w-3xl w-full mx-auto"
-          >
-            {messages.map((msg, idx) => {
-              const prev = idx > 0 ? messages[idx - 1] : null;
-              const isConsecutive = !!prev && prev.role === msg.role && new Date(msg.timestamp) - new Date(prev.timestamp) < 120000;
-              return (
-                <ChatMessageBubble
-                  key={msg.id}
-                  msg={msg}
-                  isConsecutive={isConsecutive}
-                  companionAvatar={companionAvatar}
-                  companionName={companionName}
-                  userName={userName}
-                  onOpenLightbox={setActiveLightboxImage}
+        <main className="flex-1 flex flex-col h-full min-h-0 relative min-w-0">
+          <TopAppBar
+            sidebarOpen={sidebarOpen}
+            onOpenSidebar={() => setSidebarOpen(true)}
+            companionAvatar={companionAvatar}
+            companionName={companionName}
+            currentMod={currentMod}
+            currentGenderMode={currentGenderMode}
+            providerName={mode === 'tiny_local' ? (tinyAiStatus?.name || 'Tiny AI') : mode === 'local' ? 'Offline Rules' : activeProviderCfg.name}
+            isTyping={isTyping}
+            delhiRoutine={delhiRoutine}
+            companionStatusOverride={companionStatusOverride}
+            ferResult={ferResult}
+            moodLabel={MOOD_STATES[moodVal].label}
+            onOpenFer={() => setShowFerModal(true)}
+            onOpenGift={() => setShowGiftModal(true)}
+            onStartCall={callSession.startCall}
+            onOpenWebRtc={() => setShowWebRtcModal(true)}
+            onOpenSettings={() => setShowSettingsModal(true)}
+          />
+
+          <div className="wa-wallpaper flex-1 min-h-0 relative overflow-hidden flex flex-col">
+            <div
+              ref={chatContainerRef}
+              role="log"
+              aria-live="polite"
+              aria-label="Conversation"
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                setShowScrollBottom(el.scrollHeight - el.scrollTop - el.clientHeight > 120);
+              }}
+              className="flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-4 sm:px-6 lg:px-10 pt-3 pb-3 space-y-1.5 w-full"
+            >
+              {messages.length === 0 && (
+                <DateSeparatorPill label={delhiRoutine.dateLabel || 'Today'} />
+              )}
+
+              {messages.map((msg, idx) => {
+                const prev = idx > 0 ? messages[idx - 1] : null;
+                const dayKey = getIstDateKey(msg.timestamp);
+                const prevDayKey = prev ? getIstDateKey(prev.timestamp) : '';
+                const showDatePill = !prev || dayKey !== prevDayKey;
+                const isConsecutive = !showDatePill && !!prev && prev.role === msg.role && new Date(msg.timestamp) - new Date(prev.timestamp) < 120000;
+                return (
+                  <React.Fragment key={msg.id}>
+                    {showDatePill && <DateSeparatorPill label={formatIstDatePill(msg.timestamp)} />}
+                    <ChatMessageBubble
+                      msg={msg}
+                      isConsecutive={isConsecutive}
+                      companionAvatar={companionAvatar}
+                      companionName={companionName}
+                      userName={userName}
+                      onOpenLightbox={setActiveLightboxImage}
+                    />
+                  </React.Fragment>
+                );
+              })}
+
+              {messages.length <= 1 && (
+                <QuickStarters
+                  providerName={mode === 'tiny_local' ? (tinyAiStatus?.name || 'Tiny AI') : mode === 'local' ? 'Offline Rules' : activeProviderCfg.name}
+                  delhiRoutine={delhiRoutine}
+                  onSelect={handleSendMessage}
                 />
-              );
-            })}
+              )}
 
-            {messages.length <= 1 && <QuickStarters providerName={mode === 'tiny_local' ? (tinyAiStatus?.name || 'Tiny AI') : mode === 'local' ? 'Offline Rules' : activeProviderCfg.name} onSelect={handleSendMessage} />}
+              {isTyping && (
+                <div className="flex gap-2 items-center mt-1.5">
+                  <div className="w-7 h-7 rounded-full overflow-hidden border border-black/10 dark:border-white/10 shrink-0">
+                    <img
+                      src={companionAvatar || 'sofia_icon.png'}
+                      onError={(e) => { e.currentTarget.src = 'sofia_icon.png'; }}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="wa-bubble-in px-3.5 py-2.5 flex items-center gap-1.5" aria-label={`${companionName} is typing`}>
+                    <span className="w-2 h-2 rounded-full bg-[#008069] dark:bg-[#00A884] typing-dot" />
+                    <span className="w-2 h-2 rounded-full bg-[#008069] dark:bg-[#00A884] typing-dot" />
+                    <span className="w-2 h-2 rounded-full bg-[#008069] dark:bg-[#00A884] typing-dot" />
+                  </div>
+                </div>
+              )}
+            </div>
 
-            {isTyping && (
-              <div className="flex gap-2.5 items-center mt-2">
-                <div className="w-8 h-8 rounded-full overflow-hidden border border-pastelPink-200 dark:border-plum-700 shrink-0">
-                  <img src={companionAvatar} alt="" className="w-full h-full object-cover" />
-                </div>
-                <div className="bubble-ai rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5" aria-label={`${companionName} is typing`}>
-                  <span className="w-2 h-2 rounded-full bg-pastelPink-500 dark:bg-plum-400 typing-dot" />
-                  <span className="w-2 h-2 rounded-full bg-pastelPink-500 dark:bg-plum-400 typing-dot" />
-                  <span className="w-2 h-2 rounded-full bg-pastelPink-500 dark:bg-plum-400 typing-dot" />
-                </div>
-              </div>
+            {showScrollBottom && (
+              <button
+                type="button"
+                onClick={() => { setShowScrollBottom(false); scrollToBottom(true); }}
+                aria-label="Scroll to latest message"
+                className="touch-target absolute bottom-3 right-4 z-20 rounded-full bg-white dark:bg-[#202C33] border border-black/10 dark:border-white/10 shadow-md flex items-center justify-center text-[#54656F] dark:text-[#D1D7DB] btn-press"
+              >
+                <Icon name="chevronDown" className="w-5 h-5" />
+              </button>
             )}
           </div>
 
-          {showScrollBottom && (
-            <button
-              type="button"
-              onClick={() => { setShowScrollBottom(false); scrollToBottom(true); }}
-              aria-label="Scroll to latest message"
-              className="touch-target absolute bottom-3 right-4 z-20 rounded-full surface-modal flex items-center justify-center text-pastelPink-600 dark:text-plum-200 btn-press"
-            >
-              <Icon name="chevronDown" className="w-5 h-5" />
-            </button>
-          )}
-        </div>
-
-        <ChatComposer
-          companionName={companionName}
-          companionAvatar={companionAvatar}
-          inputValue={inputValue}
-          onChangeInput={setInputValue}
-          onSend={handleSendMessage}
-          isListening={chatDictation.isListening}
-          listeningPartial={chatDictation.partialText}
-          onToggleVoice={chatDictation.toggleDictation}
-          showEmojiPicker={showEmojiPicker}
-          onToggleEmojiPicker={() => setShowEmojiPicker((v) => !v)}
-          onInsertEmoji={(em) => {
-            setInputValue((p) => p + em);
-            setShowEmojiPicker(false);
-            textareaRef.current?.focus();
-          }}
-          onErrorToast={showToast}
-          textareaRef={textareaRef}
-        />
-      </main>
+          <ChatComposer
+            companionName={companionName}
+            companionAvatar={companionAvatar}
+            inputValue={inputValue}
+            onChangeInput={setInputValue}
+            onSend={handleSendMessage}
+            isListening={chatDictation.isListening}
+            listeningPartial={chatDictation.partialText}
+            onToggleVoice={chatDictation.toggleDictation}
+            showEmojiPicker={showEmojiPicker}
+            onToggleEmojiPicker={() => setShowEmojiPicker((v) => !v)}
+            onInsertEmoji={(em) => {
+              setInputValue((p) => p + em);
+              setShowEmojiPicker(false);
+              textareaRef.current?.focus();
+            }}
+            onErrorToast={showToast}
+            textareaRef={textareaRef}
+          />
+        </main>
+      </div>
 
       {/* Floating Realistic Companion - rendered at app root so it persists across all views */}
       <ChibiMascot
@@ -1835,6 +2159,8 @@ const App = () => {
         size={mascotSize}
         boredomMs={mascotBoredomMs}
         mascotEvent={mascotEvent}
+        delhiRoutine={delhiRoutine}
+        onWakeCompanion={handleWakeCompanion}
         customImageUrl={customMascotImages[mascotCharacterId] || ''}
         customModelUrl={customModelUrl}
         savedPos={mascotSavedPosRef.current}
@@ -1919,6 +2245,7 @@ const App = () => {
         tinyAiStatus={tinyAiStatus}
         onOpenTinyTts={() => { setShowSettingsModal(false); setShowTinyTtsModal(true); }}
         tinyTtsStatus={tinyTtsStatus}
+        notifProps={notifications}
         onSave={saveSettings}
       />
 
@@ -1987,6 +2314,7 @@ const App = () => {
         onChangeSpeechLang={callSession.setSpeechLang}
         onTapOrb={callSession.tapCallOrb}
         callVideoRef={callSession.callVideoRef}
+        onCaptureVideoFrame={callSession.captureVideoFrame}
         onToggleMute={callSession.toggleMute}
         onToggleSpeaker={callSession.toggleSpeaker}
         onToggleVideo={callSession.toggleVideo}
@@ -2007,6 +2335,12 @@ const App = () => {
         onClearModel={handleClearMascotModel}
       />
 
+      <WebRtcRoomModal
+        isOpen={showWebRtcModal || webRtcCall.rtcActive}
+        onClose={() => setShowWebRtcModal(false)}
+        rtc={webRtcCall}
+      />
+
       <LightboxModal imageUrl={activeLightboxImage} onClose={() => setActiveLightboxImage(null)} />
     </div>
   );
@@ -2023,14 +2357,14 @@ class UIErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-6 text-center bg-cream-50 dark:bg-plum-950 text-slate-900 dark:text-white">
+        <div className="min-h-screen flex items-center justify-center p-6 text-center bg-[#EFEAE2] dark:bg-[#0B141A] text-[#111B21] dark:text-[#E9EDEF]">
           <div className="surface-modal max-w-sm w-full rounded-3xl p-6 space-y-4">
             <h2 className="font-heading font-bold text-lg">Something went wrong</h2>
             <p className="text-xs opacity-80 break-words">{this.state.errMsg}</p>
             <button
               type="button"
               onClick={() => this.setState({ hasError: false, errMsg: '' })}
-              className="w-full min-h-[44px] rounded-xl bg-pastelPink-500 text-white text-xs font-bold"
+              className="w-full min-h-[44px] rounded-xl bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] text-white dark:text-[#0B141A] text-xs font-bold"
             >
               Recover Screen
             </button>

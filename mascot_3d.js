@@ -208,6 +208,8 @@
         setFacing: function () {},
         setGaze: function () {},
         setSize: function () {},
+        setSleeping: function () {},
+        setReducedMotion: function () {},
         getMuzzleNormalized: function () { return null; },
         dispose: function () {},
       };
@@ -218,8 +220,15 @@
     var action = (opts && opts.action) || 'smile';
     var facing = (opts && opts.facing) || 1;
     var laserColor = (opts && opts.laserColor) || '#38BDF8';
+    var forcedReducedMotion = !!(opts && opts.reducedMotion);
+    var reducedMotionMq = (typeof window !== 'undefined' && window.matchMedia)
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+    var reducedMotion = forcedReducedMotion || !!(reducedMotionMq && reducedMotionMq.matches);
+    var isHidden = typeof document !== 'undefined' ? !!document.hidden : false;
     var disposed = false;
     var rafId = 0;
+    var frameCount = 0;
 
     var scene = new THREE.Scene();
     var camera = new THREE.PerspectiveCamera(30, width / Math.max(1, height), 0.1, 20);
@@ -236,6 +245,8 @@
         setFacing: function () {},
         setGaze: function () {},
         setSize: function () {},
+        setSleeping: function () {},
+        setReducedMotion: function () {},
         getMuzzleNormalized: function () { return null; },
         dispose: function () {},
       };
@@ -322,26 +333,30 @@
 
     function applyHairAndSkirtSway(t, walkFactor, jumpFactor, isSleep) {
       var i, item, bwq, swayX, swayZ;
-      for (i = 0; i < rig.hairBones.length; i++) {
+      var hairLen = rig.hairBones.length;
+      var hairStride = isSleep ? 4 : (hairLen > 40 ? 2 : 1);
+      var hairOffset = frameCount % hairStride;
+      var sleepBreath = 0.5 - 0.5 * Math.cos(t * 1.1);
+      for (i = hairOffset; i < hairLen; i += hairStride) {
         item = rig.hairBones[i];
         bwq = hairBindWorldQuats[i];
         if (!item.obj.parent || !bwq) continue;
-        // Alternate lightweight subset updates per frame to stay smooth on older WebViews
-        swayX = isSleep ? 0.03 : (Math.sin(t * 2.1 + item.phase) * 0.045 - walkFactor * 0.14 - jumpFactor * 0.22);
-        swayZ = isSleep ? 0.02 : (Math.cos(t * 1.7 + item.phase) * 0.04 + walkFactor * Math.sin(t * 7.2) * 0.05);
+        // Stagger secondary hair chains on dense VRoid rigs to stay smooth on mobile WebViews
+        swayX = isSleep ? (0.025 + sleepBreath * 0.012) : (Math.sin(t * 2.1 + item.phase) * 0.045 - walkFactor * 0.14 - jumpFactor * 0.22);
+        swayZ = isSleep ? (0.015 + sleepBreath * 0.008) : (Math.cos(t * 1.7 + item.phase) * 0.04 + walkFactor * Math.sin(t * 7.2) * 0.05);
         item.obj.parent.updateWorldMatrix(true, false);
         item.obj.parent.getWorldQuaternion(tmpParentWorldQ);
         tmpDeltaWorldQ.setFromEuler(tmpEuler.set(swayX, 0, swayZ, 'YXZ'));
         tmpTargetWorldQ.copy(holder.quaternion).multiply(tmpDeltaWorldQ).multiply(bwq);
         tmpTargetLocalQ.copy(tmpParentWorldQ).invert().multiply(tmpTargetWorldQ);
-        item.obj.quaternion.slerp(tmpTargetLocalQ, 0.18);
+        item.obj.quaternion.slerp(tmpTargetLocalQ, isSleep ? 0.14 : 0.24);
       }
 
       for (i = 0; i < rig.skirtBones.length; i++) {
         item = rig.skirtBones[i];
         bwq = skirtBindWorldQuats[i];
         if (!item.obj.parent || !bwq) continue;
-        var flare = isSleep ? 0.35 : (walkFactor * 0.22 + jumpFactor * 0.35);
+        var flare = isSleep ? (0.34 + sleepBreath * 0.018) : (walkFactor * 0.22 + jumpFactor * 0.35);
         swayX = item.kind === 'front' ? -flare - Math.abs(Math.sin(t * 7.2)) * walkFactor * 0.18
           : (item.kind === 'back' ? flare : Math.sin(t * 2.4 + item.phase) * 0.04);
         swayZ = item.kind === 'side' ? item.side * (flare + 0.08 + Math.sin(t * 2.4 + item.phase) * 0.04) : 0;
@@ -471,6 +486,10 @@
         }
 
         if (opts && opts.onLoad) opts.onLoad();
+        if (!isHidden) {
+          if (reducedMotion) renderStaticOnce();
+          else scheduleLoop();
+        }
       },
       undefined,
       function (err) {
@@ -478,10 +497,9 @@
       }
     );
 
-    function animate() {
+    function renderFrame(dt, snap) {
       if (disposed) return;
-      rafId = requestAnimationFrame(animate);
-      var dt = Math.min(0.05, Math.max(0.001, clock.getDelta()));
+      frameCount += 1;
       elapsed += dt;
 
       if (mixer) {
@@ -498,7 +516,7 @@
       } else {
         targetYaw = facing === 1 ? 0.14 : -0.14;
       }
-      currentYaw += (targetYaw - currentYaw) * Math.min(1, dt * 6.5);
+      currentYaw = snap ? targetYaw : (currentYaw + (targetYaw - currentYaw) * Math.min(1, dt * 6.5));
       holder.rotation.y = currentYaw;
       holder.updateMatrixWorld(true);
 
@@ -506,9 +524,11 @@
       gunProp.visible = action === 'laser_toy';
       broomProp.visible = action === 'cute_work';
 
-      var a = Math.min(1, dt * 7.5);
+      var a = snap ? 1 : Math.min(1, dt * 7.5);
       var t = elapsed;
       var armDrop = armsAreTPose ? 1.18 : 0.12;
+      var sleepBreathCurve = 0.5 - 0.5 * Math.cos(t * 1.1);
+      var sleepBreathSigned = (sleepBreathCurve - 0.5) * 2;
 
       if (hasBones && !mixer) {
         var breathe = Math.sin(t * 2.2);
@@ -547,12 +567,12 @@
         } else if (action === 'sleep') {
           isSleep = true;
           applyBoneDeltaSafe('Hips', 0.18, 0, 0.05, a);
-          applyBoneDeltaSafe('Spine', 0.24 + breathe * 0.03, 0, 0.05, a);
-          applyBoneDeltaSafe('Chest', 0.18 + breathe * 0.035, 0, 0, a);
-          applyBoneDeltaSafe('Neck', 0.14, 0, 0.08, a);
-          applyBoneDeltaSafe('Head', 0.26 + breathe * 0.04, -0.1, 0.18, a);
-          applyBoneDeltaSafe('L_UpperArm', -0.58, 0, -armDrop + 0.18, a, 'XYZ');
-          applyBoneDeltaSafe('R_UpperArm', -0.58, 0, armDrop - 0.18, a, 'XYZ');
+          applyBoneDeltaSafe('Spine', 0.24 + sleepBreathSigned * 0.032, 0, 0.05, a);
+          applyBoneDeltaSafe('Chest', 0.18 + sleepBreathSigned * 0.042, 0, 0, a);
+          applyBoneDeltaSafe('Neck', 0.14 + sleepBreathSigned * 0.012, 0, 0.08, a);
+          applyBoneDeltaSafe('Head', 0.26 + sleepBreathSigned * 0.036, -0.1, 0.18, a);
+          applyBoneDeltaSafe('L_UpperArm', -0.58, 0, -armDrop + 0.18 + sleepBreathSigned * 0.012, a, 'XYZ');
+          applyBoneDeltaSafe('R_UpperArm', -0.58, 0, armDrop - 0.18 - sleepBreathSigned * 0.012, a, 'XYZ');
           applyBoneDeltaSafe('L_LowerArm', -0.55, 0.25, 0, a, 'XYZ');
           applyBoneDeltaSafe('R_LowerArm', -0.55, -0.25, 0, a, 'XYZ');
           applyBoneDeltaSafe('L_UpperLeg', -1.25, 0.1, 0.08, a);
@@ -563,8 +583,8 @@
           applyBoneDeltaSafe('R_Foot', 0.28, 0, 0, a);
           applyFingers('L', 0.4, a);
           applyFingers('R', 0.4, a);
-          if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
-          holder.position.y = -0.34;
+          if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY + sleepBreathCurve * 0.008;
+          holder.position.y = -0.34 + sleepBreathCurve * 0.014;
         } else if (action === 'jump') {
           jumpFactor = 1;
           var jWave = Math.sin(t * 5.2);
@@ -688,10 +708,72 @@
         // Secondary hair & skirt spring sway
         applyHairAndSkirtSway(t, walkFactor, jumpFactor, isSleep);
       } else if (modelRoot && !mixer) {
-        holder.position.y = Math.sin(t * 2.2) * 0.04;
+        holder.position.y = action === 'sleep'
+          ? (-0.06 + sleepBreathCurve * 0.015)
+          : (Math.sin(t * 2.2) * 0.04);
       }
 
       renderer.render(scene, camera);
+    }
+
+    function stopLoop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    }
+
+    function animate() {
+      rafId = 0;
+      if (disposed || isHidden || reducedMotion) return;
+      var dt = Math.min(0.05, Math.max(0.001, clock.getDelta()));
+      renderFrame(dt, false);
+      scheduleLoop();
+    }
+
+    function scheduleLoop() {
+      if (disposed || isHidden || reducedMotion || rafId) return;
+      rafId = requestAnimationFrame(animate);
+    }
+
+    function renderStaticOnce() {
+      if (disposed || isHidden) return;
+      renderFrame(0.016, true);
+    }
+
+    function onVisibilityChange() {
+      if (disposed || typeof document === 'undefined') return;
+      isHidden = !!document.hidden;
+      if (isHidden) {
+        stopLoop();
+      } else {
+        clock.getDelta();
+        if (reducedMotion) renderStaticOnce();
+        else scheduleLoop();
+      }
+    }
+
+    function onReducedMotionChange() {
+      if (disposed) return;
+      reducedMotion = forcedReducedMotion || !!(reducedMotionMq && reducedMotionMq.matches);
+      if (reducedMotion) {
+        stopLoop();
+        renderStaticOnce();
+      } else if (!isHidden) {
+        clock.getDelta();
+        scheduleLoop();
+      }
+    }
+
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', onVisibilityChange, false);
+    }
+    if (reducedMotionMq) {
+      if (reducedMotionMq.addEventListener) {
+        reducedMotionMq.addEventListener('change', onReducedMotionChange, false);
+      } else if (reducedMotionMq.addListener) {
+        reducedMotionMq.addListener(onReducedMotionChange);
+      }
     }
 
     function applyBoneDeltaSafe(name, px, py, pz, alpha, order) {
@@ -700,18 +782,33 @@
       }
     }
 
-    animate();
+    if (!isHidden) {
+      if (reducedMotion) renderStaticOnce();
+      else scheduleLoop();
+    }
 
     return {
       setAction: function (nextAction) {
         action = nextAction || 'smile';
+        if (reducedMotion) renderStaticOnce();
       },
       setFacing: function (nextFacing) {
         facing = nextFacing === -1 ? -1 : 1;
+        if (reducedMotion) renderStaticOnce();
       },
       setGaze: function (gx, gy) {
         gazeX = Math.max(-1, Math.min(1, gx || 0));
         gazeY = Math.max(-1, Math.min(1, gy || 0));
+        if (reducedMotion) renderStaticOnce();
+      },
+      setSleeping: function (sleepingFlag) {
+        if (sleepingFlag) action = 'sleep';
+        else if (action === 'sleep') action = 'smile';
+        if (reducedMotion) renderStaticOnce();
+      },
+      setReducedMotion: function (flag) {
+        forcedReducedMotion = !!flag;
+        onReducedMotionChange();
       },
       setSize: function (w, h) {
         if (disposed) return;
@@ -719,7 +816,9 @@
         height = Math.max(48, h);
         camera.aspect = width / Math.max(1, height);
         camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(width, height);
+        if (reducedMotion) renderStaticOnce();
       },
       getMuzzleNormalized: function () {
         if (disposed || !gunProp.visible || !gunProp.userData.muzzleAnchor) return null;
@@ -733,22 +832,48 @@
       },
       dispose: function () {
         disposed = true;
-        if (rafId) cancelAnimationFrame(rafId);
+        stopLoop();
         try {
+          if (typeof document !== 'undefined' && document.removeEventListener) {
+            document.removeEventListener('visibilitychange', onVisibilityChange, false);
+          }
+          if (reducedMotionMq) {
+            if (reducedMotionMq.removeEventListener) {
+              reducedMotionMq.removeEventListener('change', onReducedMotionChange, false);
+            } else if (reducedMotionMq.removeListener) {
+              reducedMotionMq.removeListener(onReducedMotionChange);
+            }
+          }
+          if (mixer) {
+            mixer.stopAllAction();
+            if (modelRoot && mixer.uncacheRoot) mixer.uncacheRoot(modelRoot);
+            mixer = null;
+          }
           renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
+          var mapKeys = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'bumpMap', 'lightMap'];
           scene.traverse(function (obj) {
-            if (obj.geometry) obj.geometry.dispose();
+            if (obj.geometry && obj.geometry.dispose) obj.geometry.dispose();
             if (obj.material) {
               var ms = Array.isArray(obj.material) ? obj.material : [obj.material];
               for (var i = 0; i < ms.length; i++) {
-                if (ms[i].map) ms[i].map.dispose();
-                if (ms[i].emissiveMap) ms[i].emissiveMap.dispose();
-                ms[i].dispose();
+                var mat = ms[i];
+                if (!mat) continue;
+                for (var mk = 0; mk < mapKeys.length; mk++) {
+                  var tex = mat[mapKeys[mk]];
+                  if (tex && tex.dispose) tex.dispose();
+                }
+                if (mat.dispose) mat.dispose();
               }
             }
           });
           renderer.dispose();
         } catch (e) {}
+        rig = { bones: {}, hairBones: [], skirtBones: [], fingerBones: { L: [], R: [] } };
+        bindWorldQuats = {};
+        hairBindWorldQuats = [];
+        skirtBindWorldQuats = [];
+        fingerBindLocalQuats = { L: [], R: [] };
+        modelRoot = null;
         if (container) container.innerHTML = '';
       },
     };

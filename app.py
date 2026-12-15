@@ -19,13 +19,12 @@ import os
 import random
 import re
 import time
-from datetime import datetime
 from typing import Optional
 
 import httpx
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.responses import HTMLResponse, FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from brain import (
@@ -34,6 +33,7 @@ from brain import (
     check_achievements, add_memory, VERSION,
     UserProfiler, atomic_write_json,
     default_companion_profile, load_companion_profile, save_companion_profile,
+    DELHI_TZ_NAME, delhi_now, delhi_routine, delhi_time_context,
 )
 from brain_learner import SleepConsolidator
 from emotion import EmotionEngine, FEREmotionClassifier, FER_TO_COMPANION
@@ -206,17 +206,17 @@ PROVIDER_CATALOG = {
         "name": "NVIDIA",
         "free_keyless": False,
         "requires_key": True,
-        "url": "https://api.nvidia.com/v1/chat/completions",
+        "url": "https://integrate.api.nvidia.com/v1/chat/completions",
         "signup_url": "https://build.nvidia.com/explore/discover",
-        "default_model": "nvidia/nemotron-3-ultra",
+        "default_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
         "supports_reasoning": True,
         "models": [
-            {"id": "nvidia/nemotron-3-ultra", "label": "Nemotron 3 Ultra (Free)", "free": True},
-            {"id": "nvidia/nemotron-3.5-super", "label": "Nemotron 3.5 Super (Free)", "free": True},
-            {"id": "nvidia/nemotron-3.5-lightning", "label": "Nemotron 3.5 Lightning (Free)", "free": True},
-            {"id": "nvidia/nemotron-3-nano", "label": "Nemotron 3 Nano (Free)", "free": True},
-            {"id": "nvidia/llama-3.1-nemotron-70b-instruct", "label": "Llama 3.1 Nemotron 70B (Free)", "free": True},
-            {"id": "nvidia/llama-3.1-nemotron-ultra-253b", "label": "Llama 3.1 Nemotron Ultra 253B (Free)", "free": True},
+            {"id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "label": "Nemotron 3 Nano Omni (Vision + Reasoning)", "free": True},
+            {"id": "nvidia/nemotron-3-ultra-550b-a55b", "label": "Nemotron 3 Ultra", "free": True},
+            {"id": "nvidia/nemotron-3.5-super-vl-120b-a12b", "label": "Nemotron 3.5 Super VL (Vision)", "free": True},
+            {"id": "nvidia/nemotron-3.5-lightning-30b-a3b", "label": "Nemotron 3.5 Lightning", "free": True},
+            {"id": "nvidia/llama-3.1-nemotron-70b-instruct", "label": "Llama 3.1 Nemotron 70B", "free": True},
+            {"id": "nvidia/llama-3.1-nemotron-ultra-253b-v1", "label": "Llama 3.1 Nemotron Ultra 253B", "free": True},
         ],
     },
 }
@@ -336,7 +336,7 @@ OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "google/gemma-4-31b-it:fre
 OPENCODE_ZEN_API_KEY = os.environ.get("OPENCODE_ZEN_API_KEY", "")
 OPENCODE_ZEN_MODEL = os.environ.get("OPENCODE_ZEN_MODEL", "deepseek-v4.1-flash-free")
 NVIDIA_API_KEY = os.environ.get("NVIDIA_API_KEY", "")
-NVIDIA_MODEL = os.environ.get("NVIDIA_MODEL", "nvidia/nemotron-3-ultra")
+NVIDIA_MODEL = os.environ.get("NVIDIA_MODEL", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")
 
 DEFAULT_API_PROVIDER = os.environ.get(
     "API_PROVIDER",
@@ -397,7 +397,7 @@ def append_to_history(history, role, content):
     entry = {
         "role": role,
         "content": content,
-        "timestamp": datetime.now().isoformat(),
+        "timestamp": delhi_now().isoformat(),
     }
     history.append(entry)
     trimmed = history[-200:]
@@ -516,8 +516,14 @@ class FERPixelsRequest(BaseModel):
     apply_to_state: Optional[bool] = True
 
 
+class ProviderProxyRequest(BaseModel):
+    provider: str
+    api_key: Optional[str] = None
+    payload: dict
+
+
 # ─── Startup Time ───────────────────────────────────────────────
-start_time = datetime.now()
+start_time = delhi_now()
 
 
 # ─── Static Files ───────────────────────────────────────────────
@@ -565,6 +571,14 @@ async def read_avatar():
     if os.path.exists(path):
         return FileResponse(path, media_type="image/jpeg")
     raise HTTPException(status_code=404, detail="Avatar not found")
+
+
+@app.get("/sofia_icon.png", response_class=FileResponse)
+async def read_sofia_icon():
+    path = _resolve_static("sofia_icon.png")
+    if os.path.exists(path):
+        return FileResponse(path, media_type="image/png")
+    raise HTTPException(status_code=404, detail="Icon not found")
 
 
 @app.get("/anime_girl_72.webp", response_class=FileResponse)
@@ -751,9 +765,46 @@ async def get_providers():
     }
 
 
+@app.post("/providers/proxy", dependencies=[Depends(_require_local_or_token)])
+async def proxy_provider_chat(req: ProviderProxyRequest):
+    """Server-side proxy for CORS-restricted catalog providers (e.g., NVIDIA NIM)."""
+    if req.provider not in PROVIDER_CATALOG:
+        raise HTTPException(status_code=400, detail="Unsupported provider")
+    if not isinstance(req.payload, dict) or not isinstance(req.payload.get("messages"), list):
+        raise HTTPException(status_code=400, detail="payload.messages must be a list")
+    cfg = _resolve_provider_config(req.provider, model_override=req.payload.get("model"))
+    if not cfg:
+        raise HTTPException(status_code=400, detail="Unsupported provider")
+    api_key = (req.api_key or "").strip() or cfg["api_key"]
+    if cfg["requires_key"] and not api_key:
+        raise HTTPException(status_code=400, detail=f"Enter your {PROVIDER_CATALOG[req.provider]['name']} API key first.")
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    if cfg["extra_headers"]:
+        headers.update(cfg["extra_headers"])
+    body = dict(req.payload)
+    body.setdefault("model", cfg["model"])
+    try:
+        async with httpx.AsyncClient(timeout=cfg["timeout"]) as client:
+            upstream = await client.post(cfg["api_url"], headers=headers, json=body)
+        try:
+            data = upstream.json()
+        except Exception:
+            text_body = (upstream.text or "").strip()[:400]
+            data = {"detail": text_body or f"HTTP {upstream.status_code}"}
+        return JSONResponse(status_code=upstream.status_code, content=data)
+    except httpx.TimeoutException:
+        return JSONResponse(status_code=504, content={"detail": f"{PROVIDER_CATALOG[req.provider]['name']} request timed out"})
+    except Exception as exc:
+        logger.warning("Provider proxy error (%s): %s", req.provider, exc)
+        return JSONResponse(status_code=502, content={"detail": f"{PROVIDER_CATALOG[req.provider]['name']} proxy error: {exc}"})
+
+
 @app.get("/health")
 async def health():
-    uptime = str(datetime.now() - start_time).split('.')[0]
+    now_ist = delhi_now()
+    uptime = str(now_ist - start_time).split('.')[0]
     active_provider = state.get("api_provider", DEFAULT_API_PROVIDER)
     provider_ready = {
         "pollinations": True,
@@ -771,6 +822,11 @@ async def health():
         "mode": active_provider if has_key else "local",
         "provider": active_provider,
         "fer_ready": fer_classifier.is_ready(),
+        "timezone": DELHI_TZ_NAME,
+        "delhi_time": delhi_time_context(now_ist),
+        "delhi_iso": now_ist.isoformat(),
+        "delhi_routine": delhi_routine(now_ist),
+        "webrtc_signaling": True,
     }
 
 
@@ -778,7 +834,7 @@ async def health():
 async def get_state():
     dominant_emo = max(state["emos"].items(), key=lambda x: x[1])[0]
     emo_data = next((e for e in EMOS if e["name"] == dominant_emo), EMOS[0])
-    uptime = str(datetime.now() - start_time).split('.')[0]
+    uptime = str(delhi_now() - start_time).split('.')[0]
 
     return StateResponse(
         mod=state.get("mod", "friendly"),
@@ -957,8 +1013,9 @@ def _resolve_provider_config(provider: str, model_override: Optional[str] = None
 async def process_chat(req: ChatRequest):
     global _active_chat_requests, _last_activity_mono
 
-    text = Brain.optimize(req.message)
-    if not text:
+    text = Brain.optimize(req.message or "")
+    has_images = bool(req.image_base64 or req.images)
+    if not text and not has_images:
         raise HTTPException(status_code=400, detail="Message cannot be empty")
 
     _active_chat_requests += 1
@@ -993,7 +1050,7 @@ async def _process_chat_inner(req: ChatRequest, text: str):
         if req.response_style:
             state["response_style"] = req.response_style
 
-        violations = Brain.firewall_check(text)
+        violations = Brain.firewall_check(text) if text else []
         if violations:
             raw_fw = Brain.handle_firewall_violation(
                 violations,
@@ -1052,42 +1109,52 @@ async def _process_chat_inner(req: ChatRequest, text: str):
             except Exception:
                 pass
 
+        history_text = text or "[Shared an image]"
         prompt_history = list(chat_history) + [{
             "role": "user",
-            "content": text,
-            "timestamp": datetime.now().isoformat(),
+            "content": history_text,
+            "timestamp": delhi_now().isoformat(),
         }]
+        llm_history = list(chat_history)
         turn_epoch = _session_epoch
         state_snapshot = copy.deepcopy(state)
         companion_snapshot = copy.deepcopy(companion_profile)
 
-        # Detect vision-required scenarios: video call, shared images, live camera
-        needs_vision = (
-            bool(req.is_video_call)
-            or bool(req.image_base64)
-            or bool(req.images)
-            or (isinstance(req.face_emotion, dict) and req.face_emotion.get("emotion"))
-        )
+        # Detect image-vision scenarios: video call or attached images
+        has_images = bool(req.image_base64) or bool(req.images)
+        needs_vision = bool(req.is_video_call) or has_images
 
         provider = req.api_provider or state.get("api_provider", DEFAULT_API_PROVIDER)
 
-        # Auto-switch to NVIDIA Nemotron 3 Nano for vision tasks if NVIDIA key is available
+        # Auto-switch to NVIDIA Nemotron 3 Nano Omni for vision tasks if NVIDIA key is available
         if needs_vision and NVIDIA_API_KEY and provider != "nvidia":
             provider = "nvidia"
-            model_override = "nvidia/nemotron-3-nano"
+            model_override = PROVIDER_CATALOG["nvidia"]["default_model"]
         else:
             model_override = req.model
 
         cfg = _resolve_provider_config(provider, model_override=model_override)
         is_voice_call = bool(req.is_voice_call)
         is_video_call = bool(req.is_video_call)
-        call_text = (
-            f"[Video call: describe what you see briefly, then reply naturally in 1-2 short sentences] {text}"
-            if is_video_call
-            else (f"[Phone call: reply in 1 super short natural spoken sentence, under 15 words, zero emojis] {text}"
-                  if is_voice_call
-                  else text)
-        )
+        if is_video_call:
+            call_text = f"[Video call: describe what you see briefly, then reply naturally in 1-2 short sentences] {text}"
+        elif is_voice_call:
+            call_text = f"[Phone call: reply in 1 super short natural spoken sentence, under 15 words, zero emojis] {text}"
+        elif has_images and text:
+            call_text = (
+                "[Partner shared an image with a question or caption. Look closely at the image and answer "
+                "their message accurately and naturally in character, matching their language (English or Roman Hinglish), "
+                f"in 1-3 short sentences.] {text}"
+            )
+        elif has_images:
+            call_text = (
+                "[Partner sent ONLY an image with no caption or question. Look closely at the image—what is in it, "
+                "the vibe, objects, text, food, outfit, selfie, scenery, meme, etc.—and decode it like an attentive partner. "
+                "React naturally based on what you see: a specific compliment, curious observation, playful tease, or natural "
+                "counter-question tied to a real detail in the image. 1-2 short sentences, zero generic filler like 'nice pic'.]"
+            )
+        else:
+            call_text = text
 
     # Stage 2: Execute slow remote LLM network I/O outside _state_lock
     response_text = None
@@ -1101,7 +1168,9 @@ async def _process_chat_inner(req: ChatRequest, text: str):
     if req.images:
         request_images.extend(req.images)
 
-    if cfg and (not cfg["requires_key"] or bool(cfg["api_key"])):
+    can_call_provider = bool(cfg and (not cfg["requires_key"] or bool(cfg["api_key"])))
+    is_blind_provider = bool(cfg and cfg["api_url"] == PROVIDER_CATALOG["pollinations"]["url"])
+    if can_call_provider and not (request_images and is_blind_provider):
         try:
             response_text = await _call_llm(
                 cfg["api_key"],
@@ -1109,18 +1178,18 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                 cfg["model"],
                 call_text,
                 state_snapshot,
-                prompt_history,
-                thinking_mode=bool(req.thinking_mode) and not is_voice_call,
+                llm_history,
+                thinking_mode=bool(req.thinking_mode) and not is_voice_call and not is_video_call,
                 user_profile=profile,
                 deep_emotion=deep_emotion,
                 memory_context=memory_context,
                 extra_headers=cfg["extra_headers"],
                 timeout=cfg["timeout"],
-                max_tokens=cfg["max_tokens"],
+                max_tokens=max(cfg["max_tokens"], 220) if request_images else cfg["max_tokens"],
                 max_tokens_thinking=cfg["max_tokens_thinking"],
                 supports_reasoning=cfg["supports_reasoning"],
                 companion_prof=companion_snapshot,
-                images=request_images if request_images else None,
+                images=None if is_blind_provider else (request_images if request_images else None),
             )
             mode = provider
             llm_ok = bool(response_text)
@@ -1132,7 +1201,7 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                 for alt_m in ("openai/gpt-oss-20b", "allam-2-7b"):
                     if alt_m != cfg["model"]:
                         fallback_candidates.append(("groq", _resolve_provider_config("groq", model_override=alt_m)))
-            if provider != "pollinations":
+            if provider != "pollinations" and not request_images:
                 fallback_candidates.append(("pollinations", _resolve_provider_config("pollinations", model_override="openai-fast")))
             for fb_name, fb_cfg in fallback_candidates:
                 try:
@@ -1142,7 +1211,7 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                         fb_cfg["model"],
                         call_text,
                         state_snapshot,
-                        prompt_history,
+                        llm_history,
                         thinking_mode=False,
                         user_profile=profile,
                         deep_emotion=deep_emotion,
@@ -1151,7 +1220,7 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                         max_tokens=fb_cfg["max_tokens"],
                         supports_reasoning=fb_cfg["supports_reasoning"],
                         companion_prof=companion_snapshot,
-                        images=request_images if request_images else None,
+                        images=None if fb_name == "pollinations" else (request_images if request_images else None),
                     )
                     if response_text:
                         mode = f"{fb_name} (failover)"
@@ -1162,11 +1231,19 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                     logger.warning("Failover %s (%s) error: %s", fb_name, fb_cfg["model"], fb_err)
 
     if not response_text:
-        response_text = Brain.build_contextual_response(
-            text, analysis, intent, state_snapshot, prompt_history,
-            user_profile=profile, deep_emotion=deep_emotion, memory_context=memory_context,
-            learner=sleep_consolidator,
-        )
+        if request_images and not is_video_call:
+            mode = "vision-unavailable" if mode == "local" else mode
+            response_text = (
+                "Yaar, is photo ko dekh kar reply karne ke liye Settings me ek vision provider (NVIDIA / OpenRouter / Groq) connect kar do — abhi image read nahi ho pa rahi."
+                if (not text or Brain.is_hinglish(text))
+                else "I can't read this photo right now—connect a vision provider (NVIDIA, OpenRouter, or Groq) in Settings so I can see and answer properly."
+            )
+        else:
+            response_text = Brain.build_contextual_response(
+                text, analysis, intent, state_snapshot, prompt_history,
+                user_profile=profile, deep_emotion=deep_emotion, memory_context=memory_context,
+                learner=sleep_consolidator,
+            )
 
     enforced_reply, harness_report, needs_rewrite = enforce_girlfriend_reply(response_text, text, state_snapshot)
     if needs_rewrite and llm_ok and cfg:
@@ -1183,7 +1260,7 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                 cfg["model"],
                 call_text,
                 state_snapshot,
-                prompt_history,
+                llm_history,
                 thinking_mode=False,
                 user_profile=profile,
                 deep_emotion=deep_emotion,
@@ -1198,7 +1275,7 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                     f"Draft failed check ({harness_report.get('reason')}). Rewrite naturally in MAX 1-2 short WhatsApp sentences "
                     f"matching partner's language (English or Roman Hinglish), {gender_hint} Zero AI/anime tropes."
                 ),
-                images=request_images if request_images else None,
+                images=None if cfg["api_url"] == PROVIDER_CATALOG["pollinations"]["url"] else (request_images if request_images else None),
             )
             if rewritten:
                 enforced_reply, _, _ = enforce_girlfriend_reply(rewritten, text, state_snapshot)
@@ -1241,9 +1318,10 @@ async def _process_chat_inner(req: ChatRequest, text: str):
 
         if not is_voice_call:
             latest_history = load_chat_history()
-            latest_history = append_to_history(latest_history, "user", text)
+            latest_history = append_to_history(latest_history, "user", history_text)
             append_to_history(latest_history, "assistant", response_text)
-        profile.update_from_message(text, intent, state)
+        if text:
+            profile.update_from_message(text, intent, state)
 
         if intent in ("love", "affection", "compliment", "praise", "gift", "flirty"):
             state["affection"] = min(10000, state["affection"] + random.randint(3, 8))
@@ -1456,6 +1534,7 @@ async def update_settings(settings: SettingsModel):
     global OPENROUTER_API_KEY, OPENROUTER_MODEL
     global OPENCODE_ZEN_API_KEY, OPENCODE_ZEN_MODEL
     global POLLINATIONS_MODEL
+    global NVIDIA_API_KEY, NVIDIA_MODEL
 
     env_updates = {}
     async with _state_lock:
@@ -1674,7 +1753,7 @@ async def update_companion_profile(req: CompanionProfileUpdate):
     if req.avatar is not None:
         av = req.avatar.strip()
         valid_avatar = (
-            av in ("", "sofia_avatar.jpg", "/sofia_avatar.jpg")
+            av in ("", "sofia_icon.png", "/sofia_icon.png", "sofia_avatar.jpg", "/sofia_avatar.jpg")
             or av.startswith("/uploads/")
             or bool(re.match(r"^data:image/(?:jpeg|jpg|png|webp|gif);base64,", av, re.I))
         )
@@ -1689,7 +1768,7 @@ async def update_companion_profile(req: CompanionProfileUpdate):
         if req.greeting is not None:
             companion_profile["greeting"] = req.greeting.strip()
         if req.avatar is not None:
-            companion_profile["avatar"] = req.avatar.strip() or "sofia_avatar.jpg"
+            companion_profile["avatar"] = req.avatar.strip() or "sofia_icon.png"
         if req.personality_tags is not None:
             companion_profile["personality_tags"] = req.personality_tags
         save_companion_profile(companion_profile)
@@ -1784,6 +1863,8 @@ async def _call_llm(
         # OpenAI-compatible vision format: list of content parts
         content_parts = [{"type": "text", "text": text}]
         for img_b64 in images:
+            if not isinstance(img_b64, str) or not img_b64:
+                continue
             # Ensure base64 has data URL prefix
             if not img_b64.startswith("data:image"):
                 img_b64 = f"data:image/jpeg;base64,{img_b64}"
@@ -1791,11 +1872,14 @@ async def _call_llm(
                 "type": "image_url",
                 "image_url": {"url": img_b64, "detail": "auto"}
             })
-        user_content = content_parts
+        if len(content_parts) > 1:
+            user_content = content_parts
 
     last_entry = chat_history[-1] if chat_history else None
     if not last_entry or last_entry.get("content") != text:
         messages.append({"role": "user", "content": user_content})
+    elif user_content != text and messages and messages[-1].get("role") == "user":
+        messages[-1]["content"] = user_content
 
     payload = {
         "model": model,
@@ -1805,7 +1889,9 @@ async def _call_llm(
         "top_p": 0.9,
     }
 
-    if supports_reasoning and thinking_mode and ("openrouter" in api_url or "opencode" in api_url):
+    if supports_reasoning and "integrate.api.nvidia.com" in api_url and re.search(r"nemotron-3|reasoning", model or "", flags=re.I):
+        payload["chat_template_kwargs"] = {"enable_thinking": bool(thinking_mode)}
+    elif supports_reasoning and thinking_mode and ("openrouter" in api_url or "opencode" in api_url):
         payload["reasoning"] = {"enabled": True}
 
     async with httpx.AsyncClient(timeout=timeout) as client:
@@ -1827,6 +1913,84 @@ async def _call_llm(
         if thinking_mode and reasoning and content:
             content = f"[Thinking: {reasoning}]\n\n{content}"
         return content
+
+
+# ─── WebRTC P2P Call Signaling Relay ────────────────────────────
+_webrtc_rooms: dict[str, list[WebSocket]] = {}
+_WEBRTC_ROOM_RE = re.compile(r"^[A-Za-z0-9_-]{3,40}$")
+_WEBRTC_ALLOWED_TYPES = {"offer", "answer", "ice", "hangup", "meta"}
+
+
+def _ws_authorized(ws: WebSocket) -> bool:
+    token = os.environ.get("APP_AUTH_TOKEN", "").strip()
+    if token:
+        supplied = (ws.query_params.get("token") or ws.headers.get("x-auth-token") or "").strip()
+        if not supplied:
+            auth = ws.headers.get("authorization", "")
+            if auth.lower().startswith("bearer "):
+                supplied = auth[7:].strip()
+        return hmac.compare_digest(supplied, token)
+    if os.environ.get("ALLOW_UNAUTH_LAN") == "1":
+        return True
+    host = ws.client.host if ws.client else ""
+    return host in ("127.0.0.1", "::1", "localhost", "testclient")
+
+
+@app.websocket("/ws/call/{room_id}")
+async def webrtc_signaling(ws: WebSocket, room_id: str):
+    """Minimal 2-peer WebRTC signaling relay (media flows P2P, never through server)."""
+    if not _WEBRTC_ROOM_RE.fullmatch(room_id or ""):
+        await ws.close(code=1008, reason="Invalid room ID")
+        return
+    if not _ws_authorized(ws):
+        await ws.close(code=1008, reason="Unauthorized")
+        return
+    peers = _webrtc_rooms.get(room_id, [])
+    if len(peers) >= 2:
+        await ws.close(code=1013, reason="Room full")
+        return
+    await ws.accept()
+    existing = len(peers)
+    peers.append(ws)
+    _webrtc_rooms[room_id] = peers
+    await ws.send_json({"type": "joined", "room": room_id, "peers": existing, "initiator": existing == 0})
+    for other in list(peers):
+        if other is not ws:
+            try:
+                await other.send_json({"type": "peer-joined", "room": room_id})
+            except Exception:
+                pass
+    try:
+        while True:
+            raw = await ws.receive_text()
+            if len(raw) > 65536:
+                continue
+            try:
+                msg = json.loads(raw)
+            except Exception:
+                continue
+            if not isinstance(msg, dict) or msg.get("type") not in _WEBRTC_ALLOWED_TYPES:
+                continue
+            for other in list(_webrtc_rooms.get(room_id, [])):
+                if other is not ws:
+                    try:
+                        await other.send_text(json.dumps(msg))
+                    except Exception:
+                        pass
+    except WebSocketDisconnect:
+        pass
+    finally:
+        cur = _webrtc_rooms.get(room_id, [])
+        if ws in cur:
+            cur.remove(ws)
+        if not cur:
+            _webrtc_rooms.pop(room_id, None)
+        else:
+            for other in list(cur):
+                try:
+                    await other.send_json({"type": "peer-left", "room": room_id})
+                except Exception:
+                    pass
 
 
 # ─── Backwards-compatible URL constants ─────────────────────────

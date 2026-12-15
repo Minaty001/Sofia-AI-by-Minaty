@@ -50,6 +50,8 @@ class AuditFixesTestCase(unittest.TestCase):
         self.app_mod.GROQ_API_KEY = ""
         self.app_mod.OPENROUTER_API_KEY = ""
         self.app_mod.OPENCODE_ZEN_API_KEY = ""
+        self.app_mod.NVIDIA_API_KEY = ""
+        self.app_mod.NVIDIA_MODEL = self.app_mod.PROVIDER_CATALOG["nvidia"]["default_model"]
         self.client = TestClient(self.app_mod.app)
         res = self.client.post("/reset")
         self.assertEqual(res.status_code, 200)
@@ -372,6 +374,588 @@ class AuditFixesTestCase(unittest.TestCase):
         tts_res = json.loads(subprocess.check_output(["node", "-e", node_tts], text=True))
         self.assertEqual(tts_res["en"], "Tell me how are you to me")
         self.assertNotIn("me", tts_res["hi"])
+
+    def test_nvidia_settings_catalog_and_ui_wiring(self):
+        orig_env_key = os.environ.get("NVIDIA_API_KEY")
+        orig_env_model = os.environ.get("NVIDIA_MODEL")
+        try:
+            r_set = self.client.post(
+                "/settings",
+                json={
+                    "api_provider": "nvidia",
+                    "nvidia_key": "  nvapi_test_123  ",
+                    "nvidia_model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+                },
+            )
+            self.assertEqual(r_set.status_code, 200)
+            self.assertEqual(self.app_mod.NVIDIA_API_KEY, "nvapi_test_123")
+            self.assertEqual(self.app_mod.NVIDIA_MODEL, "nvidia/nemotron-3.5-super-vl-120b-a12b")
+
+            prov = self.client.get("/providers")
+            self.assertEqual(prov.status_code, 200)
+            pdata = prov.json()
+            self.assertTrue(pdata["configured"]["nvidia"])
+            self.assertEqual(pdata["selected_models"]["nvidia"], "nvidia/nemotron-3.5-super-vl-120b-a12b")
+            self.assertEqual(
+                pdata["providers"]["nvidia"]["url"],
+                "https://integrate.api.nvidia.com/v1/chat/completions",
+            )
+            for m in pdata["providers"]["nvidia"]["models"]:
+                self.assertFalse(m["id"].endswith(":free"), m["id"])
+                self.assertNotEqual(m["id"], "nvidia/nemotron-3-nano")
+
+            with open(self.app_mod.DOTENV_PATH, "r", encoding="utf-8") as f:
+                raw_env = f.read()
+            self.assertIn("NVIDIA_API_KEY=nvapi_test_123", raw_env)
+            self.assertIn("NVIDIA_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b", raw_env)
+
+            r_clr = self.client.post("/settings", json={"nvidia_key": ""})
+            self.assertEqual(r_clr.status_code, 200)
+            self.assertFalse(self.client.get("/providers").json()["configured"]["nvidia"])
+        finally:
+            if orig_env_key is None:
+                os.environ.pop("NVIDIA_API_KEY", None)
+            else:
+                os.environ["NVIDIA_API_KEY"] = orig_env_key
+            if orig_env_model is None:
+                os.environ.pop("NVIDIA_MODEL", None)
+            else:
+                os.environ["NVIDIA_MODEL"] = orig_env_model
+
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "ui", "constants.jsx"), "r", encoding="utf-8") as f:
+            constants_src = f.read()
+        nvidia_block = constants_src.split("nvidia: {", 1)[1].split("};", 1)[0]
+        self.assertIn("https://integrate.api.nvidia.com/v1/chat/completions", nvidia_block)
+        self.assertNotIn(":free", nvidia_block)
+        self.assertNotIn("'nvidia/nemotron-3-nano'", nvidia_block)
+
+        with open(os.path.join(root_dir, "script.jsx"), "r", encoding="utf-8") as f:
+            script_src = f.read()
+        self.assertIn("nvidia: tempNvidiaKey", script_src)
+        self.assertIn("nvidia: tempNvidiaModel", script_src)
+        self.assertIn("setTempNvidiaKey(nvidiaKey)", script_src)
+        self.assertIn("setTempNvidiaModel(nvidiaModel)", script_src)
+        self.assertIn("onCaptureVideoFrame={callSession.captureVideoFrame}", script_src)
+        self.assertNotIn("callSession?.callVideoRef", script_src)
+
+        with open(os.path.join(root_dir, "ui", "modals.jsx"), "r", encoding="utf-8") as f:
+            modals_src = f.read()
+        call_overlay = modals_src.split("const CallOverlayModal =", 1)[1].split("if (!activeCall) return null;", 1)[1]
+        call_overlay_body = call_overlay.split("\n};\n", 1)[0]
+        self.assertNotIn("useCallback(", call_overlay_body)
+        self.assertNotIn("useEffect(", call_overlay_body)
+        self.assertNotIn("useState(", call_overlay_body)
+
+        with open(os.path.join(root_dir, "ui", "callManager.jsx"), "r", encoding="utf-8") as f:
+            cm_src = f.read()
+        self.assertIn("captureVideoFrame", cm_src)
+        self.assertIn("scale-x-[-1]", cm_src)
+        self.assertIn("fallbackToVoice", cm_src)
+        self.assertIn("activeCallRef.current = 'Voice'", cm_src)
+
+    def test_video_call_and_image_forwarding_to_llm(self):
+        from unittest.mock import patch
+
+        captured = []
+
+        class FakeResp:
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"choices": [{"message": {"content": "Nice room! Looking good babe."}}]}
+
+        class FakeClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            async def post(self, url, headers=None, json=None):
+                captured.append({"url": url, "headers": headers, "json": json})
+                return FakeResp()
+
+        self.app_mod.GROQ_API_KEY = "gsk_fake"
+        self.app_mod.NVIDIA_API_KEY = "nvapi_fake"
+        try:
+            with patch.object(self.app_mod.httpx, "AsyncClient", FakeClient):
+                # 1. Video call with image auto-routes to NVIDIA Omni and includes image_url + enable_thinking=False
+                r_vid = self.client.post(
+                    "/chat",
+                    json={
+                        "message": "What do you see?",
+                        "api_provider": "groq",
+                        "thinking_mode": True,
+                        "is_video_call": True,
+                        "image_base64": "ZmFrZV9pbWc=",
+                    },
+                )
+                self.assertEqual(r_vid.status_code, 200)
+                self.assertEqual(len(captured), 1)
+                self.assertEqual(captured[0]["url"], "https://integrate.api.nvidia.com/v1/chat/completions")
+                self.assertEqual(captured[0]["json"]["model"], "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning")
+                self.assertEqual(captured[0]["json"]["chat_template_kwargs"], {"enable_thinking": False})
+                self.assertNotIn("reasoning", captured[0]["json"])
+                vid_user_content = captured[0]["json"]["messages"][-1]["content"]
+                self.assertIsInstance(vid_user_content, list)
+                self.assertTrue(any(p.get("type") == "image_url" and "ZmFrZV9pbWc=" in p["image_url"]["url"] for p in vid_user_content))
+
+                # 2. Normal chat with image_base64 keeps explicit NVIDIA model and does not drop image_url
+                captured.clear()
+                r_img = self.client.post(
+                    "/chat",
+                    json={
+                        "message": "Check this photo",
+                        "api_provider": "nvidia",
+                        "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+                        "is_video_call": False,
+                        "image_base64": "ZGF0YV9pbWc=",
+                    },
+                )
+                self.assertEqual(r_img.status_code, 200)
+                self.assertEqual(len(captured), 1)
+                self.assertEqual(captured[0]["json"]["model"], "nvidia/nemotron-3.5-super-vl-120b-a12b")
+                img_user_content = captured[0]["json"]["messages"][-1]["content"]
+                self.assertIsInstance(img_user_content, list)
+                self.assertTrue(any(p.get("type") == "image_url" and "ZGF0YV9pbWc=" in p["image_url"]["url"] for p in img_user_content))
+
+                # 3. Text-only face_emotion must not hijack provider away from Groq
+                captured.clear()
+                r_fer = self.client.post(
+                    "/chat",
+                    json={
+                        "message": "Feeling great today",
+                        "api_provider": "groq",
+                        "face_emotion": {"emotion": "happy", "confidence": 0.9},
+                    },
+                )
+                self.assertEqual(r_fer.status_code, 200)
+                self.assertEqual(captured[0]["url"], self.app_mod.PROVIDER_CATALOG["groq"]["url"])
+
+                # 4. Image-only chat (empty message) succeeds, sends decode/reaction cue & image_url with no duplicate user turn
+                captured.clear()
+                r_only_img = self.client.post(
+                    "/chat",
+                    json={
+                        "message": "",
+                        "api_provider": "nvidia",
+                        "image_base64": "b25seV9pbWc=",
+                    },
+                )
+                self.assertEqual(r_only_img.status_code, 200)
+                self.assertEqual(len(captured), 1)
+                only_msgs = captured[0]["json"]["messages"]
+                self.assertEqual(only_msgs[-1]["role"], "user")
+                self.assertNotEqual(only_msgs[-2]["content"], "[Shared an image]")
+                self.assertIsInstance(only_msgs[-1]["content"], list)
+                self.assertIn("sent ONLY an image", only_msgs[-1]["content"][0]["text"])
+                self.assertTrue(any(p.get("type") == "image_url" and "b25seV9pbWc=" in p["image_url"]["url"] for p in only_msgs[-1]["content"]))
+
+                # 5. Image + question includes the question and image without duplicating the user turn
+                captured.clear()
+                r_q_img = self.client.post(
+                    "/chat",
+                    json={
+                        "message": "Ye kaisa lag raha hai?",
+                        "api_provider": "nvidia",
+                        "image_base64": "cXVlc3Rpb25faW1n",
+                    },
+                )
+                self.assertEqual(r_q_img.status_code, 200)
+                q_msgs = captured[0]["json"]["messages"]
+                self.assertNotEqual(q_msgs[-2]["content"], "Ye kaisa lag raha hai?")
+                self.assertIn("Ye kaisa lag raha hai?", q_msgs[-1]["content"][0]["text"])
+
+                # 6. Empty message with no image still returns 400
+                self.assertEqual(self.client.post("/chat", json={"message": ""}).status_code, 400)
+
+                # 7. Image sent on blind Pollinations without NVIDIA key returns honest vision-unavailable
+                captured.clear()
+                self.app_mod.NVIDIA_API_KEY = ""
+                r_blind = self.client.post(
+                    "/chat",
+                    json={
+                        "message": "What is this?",
+                        "api_provider": "pollinations",
+                        "image_base64": "YmxpbmRfaW1n",
+                    },
+                )
+                self.assertEqual(r_blind.status_code, 200)
+                self.assertEqual(len(captured), 0)
+                self.assertEqual(r_blind.json()["mode"], "vision-unavailable")
+        finally:
+            self.app_mod.GROQ_API_KEY = ""
+            self.app_mod.NVIDIA_API_KEY = ""
+
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "ui", "components.jsx"), "r", encoding="utf-8") as f:
+            comp_src = f.read()
+        self.assertIn("pendingImage", comp_src)
+        self.assertNotIn("onSend('Shared a photo', 'image'", comp_src)
+        with open(os.path.join(root_dir, "script.jsx"), "r", encoding="utf-8") as f:
+            script_src = f.read()
+        self.assertNotIn("Cute pic! Saved that straight to my mind", script_src)
+        self.assertIn("visionPromptText", script_src)
+
+    def test_providers_proxy_allowlist_and_forwarding(self):
+        from unittest.mock import patch
+
+        self.assertEqual(
+            self.client.post("/providers/proxy", json={"provider": "evil", "payload": {"messages": []}}).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.post("/providers/proxy", json={"provider": "nvidia", "payload": {}}).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.post("/providers/proxy", json={"provider": "nvidia", "payload": {"messages": []}}).status_code,
+            400,
+        )
+        lan_client = TestClient(self.app_mod.app, client=("192.168.1.9", 12345))
+        self.assertEqual(
+            lan_client.post("/providers/proxy", json={"provider": "nvidia", "api_key": "nvapi_x", "payload": {"messages": []}}).status_code,
+            403,
+        )
+
+        calls = []
+
+        class FakeResp:
+            def __init__(self, status_code, body):
+                self.status_code = status_code
+                self._body = body
+                self.text = str(body)
+
+            def json(self):
+                return self._body
+
+        class FakeClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            async def post(self, url, headers=None, json=None):
+                calls.append({"url": url, "headers": headers, "json": json})
+                if headers.get("Authorization") == "Bearer nvapi_bad":
+                    return FakeResp(401, {"detail": "Invalid API key"})
+                return FakeResp(200, {"choices": [{"message": {"content": "OK"}}]})
+
+        self.app_mod.NVIDIA_API_KEY = "nvapi_saved"
+        try:
+            with patch.object(self.app_mod.httpx, "AsyncClient", FakeClient):
+                # Explicit key forwarded
+                r_ok = self.client.post(
+                    "/providers/proxy",
+                    json={
+                        "provider": "nvidia",
+                        "api_key": "nvapi_explicit",
+                        "payload": {"model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "messages": [{"role": "user", "content": "hi"}]},
+                    },
+                )
+                self.assertEqual(r_ok.status_code, 200)
+                self.assertEqual(calls[-1]["url"], "https://integrate.api.nvidia.com/v1/chat/completions")
+                self.assertEqual(calls[-1]["headers"]["Authorization"], "Bearer nvapi_explicit")
+
+                # Falls back to saved NVIDIA_API_KEY when api_key empty
+                r_saved = self.client.post(
+                    "/providers/proxy",
+                    json={
+                        "provider": "nvidia",
+                        "api_key": "",
+                        "payload": {"messages": [{"role": "user", "content": "hi"}]},
+                    },
+                )
+                self.assertEqual(r_saved.status_code, 200)
+                self.assertEqual(calls[-1]["headers"]["Authorization"], "Bearer nvapi_saved")
+
+                # Propagates upstream error status cleanly
+                r_bad = self.client.post(
+                    "/providers/proxy",
+                    json={
+                        "provider": "nvidia",
+                        "api_key": "nvapi_bad",
+                        "payload": {"messages": [{"role": "user", "content": "hi"}]},
+                    },
+                )
+                self.assertEqual(r_bad.status_code, 401)
+                self.assertIn("Invalid API key", r_bad.json()["detail"])
+        finally:
+            self.app_mod.NVIDIA_API_KEY = ""
+
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "script.jsx"), "r", encoding="utf-8") as f:
+            script_src = f.read()
+        self.assertIn("/providers/proxy", script_src)
+        self.assertIn("window.SofiaAndroid.httpPostJson", script_src)
+        with open(os.path.join(root_dir, "android", "src", "com", "sofia", "companion", "MainActivity.java"), "r", encoding="utf-8") as f:
+            java_src = f.read()
+        self.assertIn('"https://integrate.api.nvidia.com/v1/chat/completions".equals(urlStr)', java_src)
+
+    def test_delhi_timezone_ist_integration(self):
+        from datetime import datetime, timedelta, timezone
+        from harness.prompts import build_girlfriend_system_prompt
+
+        now_ist = self.brain_mod.delhi_now()
+        self.assertEqual(now_ist.utcoffset(), timedelta(hours=5, minutes=30))
+        self.assertEqual(now_ist.tzname(), "IST")
+
+        # 18:30 UTC == 00:00 IST next day (late night in Delhi)
+        utc_dt = datetime(2026, 12, 14, 18, 30, tzinfo=timezone.utc)
+        ctx = self.brain_mod.delhi_time_context(utc_dt)
+        self.assertIn("Delhi / IST", ctx)
+        self.assertIn("15 Dec 2026", ctx)
+        self.assertIn("12:00 AM IST", ctx)
+        self.assertIn("(late night)", ctx)
+
+        # Prompt injection
+        prompt = build_girlfriend_system_prompt(self.brain_mod.default_state())
+        self.assertIn("LOCAL TIME: Delhi / IST", prompt)
+
+        # /health exposes Asia/Kolkata + IST time
+        h = self.client.get("/health").json()
+        self.assertEqual(h["timezone"], "Asia/Kolkata")
+        self.assertIn("Delhi / IST", h["delhi_time"])
+        self.assertTrue(h["delhi_iso"].endswith("+05:30"))
+
+        # Client prompt & bubble timestamp use Asia/Kolkata
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "ui", "girlfriendClient.jsx"), "r", encoding="utf-8") as f:
+            client_src = f.read()
+        self.assertIn("timeZone: 'Asia/Kolkata'", client_src)
+        self.assertIn("LOCAL TIME: ${getDelhiTimeContext()}", client_src)
+        with open(os.path.join(root_dir, "ui", "components.jsx"), "r", encoding="utf-8") as f:
+            comp_src = f.read()
+        self.assertIn("timeZone: 'Asia/Kolkata'", comp_src)
+
+    def test_sofia_icon_default_dp_and_legacy_avatar_route(self):
+        root_dir = self._orig_cwd
+        icon_res = self.client.get("/sofia_icon.png")
+        self.assertEqual(icon_res.status_code, 200)
+        self.assertTrue(icon_res.headers.get("content-type", "").startswith("image/png"))
+
+        launcher_path = os.path.join(root_dir, "android", "res", "drawable-xxhdpi", "ic_launcher.png")
+        with open(launcher_path, "rb") as f:
+            launcher_bytes = f.read()
+        self.assertEqual(icon_res.content, launcher_bytes)
+
+        legacy_res = self.client.get("/sofia_avatar.jpg")
+        self.assertEqual(legacy_res.status_code, 200)
+
+        self.assertEqual(self.brain_mod.default_companion_profile()["avatar"], "/sofia_icon.png")
+
+    def test_delhi_sleep_wake_routine_boundaries_and_prompt(self):
+        from datetime import datetime, timezone
+        from harness.prompts import build_girlfriend_system_prompt
+
+        cases = [
+            # (utc_hour, utc_min) -> expected (phase, is_morning, is_sleepy, is_sleeping)
+            ((23, 30), ("early_morning", True, False, False)),  # 05:00 IST
+            ((1, 59), ("early_morning", True, False, False)),   # 07:29 IST
+            ((2, 0), ("morning", True, False, False)),          # 07:30 IST
+            ((6, 29), ("morning", True, False, False)),         # 11:59 IST
+            ((6, 30), ("afternoon", False, False, False)),      # 12:00 IST
+            ((11, 29), ("afternoon", False, False, False)),     # 16:59 IST
+            ((11, 30), ("evening", False, False, False)),       # 17:00 IST
+            ((15, 29), ("evening", False, False, False)),       # 20:59 IST
+            ((15, 30), ("night", False, False, False)),         # 21:00 IST
+            ((17, 59), ("night", False, False, False)),         # 23:29 IST
+            ((18, 0), ("sleepy", False, True, False)),          # 23:30 IST
+            ((19, 29), ("sleepy", False, True, False)),         # 00:59 IST
+            ((19, 30), ("sleeping", False, True, True)),        # 01:00 IST
+            ((23, 29), ("sleeping", False, True, True)),        # 04:59 IST
+        ]
+        for (uh, um), (exp_phase, exp_morn, exp_sleepy, exp_sleeping) in cases:
+            utc_dt = datetime(2026, 12, 14, uh, um, tzinfo=timezone.utc)
+            r = self.brain_mod.delhi_routine(utc_dt)
+            self.assertEqual(r["phase"], exp_phase, f"{uh:02d}:{um:02d} UTC")
+            self.assertEqual(r["is_morning"], exp_morn, exp_phase)
+            self.assertEqual(r["is_sleepy"], exp_sleepy, exp_phase)
+            self.assertEqual(r["is_sleeping"], exp_sleeping, exp_phase)
+
+        prompt = build_girlfriend_system_prompt(self.brain_mod.default_state())
+        self.assertIn("ROUTINE:", prompt)
+
+    def test_whatsapp_shell_tokens_and_components(self):
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "style.css"), "r", encoding="utf-8") as f:
+            css = f.read()
+        for token in (".wa-wallpaper", ".wa-bubble-in", ".wa-bubble-out"):
+            self.assertIn(token, css, f"Missing {token} in style.css")
+
+        with open(os.path.join(root_dir, "ui", "components.jsx"), "r", encoding="utf-8") as f:
+            comp = f.read()
+        for token in ("checkDouble", "sofia_icon.png", "wa-bubble-in", "wa-bubble-out"):
+            self.assertIn(token, comp, f"Missing {token} in ui/components.jsx")
+
+        with open(os.path.join(root_dir, "script.jsx"), "r", encoding="utf-8") as f:
+            script_src = f.read()
+        for token in ("wa-shell", "wa-wallpaper", "sofia_icon.png", "getDelhiRoutine"):
+            self.assertIn(token, script_src, f"Missing {token} in script.jsx")
+        # Mobile sidebar backdrop scrim must share stacking context with SidebarPanel (not sit outside z-10 wrapper)
+        wrapper_idx = script_src.index("relative z-10 flex w-full h-full")
+        scrim_idx = script_src.index("var(--color-scrim)")
+        self.assertGreater(scrim_idx, wrapper_idx, "Sidebar backdrop scrim trapped SidebarPanel below z-30")
+
+    def test_notifications_manifest_bridge_and_wiring(self):
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "android", "AndroidManifest.xml"), "r", encoding="utf-8") as f:
+            manifest = f.read()
+        for token in (
+            "android.permission.POST_NOTIFICATIONS",
+            "android.permission.RECEIVE_BOOT_COMPLETED",
+            "SofiaNotificationReceiver",
+            "com.sofia.companion.ACTION_PROACTIVE_MSG",
+            "com.sofia.companion.ACTION_REPLY",
+            "com.sofia.companion.ACTION_MARK_READ",
+            "android.intent.action.BOOT_COMPLETED",
+        ):
+            self.assertIn(token, manifest, f"Missing {token} in AndroidManifest.xml")
+
+        for rel in (
+            "android/src/com/sofia/companion/NotificationHelper.java",
+            "android/src/com/sofia/companion/SofiaNotificationReceiver.java",
+            "ui/notifications.jsx",
+        ):
+            self.assertTrue(os.path.isfile(os.path.join(root_dir, rel)), f"Missing {rel}")
+
+        with open(os.path.join(root_dir, "android", "src", "com", "sofia", "companion", "MainActivity.java"), "r", encoding="utf-8") as f:
+            java_src = f.read()
+        for method in (
+            "hasNotificationPermission",
+            "requestNotificationPermission",
+            "showChatNotification",
+            "clearChatNotifications",
+            "syncNotificationPrefs",
+            "drainPendingNotificationEvents",
+            "notifyLiveEvent",
+        ):
+            self.assertIn(method, java_src, f"Missing {method} in MainActivity.java")
+
+        with open(os.path.join(root_dir, "scripts", "build_ui.js"), "r", encoding="utf-8") as f:
+            build_js = f.read()
+        self.assertIn("ui/notifications.jsx", build_js)
+
+        with open(os.path.join(root_dir, "script.jsx"), "r", encoding="utf-8") as f:
+            script_src = f.read()
+        self.assertIn("useSofiaNotifications(", script_src)
+        self.assertIn("notifProps={notifications}", script_src)
+
+        with open(os.path.join(root_dir, "ui", "modals.jsx"), "r", encoding="utf-8") as f:
+            modals_src = f.read()
+        self.assertIn("Notifications & Auto-Messages", modals_src)
+        self.assertIn("Send Test Notification", modals_src)
+
+    def test_local_ai_has_sub_100mb_chat_model(self):
+        import json
+        import subprocess
+
+        root_dir = self._orig_cwd
+        node_script = (
+            "const fs = require('fs'), vm = require('vm');"
+            "const ctx = { window: {}, Object, Array, Math };"
+            "ctx.window = ctx; vm.createContext(ctx);"
+            f"vm.runInContext(fs.readFileSync({json.dumps(os.path.join(root_dir, 'local_ai.js'))}, 'utf8'), ctx);"
+            "const small = ctx.LocalTinyAI.CATALOG.filter(m => m.chatCapable && m.sizeMB < 100);"
+            "console.log(JSON.stringify(small));"
+        )
+        small = json.loads(subprocess.check_output(["node", "-e", node_script], text=True))
+        self.assertGreaterEqual(len(small), 1)
+        self.assertTrue(all(m["sizeMB"] < 100 and m["url"].startswith("https://huggingface.co/") for m in small))
+
+    def test_webrtc_signaling_relay_and_wiring(self):
+        import json
+
+        # Invalid room rejected
+        with self.assertRaises(Exception):
+            with self.client.websocket_connect("/ws/call/x!") as ws:
+                ws.receive_text()
+
+        # Two peers join, negotiate offer/answer/ice, 3rd peer rejected, peer-left sent
+        with self.client.websocket_connect("/ws/call/room-abc1") as ws1:
+            j1 = ws1.receive_json()
+            self.assertEqual(j1["type"], "joined")
+            self.assertTrue(j1["initiator"])
+            self.assertEqual(j1["peers"], 0)
+
+            with self.client.websocket_connect("/ws/call/room-abc1") as ws2:
+                j2 = ws2.receive_json()
+                self.assertEqual(j2["type"], "joined")
+                self.assertFalse(j2["initiator"])
+                self.assertEqual(j2["peers"], 1)
+                self.assertEqual(ws1.receive_json()["type"], "peer-joined")
+
+                # 3rd peer rejected (1013 Room full)
+                with self.assertRaises(Exception):
+                    with self.client.websocket_connect("/ws/call/room-abc1") as ws3:
+                        ws3.receive_text()
+
+                ws1.send_text(json.dumps({"type": "offer", "sdp": {"type": "offer", "sdp": "v=0"}}))
+                relayed = ws2.receive_json()
+                self.assertEqual(relayed["type"], "offer")
+                self.assertEqual(relayed["sdp"]["type"], "offer")
+
+                ws2.send_text(json.dumps({"type": "answer", "sdp": {"type": "answer", "sdp": "v=0"}}))
+                self.assertEqual(ws1.receive_json()["type"], "answer")
+
+            self.assertEqual(ws1.receive_json()["type"], "peer-left")
+
+        self.assertNotIn("room-abc1", self.app_mod._webrtc_rooms)
+
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "scripts", "build_ui.js"), "r", encoding="utf-8") as f:
+            self.assertIn("ui/webrtcCall.jsx", f.read())
+        with open(os.path.join(root_dir, "ui", "modals.jsx"), "r", encoding="utf-8") as f:
+            self.assertIn("WebRtcRoomModal", f.read())
+        with open(os.path.join(root_dir, "script.jsx"), "r", encoding="utf-8") as f:
+            script_src = f.read()
+        self.assertIn("useWebRtcCall", script_src)
+        self.assertIn("WebRtcRoomModal", script_src)
+
+    def test_voice_call_barge_in_and_sentence_queue(self):
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "ui", "callManager.jsx"), "r", encoding="utf-8") as f:
+            cm_src = f.read()
+        for token in ("splitSpeechSentences", "startBargeInMonitor", "stopBargeInMonitor", "bargeInActive", "speechQueueRef"):
+            self.assertIn(token, cm_src, f"Missing {token} in ui/callManager.jsx")
+
+    def test_android_apk_ui_layout_optimizations(self):
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "android", "res", "values", "colors.xml"), "r", encoding="utf-8") as f:
+            colors_xml = f.read()
+        self.assertIn("#111B21", colors_xml)
+        self.assertNotIn("#0C0618", colors_xml)
+
+        with open(os.path.join(root_dir, "android", "src", "com", "sofia", "companion", "MainActivity.java"), "r", encoding="utf-8") as f:
+            java_src = f.read()
+        for token in ("setFitsSystemWindows(true)", "setTextZoom(100)", "setSystemBarColors", "__onAndroidBackPress", "setLoadWithOverviewMode(false)"):
+            self.assertIn(token, java_src, f"Missing {token} in MainActivity.java")
+
+        with open(os.path.join(root_dir, "style.css"), "r", encoding="utf-8") as f:
+            css = f.read()
+        self.assertIn("-webkit-clip-path:", css)
+        self.assertIn('body[data-drawer-open="true"] .chibi-widget-stage', css)
+
+        with open(os.path.join(root_dir, "script.jsx"), "r", encoding="utf-8") as f:
+            script_src = f.read()
+        self.assertIn("flex-1 min-h-0 flex flex-col overflow-y-auto overflow-x-hidden", script_src)
+        self.assertIn("setSystemBarColors", script_src)
+        self.assertIn("data-drawer-open", script_src)
+        self.assertIn("__onAndroidBackPress", script_src)
+
+        with open(os.path.join(root_dir, "ui", "components.jsx"), "r", encoding="utf-8") as f:
+            comp_src = f.read()
+        self.assertIn("flex-1 min-w-0 relative flex items-end", comp_src)
+        self.assertIn("flex-1 min-w-0 bg-transparent border-0 outline-none text-base sm:text-[15px]", comp_src)
 
 
 if __name__ == "__main__":
