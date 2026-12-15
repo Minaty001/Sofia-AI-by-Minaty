@@ -1249,18 +1249,18 @@ class AuditFixesTestCase(unittest.TestCase):
         ):
             self.assertIn(token, js_bundle, f"Missing {token} in built script.js")
 
-    def test_version_3_1_1_consistent(self):
+    def test_version_3_1_2_consistent(self):
         root_dir = self._orig_cwd
         import brain
 
-        self.assertEqual(brain.VERSION, "3.1.1")
-        self.assertEqual(self.client.get("/version").json()["version"], "3.1.1")
+        self.assertEqual(brain.VERSION, "3.1.2")
+        self.assertEqual(self.client.get("/version").json()["version"], "3.1.2")
         with open(os.path.join(root_dir, "package.json"), "r", encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["version"], "3.1.1")
+            self.assertEqual(json.load(f)["version"], "3.1.2")
         with open(os.path.join(root_dir, "android", "AndroidManifest.xml"), "r", encoding="utf-8") as f:
             manifest = f.read()
-        self.assertIn('android:versionName="3.1.1"', manifest)
-        self.assertIn('android:versionCode="32"', manifest)
+        self.assertIn('android:versionName="3.1.2"', manifest)
+        self.assertIn('android:versionCode="33"', manifest)
 
     def test_direct_call_request_intent_and_negation(self):
         root_dir = self._orig_cwd

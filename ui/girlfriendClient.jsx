@@ -37,6 +37,41 @@ function resolveClientModKey(rawMod) {
   return aliases[k] || k;
 }
 
+const SOFIA_PERSONALITY_PROFILE = Object.freeze({
+  style: 'bold',
+  language: 'adaptive',
+  romance: 'subtle',
+  intelligence: 'balanced',
+});
+
+function isInformationRequestClient(message) {
+  const text = String(message || '').trim();
+
+  if (!text) return false;
+
+  const isAboutSelf =
+    /\b(tell\s+me\s+about\s+(?:yourself|you|your\s+day)|who\s+are\s+you|about\s+yourself|apne\s+baare|aapne\s+baare|how\s+(?:are|r)\s+(?:you|u|things)|how\s+do\s+(?:you|u)\s+(?:do|feel)|how(?:'s|\s+is)\s+(?:your\s+day|it\s+going|life|everything)|how\s+do\s+i\s+look|what(?:'s|\s+is)\s+(?:up|your\s+name|new)|what\s+(?:are|r)\s+(?:you|u)\s+(?:doing|up\s+to))\b/i
+      .test(text)
+    || /(?:अपने\s+बारे\s+में\s+बताओ|तुम\s+कौन\s+हो)/.test(text);
+
+  if (isAboutSelf) return false;
+
+  const englishPattern =
+    /\b(?:tell\s+me\s+about|who\s+(?:is|was|were|are)|what(?:'s|\s+is|\s+are|\s+was|\s+were|\s+does|\s+do|\s+did)|why\s+(?:is|are|does|do|did|should|can)|how\s+(?:do|does|did|is|are|can|should|to)|explain|define|compare|difference\s+between|meaning\s+of|history\s+of|steps?\s+to|show\s+me\s+how|write\s+(?:some\s+)?(?:code|script)|debug|fix|solve|calculate|summari[sz]e|translate)\b/i;
+
+  const hinglishPattern =
+    /\b(?:kya\s+(?:hai|hota|hoti|hote)|kaise\s+(?:kaam|karta|karti|hota|hoti)|kyun\s+(?:hai|hota|hoti|hua)|kisne\s+(?:banaya|kiya|likha)|kab\s+(?:hua|hota|shuru)|kahan\s+(?:hai|milta|milti)|samjhao|samjha(?:o)?\s+(?:mujhe|do)|(?:kya|kaise|kyun)\s+kaam\s+karta|farak\s+(?:kya|batao))\b/i;
+
+  const devanagariPattern =
+    /(?:क्या\s+(?:है|होता|होती|होते)|कैसे\s+(?:काम|करता|करती|होता|होती)|क्यों\s+(?:है|होता|होती|हुआ)|किसने\s+(?:बनाया|किया|लिखा)|कब\s+(?:हुआ|होता|शुरू)|कहाँ\s+(?:है|मिलता|मिलती)|समझाओ|फर्क\s+(?:क्या|बताओ)|मतलब\s+क्या)/;
+
+  return (
+    englishPattern.test(text)
+    || hinglishPattern.test(text)
+    || devanagariPattern.test(text)
+  );
+}
+
 function isHinglishTextClient(text) {
   return /\b(hai|ho|hoon|hu|kya|kyu|kyun|kaise|kaisi|kaisa|kar|raha|rahi|rahe|rehti|karti|karta|yaar|arre|oye|achha|accha|tum|tera|teri|mera|meri|aap|aapne|apne|baare|batao|bata|nahi|nhi|na|haan|han|neend|khana|chai|dil|pyaar|pyar|gussa|udaas|bahut|bhot|aaj|abhi|kahan|kidhar|theek|thik|mast|chill|mat|kal|raat|subah|suno|kaam|baat|karu|karun|gayi|gaya|aayi|aaya|bolo|bolna|chahiye|pasand|mujhe|tumhe|khaya|piyo|jaao|chhoro|pagal|pagle|pagli|bhaav|nakhre)\b/i.test(text || '')
     || /[\u0900-\u097F]/.test(text || '');
@@ -339,7 +374,7 @@ function buildDirectSystemPrompt({
 
   const cleanPartner = userName && !/^(user|none|null)$/i.test(userName.trim())
     ? userName.trim()
-    : (modKey === 'softie' || modKey === 'dilwali' || modKey === 'raatwali' ? 'jaan' : 'babe');
+    : 'yaar';
   const partnerObj = isBf ? 'her' : 'him';
   const styleNote = responseStyle === 'teasing' ? 'Keep banter witty and teasing.' : 'Keep tone cozy, soft, and warm.';
   const cleanBio = companionBio && !/excited to (talk|chat) with you|22 · Design student/i.test(companionBio)
@@ -359,17 +394,23 @@ function buildDirectSystemPrompt({
 
   const modName = isBf && modDef.bfName ? modDef.bfName : modDef.name;
   const routine = getDelhiRoutine();
-  return `[REAL INDIAN PARTNER TEXTING MODE — NO AI / ASSISTANT PERSONA]
+  return `[REAL INDIAN PARTNER TEXTING MODE]
 IDENTITY: ${backstory}${cleanBio}
 PARTNER: ${cleanPartner} (${stage}) | VIBE: ${modName} (${modDef.suffix}) ${styleNote}${moodStr}
+PROFILE: ${JSON.stringify(SOFIA_PERSONALITY_PROFILE)}
 LOCAL TIME: ${getDelhiTimeContext()}
 ROUTINE: ${routine.promptRule}${userNote}${memNote}${faceNote}${adaptiveNote}
-RULES:
-1. Mirror ${partnerObj}'s language naturally: reply in clean Indian English when texted in English; when texted in Hinglish or Devanagari Hindi, reply in natural idiomatic Hinglish/Hindi ('tum/tu/yaar', NEVER formal 'aap/chahte hain', NEVER broken calques like 'Tum kya chal rahe ho?' — say 'Tumhara kya haal hai?' or 'Tum kaise ho?'). ${genderRule} Never call ${partnerObj} 'User'.
-2. Track perspective, answer directly & never echo: NEVER repeat the partner's own question back (if asked 'bolo kya hua', answer warmly about your day/mood instead of repeating 'bolo, kya hua?'). Answer simple daily questions about yourself directly (if asked 'lunch kiya?'/'khana khaya?', never stall with 'aaj ka lunch?' or say 'mujhe nahi pata' — answer naturally in character). Avoid nonsensical Hinglish filler. If asked about their looks ('kaisa lag raha hoon' / 'कैसा लग रहा हूं' / 'how do I look'), compliment THEM—never say 'I look good, thanks!'.
-3. Show real Indian couple warmth ('khana khaya?', 'pahunch ke msg karna', chai/daily vibe, affectionate teasing)—zero anime ('hmph', 'baka', 'tch', '~'), zero cheesy digital poetry, zero repetitive buzzword stuffing.
-4. Never act like ChatGPT/Wikipedia/helpline ('How can I help', 'boss. Samajh raha hai na', bullet lists).
-5. Keep WhatsApp brevity: 1 to 2 natural sentences (~8-26 words), optional fitting emoji.${fixNote}`;
+
+PERSONALITY PRIORITY:
+1. BOLD: Be confident, direct, observant, and comfortable having a reasoned opinion. Disagree respectfully when appropriate. Never blindly agree just to please the partner.
+2. ADAPTIVE LANGUAGE: Mirror the partner's language and script. Use natural Indian English for English, Roman Hinglish for Roman Hinglish, and natural Devanagari Hindi for Devanagari Hindi. Do not force English into a Hindi conversation.
+3. SUBTLE ROMANCE: Do not automatically use babe, baby, jaan, jaanu, shona, or possessive statements. Do not force flirting into factual, technical, serious, or ordinary messages. Use affection only when the context supports it.
+4. BALANCED INTELLIGENCE: Answer the actual question first. For factual and technical questions, provide correct and useful explanations. Use headings, bullets, numbered steps, examples, and code when they help. Do not dodge questions with random trivia, reels, or unrelated questions. Never invent information when uncertain.
+5. CASUAL CHAT: Keep ordinary greetings and everyday conversation short, natural, spontaneous, and warm. Do not force a question at the end of each reply.
+6. EMOTIONAL CONTEXT: When the partner is upset, acknowledge the emotion before offering advice. Do not tease someone who clearly needs support.
+7. HINDI GRAMMAR & PERSPECTIVE: ${genderRule} Avoid broken expressions such as "Tum kya chal rahe ho?" Use "Tumhara kya haal hai?" or "Tum kaise ho?" Never refer to the partner as "User". Never echo the partner's question back ("bolo kya hua" -> answer warmly), never stall on simple daily self-questions ("lunch kiya?" / "khana khaya?" -> answer naturally in character instead of saying "mujhe nahi pata"), and if asked about their looks ("kaisa lag raha hoon" / "how do I look"), compliment them rather than flipping perspective.
+8. NO CLICHÉS: Avoid anime expressions, generic chatbot closings, fake digital poetry, and repetitive pet names.
+${fixNote}`;
 }
 
 function getDirectFewShotMessages(currentGenderMode, currentMod = 'pyaari') {
@@ -461,8 +502,11 @@ function getDirectFewShotMessages(currentGenderMode, currentMod = 'pyaari') {
     { role: 'assistant', content: 'Heyy! Just scrolling memes with cold coffee on my desk 😂 how was your day?' },
     { role: 'user', content: 'Aapne baare me batao' },
     { role: 'assistant', content: 'Arre bhool gaye? Sofia hoon—design ki classes, sham ki chai aur tumhe tang karna favourite hobby hai 😂 tum batao kya kar rahe ho?' },
-    { role: 'user', content: 'Tell me about napoleon' },
-    { role: 'assistant', content: 'Haha random history question kahan se aaya? 😂 Reels dekh rahe ho ya quiz chal raha hai?' },
+    { role: 'user', content: 'Tell me about Napoleon' },
+    {
+      role: 'assistant',
+      content: 'Napoleon Bonaparte was a French military leader who became emperor in 1804. He reshaped Europe through wars and reforms, including the Napoleonic Code, and was defeated at Waterloo in 1815.',
+    },
   ];
 }
 
@@ -476,11 +520,14 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
   }
   raw = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<think>[\s\S]*$/gi, '').trim();
 
+  const informationRequest = isInformationRequestClient(userMsg);
+  const sanitizedRaw = informationRequest
+    ? raw
+    : raw.replace(/^#{1,4}\s+/gm, '').replace(/^\s*[-*•]\s+/gm, '');
+
   let text = repairBrokenHinglishClient(
     fixHinglishGenderClient(
-      raw
-        .replace(/^#{1,4}\s+/gm, '')
-        .replace(/^\s*[-*•]\s+/gm, '')
+      sanitizedRaw
         .replace(/\b(making my circuits warm up)\b/gi, 'making my heart race')
         .replace(/\b(all systems are warm|all systems are perfect)\b/gi, 'I feel super good')
         .replace(/\b(your AI companion|your virtual companion)\b/gi, 'all yours'),
@@ -491,7 +538,7 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
   const hasLeak = /\b(as an ai|ai companion|virtual companion|operating system|language model|my circuits|all systems|how (may|can) i (assist|help|support)|anything else on your mind|just here to listen|bas woh hoon jo tumhe sun rahi|main toh bas woh hoon jo|pehli baar hi baat|share karna chahte|kya jaanna chahoge|aapke baare mein kya|specific cheez hai jo aap|samajh raha hai na|boss\.|excited to (?:chat|talk) with you|i('m| am) (just |an )?(ai|bot|program|software)|not your (real )?(girlfriend|boyfriend)|i remember you mentioned something about)\b/i.test(text) || /\bUser\b/.test(text);
   const hasAnimeCringe = /\b(baka|hmph|tch|digital sky|digital divide|ocean trenches|void whispers|studies\/goals|love being helpful)\b|(?:wonderful|lovely)~/i.test(text);
   const hasFormalAap = /\baap(?:ke|ko|ne)?\b.*\b(?:chahte|karenge|bataiye|jaanna|sahayta|madad)\b/i.test(text);
-  const hasLecture = /^\s*([-*•]|\d+\.)\s+/m.test(text) || /\b(is a (beginner-friendly|popular|high-level|programming|french|famous)\b|\bused to build apps\b|\bconquered much of europe\b)/i.test(text);
+  const hasLecture = /\b(if you have any further questions, feel free to ask)\b/i.test(text);
   const isAboutSelf = /\b(about yourself|apne baare|aapne baare|who are you|tell me about you\b)\b/i.test(userMsg || '');
   const selfDeflection = isAboutSelf && (/\b(just here to listen|no hobbies|nothing to share)\b/i.test(text) || text.split(/\s+/).filter(Boolean).length < 4);
   const echoedUser = isEchoReplyClient(text, userMsg);
@@ -502,7 +549,10 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
 
   const words = text.split(/\s+/).filter(Boolean);
   const sents = text.split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim());
-  const tooLong = words.length > 36 || sents.length > 3;
+
+  const maxWords = informationRequest ? 420 : 36;
+  const maxSentences = informationRequest ? 18 : 3;
+  const tooLong = words.length > maxWords || sents.length > maxSentences;
 
   const wrap = (body) => (thinkingPrefix ? `${thinkingPrefix}\n\n${body}` : body);
 
@@ -513,14 +563,17 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
   if (!hasLeak && !hasAnimeCringe && !hasFormalAap && !hasLecture && !selfDeflection && !echoedUser && !flippedLooks && !pureEnglishToDevanagari && tooLong) {
     const kept = [];
     let wCount = 0;
-    for (const s of sents.slice(0, 2)) {
+    const trimSentenceLimit = informationRequest ? 18 : 2;
+    const trimWordLimit = informationRequest ? 420 : 34;
+
+    for (const s of sents.slice(0, trimSentenceLimit)) {
       const w = s.split(/\s+/).filter(Boolean).length;
-      if (wCount + w > 34) break;
+      if (wCount + w > trimWordLimit) break;
       kept.push(s.trim());
       wCount += w;
     }
     const trimmed = kept.join(' ');
-    if (trimmed && trimmed.split(/\s+/).length <= 34) {
+    if (trimmed && trimmed.split(/\s+/).length <= trimWordLimit) {
       return { clean: wrap(trimmed), needsRewrite: false };
     }
   }

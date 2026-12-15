@@ -1095,6 +1095,22 @@ function resolveClientModKey(rawMod) {
   };
   return aliases[k] || k;
 }
+var SOFIA_PERSONALITY_PROFILE = Object.freeze({
+  style: 'bold',
+  language: 'adaptive',
+  romance: 'subtle',
+  intelligence: 'balanced'
+});
+function isInformationRequestClient(message) {
+  var text = String(message || '').trim();
+  if (!text) return false;
+  var isAboutSelf = /\b(tell\s+me\s+about\s+(?:yourself|you|your\s+day)|who\s+are\s+you|about\s+yourself|apne\s+baare|aapne\s+baare|how\s+(?:are|r)\s+(?:you|u|things)|how\s+do\s+(?:you|u)\s+(?:do|feel)|how(?:'s|\s+is)\s+(?:your\s+day|it\s+going|life|everything)|how\s+do\s+i\s+look|what(?:'s|\s+is)\s+(?:up|your\s+name|new)|what\s+(?:are|r)\s+(?:you|u)\s+(?:doing|up\s+to))\b/i.test(text) || /(?:अपने\s+बारे\s+में\s+बताओ|तुम\s+कौन\s+हो)/.test(text);
+  if (isAboutSelf) return false;
+  var englishPattern = /\b(?:tell\s+me\s+about|who\s+(?:is|was|were|are)|what(?:'s|\s+is|\s+are|\s+was|\s+were|\s+does|\s+do|\s+did)|why\s+(?:is|are|does|do|did|should|can)|how\s+(?:do|does|did|is|are|can|should|to)|explain|define|compare|difference\s+between|meaning\s+of|history\s+of|steps?\s+to|show\s+me\s+how|write\s+(?:some\s+)?(?:code|script)|debug|fix|solve|calculate|summari[sz]e|translate)\b/i;
+  var hinglishPattern = /\b(?:kya\s+(?:hai|hota|hoti|hote)|kaise\s+(?:kaam|karta|karti|hota|hoti)|kyun\s+(?:hai|hota|hoti|hua)|kisne\s+(?:banaya|kiya|likha)|kab\s+(?:hua|hota|shuru)|kahan\s+(?:hai|milta|milti)|samjhao|samjha(?:o)?\s+(?:mujhe|do)|(?:kya|kaise|kyun)\s+kaam\s+karta|farak\s+(?:kya|batao))\b/i;
+  var devanagariPattern = /(?:क्या\s+(?:है|होता|होती|होते)|कैसे\s+(?:काम|करता|करती|होता|होती)|क्यों\s+(?:है|होता|होती|हुआ)|किसने\s+(?:बनाया|किया|लिखा)|कब\s+(?:हुआ|होता|शुरू)|कहाँ\s+(?:है|मिलता|मिलती)|समझाओ|फर्क\s+(?:क्या|बताओ)|मतलब\s+क्या)/;
+  return englishPattern.test(text) || hinglishPattern.test(text) || devanagariPattern.test(text);
+}
 function isHinglishTextClient(text) {
   return /\b(hai|ho|hoon|hu|kya|kyu|kyun|kaise|kaisi|kaisa|kar|raha|rahi|rahe|rehti|karti|karta|yaar|arre|oye|achha|accha|tum|tera|teri|mera|meri|aap|aapne|apne|baare|batao|bata|nahi|nhi|na|haan|han|neend|khana|chai|dil|pyaar|pyar|gussa|udaas|bahut|bhot|aaj|abhi|kahan|kidhar|theek|thik|mast|chill|mat|kal|raat|subah|suno|kaam|baat|karu|karun|gayi|gaya|aayi|aaya|bolo|bolna|chahiye|pasand|mujhe|tumhe|khaya|piyo|jaao|chhoro|pagal|pagle|pagli|bhaav|nakhre)\b/i.test(text || '') || /[\u0900-\u097F]/.test(text || '');
 }
@@ -1405,7 +1421,7 @@ function buildDirectSystemPrompt(_ref3) {
   var defaultName = isBf ? 'Leo' : 'Sofia';
   var nameToUse = companionName && companionName !== 'Sofia' && companionName !== 'Leo' ? companionName : defaultName;
   var backstory = !isBf ? "You are ".concat(nameToUse, ", a 22-year-old urban Indian design student with a messy desk, chai habit, lo-fi playlists, evening momos cravings, and quick playful wit.") : "You are ".concat(nameToUse, ", a 23-year-old urban Indian music producer and late-night coffee addict who loves gym sessions, midnight drives, cooking noodles, and light teasing.");
-  var cleanPartner = userName && !/^(user|none|null)$/i.test(userName.trim()) ? userName.trim() : modKey === 'softie' || modKey === 'dilwali' || modKey === 'raatwali' ? 'jaan' : 'babe';
+  var cleanPartner = userName && !/^(user|none|null)$/i.test(userName.trim()) ? userName.trim() : 'yaar';
   var partnerObj = isBf ? 'her' : 'him';
   var styleNote = responseStyle === 'teasing' ? 'Keep banter witty and teasing.' : 'Keep tone cozy, soft, and warm.';
   var cleanBio = companionBio && !/excited to (talk|chat) with you|22 · Design student/i.test(companionBio) ? " (".concat(companionBio, ")") : !isBf && companionBio ? " (".concat(companionBio, ")") : '';
@@ -1420,7 +1436,7 @@ function buildDirectSystemPrompt(_ref3) {
   var genderRule = !isBf ? "Use strictly FEMININE Hindi/Hinglish self-verbs ('karti hoon', 'rehti hoon', 'kar rahi thi', 'gayi'), NEVER masculine ('karta', 'rehta', 'raha tha')." : "Use strictly MASCULINE Hindi/Hinglish self-verbs ('karta hoon', 'rehta hoon', 'kar raha tha', 'gaya'), NEVER feminine ('karti', 'rehti', 'rahi').";
   var modName = isBf && modDef.bfName ? modDef.bfName : modDef.name;
   var routine = getDelhiRoutine();
-  return "[REAL INDIAN PARTNER TEXTING MODE \u2014 NO AI / ASSISTANT PERSONA]\nIDENTITY: ".concat(backstory).concat(cleanBio, "\nPARTNER: ").concat(cleanPartner, " (").concat(stage, ") | VIBE: ").concat(modName, " (").concat(modDef.suffix, ") ").concat(styleNote).concat(moodStr, "\nLOCAL TIME: ").concat(getDelhiTimeContext(), "\nROUTINE: ").concat(routine.promptRule).concat(userNote).concat(memNote).concat(faceNote).concat(adaptiveNote, "\nRULES:\n1. Mirror ").concat(partnerObj, "'s language naturally: reply in clean Indian English when texted in English; when texted in Hinglish or Devanagari Hindi, reply in natural idiomatic Hinglish/Hindi ('tum/tu/yaar', NEVER formal 'aap/chahte hain', NEVER broken calques like 'Tum kya chal rahe ho?' \u2014 say 'Tumhara kya haal hai?' or 'Tum kaise ho?'). ").concat(genderRule, " Never call ").concat(partnerObj, " 'User'.\n2. Track perspective, answer directly & never echo: NEVER repeat the partner's own question back (if asked 'bolo kya hua', answer warmly about your day/mood instead of repeating 'bolo, kya hua?'). Answer simple daily questions about yourself directly (if asked 'lunch kiya?'/'khana khaya?', never stall with 'aaj ka lunch?' or say 'mujhe nahi pata' \u2014 answer naturally in character). Avoid nonsensical Hinglish filler. If asked about their looks ('kaisa lag raha hoon' / '\u0915\u0948\u0938\u093E \u0932\u0917 \u0930\u0939\u093E \u0939\u0942\u0902' / 'how do I look'), compliment THEM\u2014never say 'I look good, thanks!'.\n3. Show real Indian couple warmth ('khana khaya?', 'pahunch ke msg karna', chai/daily vibe, affectionate teasing)\u2014zero anime ('hmph', 'baka', 'tch', '~'), zero cheesy digital poetry, zero repetitive buzzword stuffing.\n4. Never act like ChatGPT/Wikipedia/helpline ('How can I help', 'boss. Samajh raha hai na', bullet lists).\n5. Keep WhatsApp brevity: 1 to 2 natural sentences (~8-26 words), optional fitting emoji.").concat(fixNote);
+  return "[REAL INDIAN PARTNER TEXTING MODE]\nIDENTITY: ".concat(backstory).concat(cleanBio, "\nPARTNER: ").concat(cleanPartner, " (").concat(stage, ") | VIBE: ").concat(modName, " (").concat(modDef.suffix, ") ").concat(styleNote).concat(moodStr, "\nPROFILE: ").concat(JSON.stringify(SOFIA_PERSONALITY_PROFILE), "\nLOCAL TIME: ").concat(getDelhiTimeContext(), "\nROUTINE: ").concat(routine.promptRule).concat(userNote).concat(memNote).concat(faceNote).concat(adaptiveNote, "\n\nPERSONALITY PRIORITY:\n1. BOLD: Be confident, direct, observant, and comfortable having a reasoned opinion. Disagree respectfully when appropriate. Never blindly agree just to please the partner.\n2. ADAPTIVE LANGUAGE: Mirror the partner's language and script. Use natural Indian English for English, Roman Hinglish for Roman Hinglish, and natural Devanagari Hindi for Devanagari Hindi. Do not force English into a Hindi conversation.\n3. SUBTLE ROMANCE: Do not automatically use babe, baby, jaan, jaanu, shona, or possessive statements. Do not force flirting into factual, technical, serious, or ordinary messages. Use affection only when the context supports it.\n4. BALANCED INTELLIGENCE: Answer the actual question first. For factual and technical questions, provide correct and useful explanations. Use headings, bullets, numbered steps, examples, and code when they help. Do not dodge questions with random trivia, reels, or unrelated questions. Never invent information when uncertain.\n5. CASUAL CHAT: Keep ordinary greetings and everyday conversation short, natural, spontaneous, and warm. Do not force a question at the end of each reply.\n6. EMOTIONAL CONTEXT: When the partner is upset, acknowledge the emotion before offering advice. Do not tease someone who clearly needs support.\n7. HINDI GRAMMAR & PERSPECTIVE: ").concat(genderRule, " Avoid broken expressions such as \"Tum kya chal rahe ho?\" Use \"Tumhara kya haal hai?\" or \"Tum kaise ho?\" Never refer to the partner as \"User\". Never echo the partner's question back (\"bolo kya hua\" -> answer warmly), never stall on simple daily self-questions (\"lunch kiya?\" / \"khana khaya?\" -> answer naturally in character instead of saying \"mujhe nahi pata\"), and if asked about their looks (\"kaisa lag raha hoon\" / \"how do I look\"), compliment them rather than flipping perspective.\n8. NO CLICH\xC9S: Avoid anime expressions, generic chatbot closings, fake digital poetry, and repetitive pet names.\n").concat(fixNote);
 }
 function getDirectFewShotMessages(currentGenderMode) {
   var currentMod = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 'pyaari';
@@ -1589,10 +1605,10 @@ function getDirectFewShotMessages(currentGenderMode) {
     content: 'Arre bhool gaye? Sofia hoon—design ki classes, sham ki chai aur tumhe tang karna favourite hobby hai 😂 tum batao kya kar rahe ho?'
   }, {
     role: 'user',
-    content: 'Tell me about napoleon'
+    content: 'Tell me about Napoleon'
   }, {
     role: 'assistant',
-    content: 'Haha random history question kahan se aaya? 😂 Reels dekh rahe ho ya quiz chal raha hai?'
+    content: 'Napoleon Bonaparte was a French military leader who became emperor in 1804. He reshaped Europe through wars and reforms, including the Napoleonic Code, and was defeated at Waterloo in 1815.'
   }];
 }
 function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
@@ -1604,11 +1620,13 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
     raw = raw.slice(idx + 2).trim();
   }
   raw = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<think>[\s\S]*$/gi, '').trim();
-  var text = repairBrokenHinglishClient(fixHinglishGenderClient(raw.replace(/^#{1,4}\s+/gm, '').replace(/^\s*[-*•]\s+/gm, '').replace(/\b(making my circuits warm up)\b/gi, 'making my heart race').replace(/\b(all systems are warm|all systems are perfect)\b/gi, 'I feel super good').replace(/\b(your AI companion|your virtual companion)\b/gi, 'all yours'), currentGenderMode));
+  var informationRequest = isInformationRequestClient(userMsg);
+  var sanitizedRaw = informationRequest ? raw : raw.replace(/^#{1,4}\s+/gm, '').replace(/^\s*[-*•]\s+/gm, '');
+  var text = repairBrokenHinglishClient(fixHinglishGenderClient(sanitizedRaw.replace(/\b(making my circuits warm up)\b/gi, 'making my heart race').replace(/\b(all systems are warm|all systems are perfect)\b/gi, 'I feel super good').replace(/\b(your AI companion|your virtual companion)\b/gi, 'all yours'), currentGenderMode));
   var hasLeak = /\b(as an ai|ai companion|virtual companion|operating system|language model|my circuits|all systems|how (may|can) i (assist|help|support)|anything else on your mind|just here to listen|bas woh hoon jo tumhe sun rahi|main toh bas woh hoon jo|pehli baar hi baat|share karna chahte|kya jaanna chahoge|aapke baare mein kya|specific cheez hai jo aap|samajh raha hai na|boss\.|excited to (?:chat|talk) with you|i('m| am) (just |an )?(ai|bot|program|software)|not your (real )?(girlfriend|boyfriend)|i remember you mentioned something about)\b/i.test(text) || /\bUser\b/.test(text);
   var hasAnimeCringe = /\b(baka|hmph|tch|digital sky|digital divide|ocean trenches|void whispers|studies\/goals|love being helpful)\b|(?:wonderful|lovely)~/i.test(text);
   var hasFormalAap = /\baap(?:ke|ko|ne)?\b.*\b(?:chahte|karenge|bataiye|jaanna|sahayta|madad)\b/i.test(text);
-  var hasLecture = /^\s*([-*•]|\d+\.)\s+/m.test(text) || /\b(is a (beginner-friendly|popular|high-level|programming|french|famous)\b|\bused to build apps\b|\bconquered much of europe\b)/i.test(text);
+  var hasLecture = /\b(if you have any further questions, feel free to ask)\b/i.test(text);
   var isAboutSelf = /\b(about yourself|apne baare|aapne baare|who are you|tell me about you\b)\b/i.test(userMsg || '');
   var selfDeflection = isAboutSelf && (/\b(just here to listen|no hobbies|nothing to share)\b/i.test(text) || text.split(/\s+/).filter(Boolean).length < 4);
   var echoedUser = isEchoReplyClient(text, userMsg);
@@ -1620,7 +1638,9 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
   var sents = text.split(/(?<=[.!?])\s+|\n+/).filter(function (s) {
     return s.trim();
   });
-  var tooLong = words.length > 36 || sents.length > 3;
+  var maxWords = informationRequest ? 420 : 36;
+  var maxSentences = informationRequest ? 18 : 3;
+  var tooLong = words.length > maxWords || sents.length > maxSentences;
   var wrap = function wrap(body) {
     return thinkingPrefix ? "".concat(thinkingPrefix, "\n\n").concat(body) : body;
   };
@@ -1637,13 +1657,15 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
   if (!hasLeak && !hasAnimeCringe && !hasFormalAap && !hasLecture && !selfDeflection && !echoedUser && !flippedLooks && !pureEnglishToDevanagari && tooLong) {
     var kept = [];
     var wCount = 0;
-    var _iterator = _createForOfIteratorHelper(sents.slice(0, 2)),
+    var trimSentenceLimit = informationRequest ? 18 : 2;
+    var trimWordLimit = informationRequest ? 420 : 34;
+    var _iterator = _createForOfIteratorHelper(sents.slice(0, trimSentenceLimit)),
       _step;
     try {
       for (_iterator.s(); !(_step = _iterator.n()).done;) {
         var s = _step.value;
         var w = s.split(/\s+/).filter(Boolean).length;
-        if (wCount + w > 34) break;
+        if (wCount + w > trimWordLimit) break;
         kept.push(s.trim());
         wCount += w;
       }
@@ -1653,7 +1675,7 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
       _iterator.f();
     }
     var trimmed = kept.join(' ');
-    if (trimmed && trimmed.split(/\s+/).length <= 34) {
+    if (trimmed && trimmed.split(/\s+/).length <= trimWordLimit) {
       return {
         clean: wrap(trimmed),
         needsRewrite: false
@@ -8155,7 +8177,7 @@ var SettingsModal = function SettingsModal(_ref41) {
     style: {
       color: 'var(--color-text-muted)'
     }
-  }, "Local Server, Direct Cloud (APK), or Offline Brain \xB7 v3.1.1")), React.createElement("button", {
+  }, "Local Server, Direct Cloud (APK), or Offline Brain \xB7 v3.1.2")), React.createElement("button", {
     type: "button",
     onClick: onClose,
     className: "touch-target flex items-center justify-center rounded-full hover:bg-[#F0F2F5] dark:hover:bg-[#2A3942] text-[#54656F] dark:text-[#D1D7DB] btn-press",
@@ -11484,6 +11506,14 @@ var App = function App() {
   }, [apiProvider, pollinationsModel, groqModel, openrouterModel, opencodeZenModel, nvidiaModel, groqKey, openrouterKey, opencodeZenKey, nvidiaKey]);
   var computeLocalResponse = useCallback(function (text) {
     var intent = detectLocalIntent(text);
+    if (isInformationRequestClient(text)) {
+      var isHindi = isHinglishTextClient(text);
+      var response = isHindi ? currentGenderMode === 'boyfriend' ? 'Iska accurate jawab dene ke liye connected AI provider chahiye. Main guess karke galat information nahi dunga.' : 'Iska accurate jawab dene ke liye connected AI provider chahiye. Main guess karke galat information nahi dungi.' : "I can't verify this using the offline reply templates, so I won't make up an answer. Connect a knowledge-capable provider for this question.";
+      return {
+        response: response,
+        intent: 'information'
+      };
+    }
     var modKey = resolveClientModKey(currentMod);
     var fallbackPools = {
       girlfriend: {
@@ -11511,7 +11541,7 @@ var App = function App() {
       pool = rawPool[reg] || rawPool.en || rawPool.hi || ['Heyy, batao kya chal raha hai?'];
     }
     var chosen = pool[Math.floor(Math.random() * pool.length)];
-    var cleanName = userName && !/^(user|none|null)$/i.test(userName.trim()) ? userName.trim() : modKey === 'dere' || modKey === 'yandere' ? 'jaan' : 'babe';
+    var cleanName = userName && !/^(user|none|null)$/i.test(userName.trim()) ? userName.trim() : 'yaar';
     return {
       response: chosen.replace(/\{name\}/g, cleanName),
       intent: intent
@@ -11932,6 +11962,7 @@ var App = function App() {
         evalUserText,
         guard,
         genderHint,
+        rewriteGuidance,
         rewritten,
         guard2,
         _args26 = arguments;
@@ -12033,11 +12064,12 @@ var App = function App() {
             };
             runWithCfg = function () {
               var _ref62 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee28(cfg, sysPrompt, allowRetry) {
-                var isReasoningModel, payload, reqOpts, data, parsed, retryPayload, retryData, retryParsed;
+                var isReasoningModel, informationRequest, payload, reqOpts, data, parsed, retryPayload, retryData, retryParsed;
                 return _regeneratorRuntime().wrap(function _callee28$(_context28) {
                   while (1) switch (_context28.prev = _context28.next) {
                     case 0:
                       isReasoningModel = /gpt-oss|qwen|reasoning|big-pickle|r1/i.test(cfg.model || '');
+                      informationRequest = isInformationRequestClient(userText);
                       payload = {
                         model: cfg.model,
                         messages: [{
@@ -12048,7 +12080,7 @@ var App = function App() {
                           content: buildUserMessage(userText)
                         }]),
                         temperature: effectiveThinking ? 0.7 : 0.85,
-                        max_tokens: effectiveThinking ? 1200 : hasImages || isVideoCall ? Math.max(220, isReasoningModel ? 520 : 220) : isReasoningModel ? 520 : 160
+                        max_tokens: effectiveThinking ? 1200 : hasImages || isVideoCall ? Math.max(220, isReasoningModel ? 520 : 220) : informationRequest ? isReasoningModel ? 1200 : 900 : isReasoningModel ? 520 : 160
                       };
                       if (cfg.id === 'nvidia' && /nemotron-3|reasoning|qwen4/i.test(cfg.model || '')) {
                         payload.chat_template_kwargs = {
@@ -12063,13 +12095,13 @@ var App = function App() {
                         timeoutMs: forceNoThink ? 18000 : 35000,
                         maxRetries: allowRetry ? forceNoThink ? 1 : 2 : 0
                       };
-                      _context28.next = 6;
+                      _context28.next = 7;
                       return postProviderRequest(cfg, cfg.apiKey, payload, backendUrl, authToken, reqOpts);
-                    case 6:
+                    case 7:
                       data = _context28.sent;
                       parsed = extractReply(data);
                       if (!(!parsed.content && parsed.reasoning)) {
-                        _context28.next = 16;
+                        _context28.next = 17;
                         break;
                       }
                       retryPayload = Object.assign({}, payload, {
@@ -12082,27 +12114,27 @@ var App = function App() {
                       } else {
                         delete retryPayload.reasoning;
                       }
-                      _context28.next = 13;
+                      _context28.next = 14;
                       return postProviderRequest(cfg, cfg.apiKey, retryPayload, backendUrl, authToken, {
                         timeoutMs: reqOpts.timeoutMs,
                         maxRetries: 0
                       });
-                    case 13:
+                    case 14:
                       retryData = _context28.sent;
                       retryParsed = extractReply(retryData);
                       if (retryParsed.content) parsed = {
                         content: retryParsed.content,
                         reasoning: ''
                       };
-                    case 16:
+                    case 17:
                       if (!(effectiveThinking && parsed.reasoning && parsed.content)) {
-                        _context28.next = 18;
+                        _context28.next = 19;
                         break;
                       }
                       return _context28.abrupt("return", "[Thinking: ".concat(parsed.reasoning, "]\n\n").concat(parsed.content));
-                    case 18:
-                      return _context28.abrupt("return", parsed.content);
                     case 19:
+                      return _context28.abrupt("return", parsed.content);
+                    case 20:
                     case "end":
                       return _context28.stop();
                   }
@@ -12116,7 +12148,7 @@ var App = function App() {
             i = 0;
           case 23:
             if (!(i < ordered.length)) {
-              _context29.next = 55;
+              _context29.next = 56;
               break;
             }
             candidate = ordered[i];
@@ -12131,20 +12163,21 @@ var App = function App() {
             }
             recordProviderHealth(candidate.cfg.id, false, 200, 'empty reply');
             lastErr = new Error("".concat(candidate.cfg.name, " returned an empty reply."));
-            return _context29.abrupt("continue", 52);
+            return _context29.abrupt("continue", 53);
           case 33:
             evalUserText = callOpts.rawUserText !== undefined ? callOpts.rawUserText : userText;
             guard = enforceGirlfriendReplyClient(rawReply, evalUserText, currentGenderMode);
             if (!guard.needsRewrite) {
-              _context29.next = 45;
+              _context29.next = 46;
               break;
             }
             genderHint = currentGenderMode === 'girlfriend' ? "Use strictly FEMININE Hindi verbs (karti/rehti/rahi, NEVER karta/rehta/raha)." : "Use strictly MASCULINE Hindi verbs (karta/rehta/raha, NEVER karti/rehti/rahi).";
-            _context29.next = 39;
+            rewriteGuidance = isInformationRequestClient(evalUserText) ? 'Answer the original question directly. Preserve useful facts, explanations, steps, examples, code, and Markdown structure. Do not compress a factual or technical answer into one or two sentences.' : 'For casual conversation, use one or two natural WhatsApp sentences. Do not add unnecessary explanations.';
+            _context29.next = 40;
             return runWithCfg(candidate.cfg, buildDirectSystemPrompt(_objectSpread(_objectSpread({}, promptCtx), {}, {
-              rewriteFeedback: "Your draft failed persona check (\"".concat(rawReply.slice(0, 120), "\"). Rewrite in MAX 1-2 short WhatsApp sentences matching partner language, using 'tum'. ").concat(genderHint, " Zero anime/AI tone.")
+              rewriteFeedback: "Your draft failed persona check. Rewrite only the parts that need correction. " + "".concat(rewriteGuidance, " Match the partner's language. ").concat(genderHint, " ") + "Avoid robotic, AI, and anime clich\xE9s."
             })), false);
-          case 39:
+          case 40:
             rewritten = _context29.sent;
             guard2 = enforceGirlfriendReplyClient(rewritten || rawReply, evalUserText, currentGenderMode);
             if (callOpts.onMeta) callOpts.onMeta({
@@ -12154,13 +12187,13 @@ var App = function App() {
               failover: candidate.failover
             });
             if (!(!guard2.needsRewrite && guard2.clean)) {
-              _context29.next = 44;
+              _context29.next = 45;
               break;
             }
             return _context29.abrupt("return", guard2.clean);
-          case 44:
-            return _context29.abrupt("return", computeLocalResponse(evalUserText).response);
           case 45:
+            return _context29.abrupt("return", computeLocalResponse(evalUserText).response);
+          case 46:
             if (callOpts.onMeta) callOpts.onMeta({
               provider: candidate.cfg.name,
               providerId: candidate.cfg.id,
@@ -12168,21 +12201,21 @@ var App = function App() {
               failover: candidate.failover
             });
             return _context29.abrupt("return", guard.clean);
-          case 49:
-            _context29.prev = 49;
+          case 50:
+            _context29.prev = 50;
             _context29.t0 = _context29["catch"](25);
             lastErr = _context29.t0;
-          case 52:
+          case 53:
             i++;
             _context29.next = 23;
             break;
-          case 55:
-            throw lastErr || new Error('All AI providers failed.');
           case 56:
+            throw lastErr || new Error('All AI providers failed.');
+          case 57:
           case "end":
             return _context29.stop();
         }
-      }, _callee29, null, [[25, 49]]);
+      }, _callee29, null, [[25, 50]]);
     }));
     return function (_x24, _x25) {
       return _ref61.apply(this, arguments);

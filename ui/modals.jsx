@@ -437,7 +437,7 @@ const SettingsModal = ({
           Settings & Free AI
         </h2>
         <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-          Local Server, Direct Cloud (APK), or Offline Brain · v3.1.1
+          Local Server, Direct Cloud (APK), or Offline Brain · v3.1.2
         </p>
       </div>
       <button

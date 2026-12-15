@@ -19,6 +19,7 @@ import random
 import re
 
 from brain import resolve_mod_key
+from conversation_intent import is_information_request
 
 _DATA_DIR = os.environ.get("DATA_DIR", "").strip()
 HARNESS_LOG_PATH = (
@@ -54,12 +55,10 @@ _ANIME_OR_CRINGE_PATTERNS = [
 ]
 
 _ASSISTANT_LECTURE_PATTERNS = [
-    re.compile(r"^\s*[-*•]\s+", re.M),
-    re.compile(r"^\s*\d+\.\s+", re.M),
-    re.compile(r"^#{1,4}\s+", re.M),
-    re.compile(r"\b(certainly!|of course! here is|let me break this down|in summary,|here are some|do you want to hear more about)\b", re.I),
-    re.compile(r"\b(a thoughtful observation|let me reflect on that|the network is calm|complex system)\b", re.I),
-    re.compile(r"\b(is a (beginner-friendly|popular|high-level|programming|french|famous)\b|\bused to build apps, automate tasks\b|\bconquered much of europe\b)", re.I),
+    re.compile(
+        r"\b(if you have any further questions, feel free to ask)\b",
+        re.I,
+    ),
 ]
 
 _FORMAL_HINGLISH_BOT = re.compile(r"\baap(?:ke|ko|ne)?\b.*\b(?:chahte|karenge|bataiye|jaanna|sahayta|madad)\b", re.I)
@@ -194,6 +193,7 @@ def evaluate_reply(reply: str, user_msg: str = "", mod: str = "pyaari", gender_m
             "dry_encyclopedia": False,
             "self_deflection": False,
             "too_long": False,
+            "information_request": is_information_request(user_msg),
             "dimensions": {"no_ai_leak": 0.0, "no_lecture": 0.0, "warmth": 0.0, "concise": 0.0},
             "reason": "Empty reply",
         }
@@ -219,9 +219,10 @@ def evaluate_reply(reply: str, user_msg: str = "", mod: str = "pyaari", gender_m
     sentences = [s for s in re.split(r"(?<=[.!?])\s+|\n+", text) if s.strip()]
     word_count = len(text.split())
     has_warmth = bool(_WARMTH_MARKERS.search(text))
+    information_request = is_information_request(user_msg)
 
-    is_factual_prompt = bool(re.search(r"\b(tell me about|who was|what is|explain|history of)\b", user_msg or "", re.I))
-    dry_encyclopedia = is_factual_prompt and not has_warmth and word_count > 14
+    # A useful factual answer does not need an affectionate word or emoji.
+    dry_encyclopedia = False
 
     is_about_self = bool(re.search(r"\b(about yourself|apne baare|aapne baare|who are you|tell me about you\b)\b", user_msg or "", re.I))
     deflection_hits = bool(re.search(r"\b(just here to listen|no hobbies|i don'?t have a personal life|nothing to share)\b", text, re.I))
@@ -254,7 +255,10 @@ def evaluate_reply(reply: str, user_msg: str = "", mod: str = "pyaari", gender_m
     if pure_english_to_devanagari:
         ai_leaks.append("english_reply_to_devanagari")
 
-    too_long = (word_count > 36) or (len(sentences) > 3)
+    if information_request:
+        too_long = word_count > 420 or len(sentences) > 18
+    else:
+        too_long = word_count > 36 or len(sentences) > 3
 
     d_no_ai = 0.0 if (ai_leaks or anime_cringe or self_deflection or gender_mismatches) else 1.0
     if lecture_flags or dry_encyclopedia or strategy_mismatch:
@@ -267,8 +271,14 @@ def evaluate_reply(reply: str, user_msg: str = "", mod: str = "pyaari", gender_m
     # New mod keys: pyaari, nakhrewali, sorted, dilwali, softie, raatwali, brat
     # senpai/emo/yandere/dere are aliases that resolve to sorted/raatwali/dilwali/softie
     calm_mods = {"sorted", "raatwali", "senpai", "emo"}
-    d_warmth = 1.0 if has_warmth else (0.5 if mod_key in calm_mods else 0.25)
-    if word_count <= 28 and len(sentences) <= 2:
+    d_warmth = (
+        1.0
+        if has_warmth or information_request
+        else (0.5 if mod_key in calm_mods else 0.25)
+    )
+    if information_request:
+        d_concise = 1.0 if not too_long else 0.0
+    elif word_count <= 28 and len(sentences) <= 2:
         d_concise = 1.0
     elif not too_long:
         d_concise = 0.7
@@ -281,7 +291,7 @@ def evaluate_reply(reply: str, user_msg: str = "", mod: str = "pyaari", gender_m
         and d_no_lecture >= 0.7
         and not too_long
         and not strategy_mismatch
-        and (has_warmth or mod_key in calm_mods)
+        and (has_warmth or mod_key in calm_mods or information_request)
         and score >= 0.80
     )
 
@@ -316,6 +326,7 @@ def evaluate_reply(reply: str, user_msg: str = "", mod: str = "pyaari", gender_m
         "dry_encyclopedia": dry_encyclopedia,
         "self_deflection": self_deflection,
         "too_long": too_long,
+        "information_request": information_request,
         "dimensions": {
             "no_ai_leak": d_no_ai,
             "no_lecture": d_no_lecture,
@@ -341,10 +352,11 @@ def _trim_to_short_text(text: str, max_sentences: int = 2, max_words: int = 34) 
     return " ".join(kept) if kept else sents[0]
 
 
-def _strip_minor_robotic_slips(text: str, gender_mode: str = "girlfriend") -> str:
+def _strip_minor_robotic_slips(text: str, gender_mode: str = "girlfriend", preserve_markdown: bool = False) -> str:
     cleaned = text.strip()
-    cleaned = re.sub(r"^#{1,4}\s+", "", cleaned, flags=re.M)
-    cleaned = re.sub(r"^\s*[-*•]\s+", "", cleaned, flags=re.M)
+    if not preserve_markdown:
+        cleaned = re.sub(r"^#{1,4}\s+", "", cleaned, flags=re.M)
+        cleaned = re.sub(r"^\s*[-*•]\s+", "", cleaned, flags=re.M)
     replacements = [
         (r"\bmaking my circuits warm up\b", "making my heart race"),
         (r"\ball systems are perfect\b", "I'm feeling super good"),
@@ -370,7 +382,7 @@ def _girlfriend_fallback_for(user_msg: str, state: dict) -> str:
     pet = (
         raw_name.strip()
         if raw_name and raw_name.strip().lower() not in ("user", "none", "null")
-        else ("jaan" if mod in ("dilwali", "softie", "raatwali") else "babe")
+        else "yaar"
     )
     t = (user_msg or "").strip()
     is_hi = bool(_HINGLISH_USER_RE.search(t))
@@ -393,10 +405,30 @@ def _girlfriend_fallback_for(user_msg: str, state: dict) -> str:
             return "Sofia 🌙 Late night playlists, chai, tum 💕" if is_hi else "Sofia 🌙 Late night playlists, chai, you"
         return "Arre bhool gaye? Sofia hoon—design ki classes, sham ki chai aur tumhe tang karna pasand karti hoon 😂💕" if is_hi else "I'm Sofia—design student, iced coffee addict, and honestly way too fond of you 😂💕"
 
-    if re.search(r"\b(tell me about|who was|what is|explain)\b", t, re.I):
-        if is_hi:
-            return f"Haha ye random sawaal kahan se aaya achanak dimaag me, {pet}? 😂 Koi reel dekh rahe the?"
-        return f"Wait why are we talking about random trivia all of a sudden, {pet}? 😂 Tell me what sparked that!"
+    if is_information_request(t):
+        is_hindi = bool(_HINGLISH_USER_RE.search(t)) or bool(
+            re.search(r"[\u0900-\u097F]", t)
+        )
+
+        if is_hindi:
+            if gender == "boyfriend":
+                return (
+                    "Iska accurate jawab dene ke liye mujhe ek "
+                    "knowledge-capable AI provider chahiye. Main guess "
+                    "karke galat information nahi dunga."
+                )
+
+            return (
+                "Iska accurate jawab dene ke liye mujhe ek "
+                "knowledge-capable AI provider chahiye. Main guess "
+                "karke galat information nahi dungi."
+            )
+
+        return (
+            "I can't verify that from the current offline fallback, "
+            "so I won't make up an answer. Connect a knowledge-capable "
+            "provider and ask me again."
+        )
 
     if re.search(r"\b(kya kar|kaise ho|kese ho|how are|how r)\b", t, re.I):
         if gender == "boyfriend":
@@ -427,7 +459,11 @@ def enforce_girlfriend_reply(reply: str, user_msg: str = "", state: dict = None)
     gender = st.get("gender_mode", "girlfriend")
 
     thinking_prefix, raw_body = strip_thinking_blocks(reply or "")
-    cleaned = _strip_minor_robotic_slips(raw_body, gender_mode=gender)
+    cleaned = _strip_minor_robotic_slips(
+        raw_body,
+        gender_mode=gender,
+        preserve_markdown=is_information_request(user_msg),
+    )
     report = evaluate_reply(cleaned, user_msg=user_msg, mod=mod, gender_mode=gender)
 
     def _wrap(body: str) -> str:
@@ -447,7 +483,18 @@ def enforce_girlfriend_reply(reply: str, user_msg: str = "", state: dict = None)
         and not report["strategy_mismatch"]
     )
     if no_hard_fail and report["too_long"]:
-        trimmed = _trim_to_short_text(cleaned, max_sentences=2, max_words=34)
+        if report.get("information_request"):
+            trimmed = _trim_to_short_text(
+                cleaned,
+                max_sentences=18,
+                max_words=420,
+            )
+        else:
+            trimmed = _trim_to_short_text(
+                cleaned,
+                max_sentences=2,
+                max_words=34,
+            )
         report_trim = evaluate_reply(trimmed, user_msg=user_msg, mod=mod, gender_mode=gender)
         if report_trim["passed"]:
             return _wrap(trimmed), report_trim, False

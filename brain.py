@@ -29,6 +29,7 @@ from brain.realistic_chats import (
     fill_slots,
     apply_regional_flavor,
 )
+from conversation_intent import is_information_request
 
 # Pre-compiled Hinglish / English register detector
 _HINGLISH_DETECT_RE = re.compile(
@@ -70,7 +71,7 @@ except ImportError:
     HAS_TEXTBLOB = False
 
 # ─── Constants ────────────────────────────────────────────────
-VERSION = "3.1.1"
+VERSION = "3.1.2"
 
 # ─── Personality Mods (Real Indian Girlfriend & Boyfriend Archetypes) ───
 # Canonical keys are Hindi: pyaari, nakhrewali, sorted, dilwali, softie, raatwali, brat
@@ -381,11 +382,7 @@ class Brain:
                 user_name = raw.strip()
         if user_name:
             return user_name
-        mod_key = resolve_mod_key((state or {}).get("mod", "pyaari"))
-        # Mods with high warmth/dilwali/softie use "jaan"
-        if mod_key in ("dilwali", "softie", "raatwali"):
-            return "jaan"
-        return "babe"
+        return "yaar"
 
     @staticmethod
     def _detect_scenario(text: str, intent: str, analysis: dict) -> Optional[str]:
@@ -576,6 +573,29 @@ class Brain:
         effective_intent = intent
         if strategy in ("comfort", "reflect_and_validate") and intent in ("default", "greeting", "howareyou"):
             effective_intent = "sad"
+
+        if (
+            is_information_request(text)
+            and effective_intent not in ("sad", "angry", "apology", "love")
+        ):
+            is_hindi = Brain.is_hinglish(text)
+
+            if is_hindi:
+                if gender == "boyfriend":
+                    return (
+                        "Iska accurate jawab dene ke liye mujhe connected "
+                        "AI provider chahiye. Main guess karke galat nahi bolunga."
+                    )
+
+                return (
+                    "Iska accurate jawab dene ke liye mujhe connected "
+                    "AI provider chahiye. Main guess karke galat nahi bolungi."
+                )
+
+            return (
+                "I can't verify that using the current offline reply templates, "
+                "so I won't guess. Connect a knowledge-capable provider for this question."
+            )
 
         # Detect repeated greeting/intro to tease warmly instead of repeating intros
         is_repeat = False

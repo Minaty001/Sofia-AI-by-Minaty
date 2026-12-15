@@ -40,6 +40,7 @@ from emotion import EmotionEngine, FEREmotionClassifier, FER_TO_COMPANION
 from memory import VectorMemory, LightweightMemory
 from harness import evaluate_reply, enforce_girlfriend_reply, log_harness_event
 from harness.prompts import build_girlfriend_few_shot
+from conversation_intent import is_information_request
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -1359,8 +1360,14 @@ async def _process_chat_inner(req: ChatRequest, text: str):
         if any(not _is_provider_cooling_down(p) for p, _ in alt_check):
             attempt_primary = False
             mode = f"local ({provider} cooldown)"
+    info_req = is_information_request(text)
     if attempt_primary:
         try:
+            primary_max_tokens = (
+                max(cfg["max_tokens"], 900)
+                if info_req
+                else (max(cfg["max_tokens"], 220) if request_images else cfg["max_tokens"])
+            )
             response_text = await _call_llm(
                 cfg["api_key"],
                 cfg["api_url"],
@@ -1374,7 +1381,7 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                 memory_context=memory_context,
                 extra_headers=cfg["extra_headers"],
                 timeout=cfg["timeout"],
-                max_tokens=max(cfg["max_tokens"], 220) if request_images else cfg["max_tokens"],
+                max_tokens=primary_max_tokens,
                 max_tokens_thinking=cfg["max_tokens_thinking"],
                 supports_reasoning=cfg["supports_reasoning"],
                 companion_prof=companion_snapshot,
@@ -1393,6 +1400,11 @@ async def _process_chat_inner(req: ChatRequest, text: str):
         fallback_candidates = _build_failover_candidates(provider, cfg, needs_vision=bool(request_images))
         for fb_name, fb_cfg in fallback_candidates:
             try:
+                fb_max_tokens = (
+                    max(fb_cfg["max_tokens"], 900)
+                    if info_req
+                    else (max(fb_cfg["max_tokens"], 220) if request_images else fb_cfg["max_tokens"])
+                )
                 response_text = await _call_llm(
                     fb_cfg["api_key"],
                     fb_cfg["api_url"],
@@ -1406,7 +1418,7 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                     memory_context=memory_context,
                     extra_headers=fb_cfg.get("extra_headers"),
                     timeout=fb_cfg["timeout"],
-                    max_tokens=max(fb_cfg["max_tokens"], 220) if request_images else fb_cfg["max_tokens"],
+                    max_tokens=fb_max_tokens,
                     supports_reasoning=fb_cfg["supports_reasoning"],
                     companion_prof=companion_snapshot,
                     images=None if fb_name == "pollinations" else (request_images if request_images else None),
@@ -1448,6 +1460,14 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                 if state_snapshot.get("gender_mode", "girlfriend") == "girlfriend"
                 else "Use strictly MASCULINE Hindi/Hinglish self-verbs (karta/rehta/raha)."
             )
+            information_rewrite_guidance = (
+                "Answer the information request directly. Preserve the useful "
+                "facts, explanation, steps, code, and Markdown structure. "
+                "Do not compress the answer into one or two sentences."
+                if is_information_request(text)
+                else "For casual chat, use one or two natural sentences. "
+                     "Do not force a long explanation."
+            )
             rewritten = await _call_llm(
                 cfg["api_key"],
                 cfg["api_url"],
@@ -1461,13 +1481,24 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                 memory_context=memory_context,
                 extra_headers=cfg["extra_headers"],
                 timeout=cfg["timeout"],
-                max_tokens=min(cfg["max_tokens"], 220) if cfg["max_tokens"] <= 240 else cfg["max_tokens"],
+                max_tokens=(
+                    max(cfg["max_tokens"], 900)
+                    if is_information_request(text)
+                    else (
+                        min(cfg["max_tokens"], 220)
+                        if cfg["max_tokens"] <= 240
+                        else cfg["max_tokens"]
+                    )
+                ),
                 max_tokens_thinking=360,
                 supports_reasoning=cfg["supports_reasoning"],
                 companion_prof=companion_snapshot,
                 rewrite_feedback=(
-                    f"Draft failed check ({harness_report.get('reason')}). Rewrite naturally in MAX 1-2 short WhatsApp sentences "
-                    f"matching partner's language (English or Roman Hinglish), {gender_hint} Zero AI/anime tropes."
+                    f"Draft failed check ({harness_report.get('reason')}). "
+                    f"Rewrite only the parts that need correction. "
+                    f"Match the partner's language. "
+                    f"{information_rewrite_guidance} "
+                    f"{gender_hint} Avoid AI and anime clichés."
                 ),
                 images=None if cfg["api_url"] == PROVIDER_CATALOG["pollinations"]["url"] else (request_images if request_images else None),
             )

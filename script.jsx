@@ -1,5 +1,5 @@
 /* ═════════════════════════════════════════════════════════════════════
-   Sofia v3.1.1 — Modular App Shell & State Coordinator
+   Sofia v3.1.2 — Modular App Shell & State Coordinator
    Composes ui/constants.jsx, ui/girlfriendClient.jsx, ui/components.jsx,
    and ui/modals.jsx into a unified offline/APK/Termux chat experience.
    ═════════════════════════════════════════════════════════════════════ */
@@ -882,6 +882,22 @@ const App = () => {
 
   const computeLocalResponse = useCallback((text) => {
     const intent = detectLocalIntent(text);
+    if (isInformationRequestClient(text)) {
+      const isHindi = isHinglishTextClient(text);
+
+      const response = isHindi
+        ? (
+            currentGenderMode === 'boyfriend'
+              ? 'Iska accurate jawab dene ke liye connected AI provider chahiye. Main guess karke galat information nahi dunga.'
+              : 'Iska accurate jawab dene ke liye connected AI provider chahiye. Main guess karke galat information nahi dungi.'
+          )
+        : "I can't verify this using the offline reply templates, so I won't make up an answer. Connect a knowledge-capable provider for this question.";
+
+      return {
+        response,
+        intent: 'information',
+      };
+    }
     const modKey = resolveClientModKey(currentMod);
     const fallbackPools = {
       girlfriend: { default: { hi: ['Heyy, batao kya chal raha hai?'], en: ['Heyy, tell me more!'] } },
@@ -901,7 +917,7 @@ const App = () => {
     const chosen = pool[Math.floor(Math.random() * pool.length)];
     const cleanName = userName && !/^(user|none|null)$/i.test(userName.trim())
       ? userName.trim()
-      : (modKey === 'dere' || modKey === 'yandere' ? 'jaan' : 'babe');
+      : 'yaar';
     return { response: chosen.replace(/\{name\}/g, cleanName), intent };
   }, [currentGenderMode, currentMod, userName]);
 
@@ -1207,11 +1223,20 @@ const App = () => {
 
     const runWithCfg = async (cfg, sysPrompt, allowRetry) => {
       const isReasoningModel = /gpt-oss|qwen|reasoning|big-pickle|r1/i.test(cfg.model || '');
+      const informationRequest = isInformationRequestClient(userText);
       const payload = {
         model: cfg.model,
         messages: [{ role: 'system', content: sysPrompt }, ...anchors, ...recentMsgs, { role: 'user', content: buildUserMessage(userText) }],
         temperature: effectiveThinking ? 0.7 : 0.85,
-        max_tokens: effectiveThinking ? 1200 : ((hasImages || isVideoCall) ? Math.max(220, isReasoningModel ? 520 : 220) : (isReasoningModel ? 520 : 160)),
+        max_tokens: effectiveThinking
+          ? 1200
+          : (
+              (hasImages || isVideoCall)
+                ? Math.max(220, isReasoningModel ? 520 : 220)
+                : informationRequest
+                  ? (isReasoningModel ? 1200 : 900)
+                  : (isReasoningModel ? 520 : 160)
+            ),
       };
       if (cfg.id === 'nvidia' && /nemotron-3|reasoning|qwen4/i.test(cfg.model || '')) {
         payload.chat_template_kwargs = { enable_thinking: effectiveThinking };
@@ -1253,11 +1278,17 @@ const App = () => {
           const genderHint = currentGenderMode === 'girlfriend'
             ? "Use strictly FEMININE Hindi verbs (karti/rehti/rahi, NEVER karta/rehta/raha)."
             : "Use strictly MASCULINE Hindi verbs (karta/rehta/raha, NEVER karti/rehti/rahi).";
+          const rewriteGuidance = isInformationRequestClient(evalUserText)
+            ? 'Answer the original question directly. Preserve useful facts, explanations, steps, examples, code, and Markdown structure. Do not compress a factual or technical answer into one or two sentences.'
+            : 'For casual conversation, use one or two natural WhatsApp sentences. Do not add unnecessary explanations.';
           const rewritten = await runWithCfg(
             candidate.cfg,
             buildDirectSystemPrompt({
               ...promptCtx,
-              rewriteFeedback: `Your draft failed persona check ("${rawReply.slice(0, 120)}"). Rewrite in MAX 1-2 short WhatsApp sentences matching partner language, using 'tum'. ${genderHint} Zero anime/AI tone.`,
+              rewriteFeedback:
+                `Your draft failed persona check. Rewrite only the parts that need correction. ` +
+                `${rewriteGuidance} Match the partner's language. ${genderHint} ` +
+                `Avoid robotic, AI, and anime clichés.`,
             }),
             false
           );

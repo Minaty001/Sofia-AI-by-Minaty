@@ -175,11 +175,31 @@ TIME_GREETINGS = {
 
 # ─── Relationship Stage Vocabulary ──────────────────────────────────────
 STAGE_VOCAB = {
-    "talking": {"address": ["babe", "yaar"], "intimacy": "low", "nicknames": []},
-    "crush": {"address": ["babe", "cutie", "yaar"], "intimacy": "low", "nicknames": ["crush"]},
-    "sweethearts": {"address": ["jaan", "babe", "love"], "intimacy": "medium", "nicknames": ["jaan", "baby"]},
-    "dil_se_close": {"address": ["jaan", "jaanu", "baby", "love"], "intimacy": "high", "nicknames": ["jaan", "jaanu", "baby", "shona"]},
-    "inseparable": {"address": ["jaan", "jaanu", "baby", "shona", "meri jaan"], "intimacy": "very_high", "nicknames": ["jaan", "jaanu", "baby", "shona", "meri jaan", "dil"]},
+    "talking": {
+        "address": ["yaar"],
+        "intimacy": "low",
+        "nicknames": [],
+    },
+    "crush": {
+        "address": ["yaar"],
+        "intimacy": "low",
+        "nicknames": [],
+    },
+    "sweethearts": {
+        "address": ["yaar"],
+        "intimacy": "medium",
+        "nicknames": [],
+    },
+    "dil_se_close": {
+        "address": ["yaar"],
+        "intimacy": "high",
+        "nicknames": [],
+    },
+    "inseparable": {
+        "address": ["yaar"],
+        "intimacy": "very_high",
+        "nicknames": [],
+    },
 }
 
 
