@@ -599,8 +599,10 @@ const ChatMessageBubble = memo(({ msg, isConsecutive, companionAvatar, companion
                 <p className={`text-[13.5px] font-semibold leading-tight ${missed ? 'text-red-700 dark:text-red-300' : 'text-[#111B21] dark:text-[#E9EDEF]'}`}>
                   {title}
                 </p>
-                <p className="text-[11px] opacity-80 mt-0.5">
-                  {msg.text || timeLabel}
+                <p className="text-[11px] opacity-80 mt-0.5 flex items-center gap-1.5">
+                  <span>{msg.text || (missed ? 'Tap to call back' : 'Connected')}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{timeLabel}</span>
                 </p>
               </div>
               {onStartCall && (
@@ -778,7 +780,7 @@ const TopAppBar = memo(({
           <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-black/10 dark:border-white/15 bg-white dark:bg-[#111B21]">
             <img
               src={companionAvatar || 'sofia_icon.png'}
-              alt={companionName}
+              alt=""
               onError={(e) => {
                 e.currentTarget.onerror = null;
                 e.currentTarget.src = 'sofia_icon.png';
@@ -1123,7 +1125,7 @@ const SidebarPanel = memo(({
               <div className="w-12 h-12 rounded-full overflow-hidden border border-black/10 dark:border-white/15 bg-white dark:bg-[#111B21]">
                 <img
                   src={companionAvatar || 'sofia_icon.png'}
-                  alt={companionName}
+                  alt=""
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = 'sofia_icon.png';
@@ -1533,7 +1535,7 @@ const SidebarPanel = memo(({
                             style={{ background: `linear-gradient(155deg, ${activeMascot.hairDark}, ${activeMascot.outfitMain})` }}
                           >
                             {previewSrc ? (
-                              <img src={previewSrc} alt={activeMascot.name} className="w-full h-full object-contain" />
+                              <img src={previewSrc} alt="" className="w-full h-full object-contain" />
                             ) : (
                               <span className="text-xs font-extrabold text-white">
                                 {activeMascot.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}

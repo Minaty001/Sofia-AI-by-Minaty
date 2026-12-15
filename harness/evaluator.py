@@ -232,6 +232,28 @@ def evaluate_reply(reply: str, user_msg: str = "", mod: str = "pyaari", gender_m
     bad_tone_for_sad = bool(re.search(r"\b(annoying|wonderful|that's lovely|ocean trenches|whatever)\b", text, re.I))
     strategy_mismatch = is_distressed_user and (bad_tone_for_sad or not has_empathy)
 
+    # Echo, perspective-flip & Devanagari-to-English reply checks
+    norm_u = re.sub(r"\s+", " ", re.sub(r"[^\w\s\u0900-\u097F]+", " ", (user_msg or "").lower().replace("kiya", "kya"))).strip()
+    norm_r = re.sub(r"\s+", " ", re.sub(r"[^\w\s\u0900-\u097F]+", " ", text.lower().replace("kiya", "kya"))).strip()
+    u_words = norm_u.split()
+    r_words = norm_r.split()
+    echoed_user = bool(u_words and len(u_words) >= 2 and (norm_u == norm_r or (len(r_words) <= len(u_words) + 1 and len(set(u_words) & set(r_words)) >= len(r_words) and len(set(u_words) & set(r_words)) / len(u_words) >= 0.9)))
+    asked_own_looks = bool(re.search(r"\b(how\s+do\s+i\s+look|kais[aei]\s+lag\s+(?:raha|rahi|rha|rhi))\b|कैस[ाीे]\s+लग\s+(?:रहा|रही|रहे)", user_msg or "", re.I))
+    flipped_looks = asked_own_looks and bool(re.search(r"\bi\s+look\s+(?:good|great|nice|cute|amazing)\b", text, re.I))
+    user_devanagari = bool(re.search(r"[\u0900-\u097F]", user_msg or ""))
+    pure_english_to_devanagari = (
+        user_devanagari
+        and not re.search(r"[\u0900-\u097F]", text)
+        and not _HINGLISH_USER_RE.search(text)
+        and len(text.split()) >= 3
+    )
+    if echoed_user:
+        ai_leaks.append("echoed_user_prompt")
+    if flipped_looks:
+        ai_leaks.append("perspective_flip_looks")
+    if pure_english_to_devanagari:
+        ai_leaks.append("english_reply_to_devanagari")
+
     too_long = (word_count > 36) or (len(sentences) > 3)
 
     d_no_ai = 0.0 if (ai_leaks or anime_cringe or self_deflection or gender_mismatches) else 1.0
@@ -331,6 +353,9 @@ def _strip_minor_robotic_slips(text: str, gender_mode: str = "girlfriend") -> st
         (r"\bHow may I assist you today\?", "What's up, babe?"),
         (r"\bHow can I help you today\?", "What are you up to?"),
         (r"\bis there something else on your mind\?", "tell me what else is going on"),
+        (r"\b(?:tum|tu)\s+kya\s+chal\s+rah[ei]\s+ho\b\??", "Tumhara kya haal hai?"),
+        (r"\baap\s+kya\s+chal\s+rahe\s+(?:ho|hain)\b\??", "Tumhara kya haal hai?"),
+        (r"\b(?:main|mai)\s+kya\s+chal\s+raha\s+h(?:oon|u)\b", "Main theek hoon"),
     ]
     for pat, rep in replacements:
         cleaned = re.sub(pat, rep, cleaned, flags=re.I)

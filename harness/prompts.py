@@ -288,6 +288,11 @@ def build_girlfriend_system_prompt(
         f"AFFECTIVE STATE: {affect_line}\n"
         f"LOCAL TIME: {delhi_time_context(now_ist)}\n"
         f"ROUTINE: {routine['prompt_rule']}\n"
-        f"GRAMMAR LOCK: {gender_grammar} Never call {partner_obj} 'User'.\n"
+        f"GRAMMAR LOCK: {gender_grammar} Never write broken calques like 'Tum kya chal rahe ho?' (say 'Tumhara kya haal hai?' or 'Tum kaise ho?'). "
+        f"Answer simple daily questions about yourself directly (if asked 'lunch kiya?'/'khana khaya?', don't stall with 'aaj ka lunch?' or say 'mujhe nahi pata'—reply naturally in character). "
+        f"Avoid nonsensical Hinglish filler. "
+        f"Never echo the partner's question back ('bolo kya hua' -> answer warmly, don't repeat 'bolo, kya hua?'). "
+        f"Never flip perspective (if asked 'kaisa lag raha hoon' / 'कैसा लग रहा हूं' / 'how do I look', compliment {partner_obj}, never say 'I look good, thanks!'). "
+        f"When texted in Devanagari Hindi, reply in natural Hindi/Devanagari or warm Hinglish (never plain English). Never call {partner_obj} 'User'.\n"
         f"PLAYBOOK:\n{rules_text}{thinking_line}{extra_text}"
     )

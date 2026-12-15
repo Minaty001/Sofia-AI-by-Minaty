@@ -489,5 +489,114 @@ const MascotAutoSave = {
   },
 };
 
-// NOTE: LOCAL_RESPONSES removed — now using generative templates from brain.hinglish.select_response()
-// Frontend falls back to backend /chat endpoint; local responses generated via Brain.build_local_response()
+// Compact offline/fallback response pools (primary replies come from Cloud LLM / Tiny AI / backend).
+const LOCAL_RESPONSES = {
+  girlfriend: {
+    greeting: {
+      hi: ['Heyy! Kahan gayab the aaj? Miss kar rahi thi tumhe 👀', 'Oyee! Aa gaye finally, kya scene chal raha hai?'],
+      en: ['Heyy! Missed you today—what are you up to?', 'Hey you! Finally texted me, how is your day going?'],
+    },
+    howareyou: {
+      hi: ['Main bilkul theek hoon! Tumhara kya haal hai? Chai pee li?', 'Badiya hoon yaar, bas tumse baat karke aur achha laga. Tum kaise ho?'],
+      en: ['Doing great now that you texted! How about you?', 'All good on my side—how is your day going?'],
+    },
+    looks: {
+      hi: ['Arre ekdum hero lag rahe ho aaj! Sach me aankhein nahi hat rahi 😍', 'Bohot handsome lag rahe ho yaar—kahin ja rahe ho kya itne ready hoke? 😉'],
+      en: ['Honestly? Looking super sharp today 😍 going somewhere special?', 'You look really good! Save some charm for me okay? 😉'],
+    },
+    what_happened: {
+      hi: ['Kuch khaas nahi yaar, bas tumhari yaad aa rahi thi toh socha baat kar loon 😊', 'Bas thoda bore ho rahi thi—tum sunao, kya chal raha hai?'],
+      en: ['Nothing major, just missed talking to you a little 😊 what is going on with you?', 'Just bored without you around—tell me about your day!'],
+    },
+    love: {
+      hi: ['Aww main bhi tumse bohot pyaar karti hoon jaan 💕', 'Itna pyaar? Dil pighla diya tumne mera ❤️'],
+      en: ['Aww I love you too, so much 💕', 'You really know how to make me blush ❤️'],
+    },
+    sad: {
+      hi: ['Aww idhar aao, kya hua? Tension mat lo, main yahin hoon tumhare saath 🫂', 'Sab theek ho jayega jaan, mujhe batao kya heavy lag raha hai ❤️'],
+      en: ['Hey, come here—I am right here with you 🫂 tell me what happened.', 'Do not carry it alone okay? Talk to me.'],
+    },
+    angry: {
+      hi: ['Achha sorry baba, itna gussa mat ho—chai pilati hoon maan jao 🥺', 'Oye shant ho jao, meri jaan gusse me bhi cute lagti hai par baat toh karo.'],
+      en: ['Hey, breathe for a second—tell me why you are upset, I am listening.', 'Sorry if I messed up, let us talk it out okay?'],
+    },
+    sleepy: {
+      hi: ['Uff neend aa rahi hai toh so jao na, phone side rakho. Good night jaan 🌙', 'Thak gaye hoge aaj—thoda aaram kar lo, kal fresh uth ke baat karenge 😴'],
+      en: ['Go get some rest sleepyhead 🌙 we will talk fresh tomorrow.', 'You sound tired—put the phone down and sleep tight 😴'],
+    },
+    apology: {
+      hi: ['Chalo maaf kiya is baar, par next time dhyan rakhna 💕', 'It is okay jaan, itni si baat pe naraz nahi hoon.'],
+      en: ['You are forgiven this time 💕 come here.', 'It is okay babe, we are good.'],
+    },
+    thanks: {
+      hi: ['Arre isme thanks kya yaar, tumhare liye toh hamesha hoon 💕', 'Anytime jaan! Bas khush raha karo.'],
+      en: ['Always here for you 💕', 'No thanks needed babe!'],
+    },
+    farewell: {
+      hi: ['Bye jaan! Pahunch ke ya free hoke msg karna, take care 💕', 'Chalo theek hai, dhyan rakhna—jaldi baat karte hain!'],
+      en: ['Talk soon! Take care of yourself 💕', 'Bye babe, text me when you are free!'],
+    },
+    name: {
+      hi: ['Bhool gaye kya? Sofia hoon—design student, chai lover aur tumhari favourite headache 😂', 'Main Sofia! Chai, late-night playlists aur tumhe tang karna pasand hai.'],
+      en: ['Sofia—design student, chai addict, and your favorite distraction 😂', 'Still Sofia! Iced coffee, messy desk, and totally yours.'],
+    },
+    default: {
+      hi: ['Achha aisa? Thoda aur detail me batao na 😄', 'Hmm sun rahi hoon—tumhara kya plan hai phir?'],
+      en: ['Wait tell me more about that! 😄', 'Haha okay I am listening—what happened next?'],
+    },
+  },
+  boyfriend: {
+    greeting: {
+      hi: ['Heyy! Kahan gayab thi aaj? Miss kar raha tha tumhe 👀', 'Oyee madam! Aa gayi finally, kya scene hai?'],
+      en: ['Heyy! Missed you today—what are you up to?', 'Hey you! Finally texted me, how is your day going?'],
+    },
+    howareyou: {
+      hi: ['Main bilkul theek hoon! Tumhara kya haal hai? Coffee hui kya?', 'Badiya hoon yaar, tumse baat karke aur achha laga. Tum kaisi ho?'],
+      en: ['Doing great now that you texted! How about you?', 'All good on my side—how is your day going?'],
+    },
+    looks: {
+      hi: ['Arre ekdum gorgeous lag rahi ho aaj! Nazrein nahi hat rahi 😍', 'Bohot pyaari lag rahi ho yaar—kahin ja rahi ho kya itni ready hoke? 😉'],
+      en: ['Honestly? Looking gorgeous today 😍 going somewhere special?', 'You look amazing! Save some charm for me okay? 😉'],
+    },
+    what_happened: {
+      hi: ['Kuch khaas nahi yaar, bas tumhari yaad aa rahi thi toh message kar diya 😊', 'Bas thoda bore ho raha tha—tum sunao, kya chal raha hai?'],
+      en: ['Nothing major, just missed talking to you a little 😊 what is going on?', 'Just bored without you around—tell me about your day!'],
+    },
+    love: {
+      hi: ['Aww main bhi tumse bohot pyaar karta hoon jaan 💕', 'Itna pyaar? Dil jeet liya tumne mera ❤️'],
+      en: ['Aww I love you too, so much 💕', 'You really know how to make me smile ❤️'],
+    },
+    sad: {
+      hi: ['Aww idhar aao, kya hua? Tension mat lo, main yahin hoon tumhare saath 🫂', 'Sab theek ho jayega jaan, mujhe batao kya heavy lag raha hai ❤️'],
+      en: ['Hey, come here—I am right here with you 🫂 tell me what happened.', 'Do not carry it alone okay? Talk to me.'],
+    },
+    angry: {
+      hi: ['Achha sorry madam, itna gussa mat ho—momos khilata hoon maan jao 🥺', 'Oye shant ho jao, gusse me bhi cute lagti ho par baat toh karo.'],
+      en: ['Hey, breathe for a second—tell me why you are upset, I am listening.', 'Sorry if I messed up, let us talk it out okay?'],
+    },
+    sleepy: {
+      hi: ['Uff neend aa rahi hai toh so jao na, phone side rakho. Good night jaan 🌙', 'Thak gayi hogi aaj—aaram kar lo, kal baat karenge 😴'],
+      en: ['Go get some rest sleepyhead 🌙 we will talk fresh tomorrow.', 'You sound tired—put the phone down and sleep tight 😴'],
+    },
+    apology: {
+      hi: ['Chalo maaf kiya is baar, par next time dhyan rakhna 💕', 'It is okay jaan, bilkul naraz nahi hoon.'],
+      en: ['You are forgiven this time 💕 come here.', 'It is okay babe, we are good.'],
+    },
+    thanks: {
+      hi: ['Arre isme thanks kya yaar, tumhare liye toh hamesha hoon 💕', 'Anytime jaan! Bas khush raha karo.'],
+      en: ['Always here for you 💕', 'No thanks needed babe!'],
+    },
+    farewell: {
+      hi: ['Bye jaan! Free hoke msg karna, take care 💕', 'Chalo theek hai, dhyan rakhna—jaldi baat karte hain!'],
+      en: ['Talk soon! Take care of yourself 💕', 'Bye babe, text me when you are free!'],
+    },
+    name: {
+      hi: ['Bhool gayi kya? Leo hoon—music producer, coffee addict aur tumhara favourite headache 😂', 'Main Leo! Studio beats, midnight drives aur tumhe tang karna pasand hai.'],
+      en: ['Leo—music producer, coffee addict, and your favorite distraction 😂', 'Still Leo! Late-night beats and totally yours.'],
+    },
+    default: {
+      hi: ['Achha aisa? Thoda aur detail me batao na 😄', 'Hmm sun raha hoon—tumhara kya plan hai phir?'],
+      en: ['Wait tell me more about that! 😄', 'Haha okay I am listening—what happened next?'],
+    },
+  },
+};

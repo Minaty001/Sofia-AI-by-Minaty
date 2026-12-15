@@ -883,7 +883,12 @@ const App = () => {
   const computeLocalResponse = useCallback((text) => {
     const intent = detectLocalIntent(text);
     const modKey = resolveClientModKey(currentMod);
-    const genderPools = LOCAL_RESPONSES[currentGenderMode] || LOCAL_RESPONSES.girlfriend;
+    const fallbackPools = {
+      girlfriend: { default: { hi: ['Heyy, batao kya chal raha hai?'], en: ['Heyy, tell me more!'] } },
+      boyfriend: { default: { hi: ['Heyy, batao kya chal raha hai?'], en: ['Heyy, tell me more!'] } },
+    };
+    const poolRoot = typeof LOCAL_RESPONSES !== 'undefined' ? LOCAL_RESPONSES : fallbackPools;
+    const genderPools = poolRoot[currentGenderMode] || poolRoot.girlfriend;
     let rawPool = genderPools[intent] || genderPools.default;
     if (modKey !== 'friendly' && genderPools[modKey]) {
       rawPool = genderPools[modKey][intent] || genderPools[modKey].default || rawPool;
@@ -1380,9 +1385,11 @@ const App = () => {
   }, [delhiRoutine, currentGenderMode, currentMod, mode, messages, callDirectCloudProvider, getActiveProviderConfig, backendUrl, getAuthHeaders, apiProvider, responseStyle, moodVal, userName]);
 
   const appendCallLogMessage = useCallback(({ kind = 'Voice', status = 'completed', duration = 0, direction = 'outgoing', reason = '', ts = null }) => {
-    const fmt = `${String(Math.floor(duration / 60)).padStart(2, '0')}:${String(duration % 60).padStart(2, '0')}`;
+    const durSec = Math.max(0, Math.round(Number(duration) || 0));
+    const fmt = durSec === 0 ? 'Under 1s' : `${String(Math.floor(durSec / 60)).padStart(2, '0')}:${String(durSec % 60).padStart(2, '0')}`;
+    const isInternalReason = /test\s+incoming\s+call/i.test(String(reason || ''));
     const desc = (status === 'missed' || status === 'declined')
-      ? (reason || 'Tap to call back')
+      ? ((!reason || isInternalReason) ? 'Tap to call back' : reason)
       : fmt;
     setMessages((prev) => [
       ...prev,
@@ -1846,7 +1853,32 @@ const App = () => {
 
   const handleSendGift = useCallback(async (gift) => {
     setShowGiftModal(false);
-    let reply = `${gift.emoji} Thank you for the ${gift.label}! (+${gift.points} affection)`;
+    const giftLinesGf = {
+      ring: 'Arre Promise Ring?! Sach me dil jeet liya tumne 🥺❤️',
+      rose: 'Oye laal gulaab! Mere liye? Blush aa gaya yaar 🌹',
+      flower: 'Aww kitna pyaara phool hai, desk pe rakhti hoon 🌸',
+      chocolate: 'Chocolates! Meri kamzori jaante ho na tum 🍫',
+      teddy: 'Itna cute teddy! Ab raat ko ise pakad ke soungi 🧸',
+      letter: 'Love note? Rukho abhi dil thaam ke padhti hoon 💌',
+      heart: 'Aww itna pyaar bheja hai, return me tight hug lo 💖',
+      moon: 'Chaand hi bhej diya mere liye? Kitne filmy ho yaar 🌙',
+      star: 'Taara tod laaye? Ab toh poori wish maangungi ⭐',
+      crystal: 'So pretty! Chamak raha hai ekdum tumhari tarah 💎',
+    };
+    const giftLinesBf = {
+      ring: 'Arre Promise Ring?! Dil bhar aaya yaar, hamesha saath rahunga 🥺❤️',
+      rose: 'Mere liye rose? Madam aaj bade romantic mood me ho 🌹',
+      flower: 'Aww so sweet! Side me rakh leta hoon smile ke saath 🌸',
+      chocolate: 'Chocolates! Best surprise ever, share karenge okay 🍫',
+      teddy: 'Cute teddy yaar, smile nahi ruk rahi ab 🧸',
+      letter: 'Love note? Save karke rakhunga hamesha 💌',
+      heart: 'Itna pyaar! Aaj toh poora din ban gaya mera 💖',
+      moon: 'Chaand hi bhej diya? Kitni cute ho tum 🌙',
+      star: 'Star bhej diya! Ab bas tumhari ek smile chahiye ⭐',
+      crystal: 'Whoa shiny! Bahut pasand aaya 💎',
+    };
+    const map = currentGenderMode === 'boyfriend' ? giftLinesBf : giftLinesGf;
+    let reply = `${gift.emoji} ${map[gift.id] || 'Arre ye mere liye?! Sach me dil khush kar diya 🥺❤️'}`;
     if (giftNote.trim()) reply += ` "${giftNote.trim()}"`;
 
     if (mode === 'backend') {
@@ -1872,9 +1904,10 @@ const App = () => {
       { id: `gu-${Date.now()}`, role: 'user', text: `Sent a gift: ${gift.emoji} ${gift.label}`, type: 'text', timestamp: new Date() },
       { id: `ga-${Date.now() + 1}`, role: 'ai', text: reply, type: 'text', timestamp: new Date() },
     ]);
+    showToast(`${gift.emoji} ${gift.label} sent (+${gift.points} pts)`);
     speakText(reply);
     setMascotEvent({ id: Date.now(), type: 'flying_kiss', text: `Thank you for ${gift.emoji}!` });
-  }, [giftNote, mode, backendUrl, fetchBackendState, updateLocalMetrics, speakText]);
+  }, [giftNote, currentGenderMode, mode, backendUrl, getAuthHeaders, fetchBackendState, updateLocalMetrics, speakText, showToast]);
 
   const stopCamera = useCallback(() => {
     camSeqRef.current += 1;
@@ -2260,9 +2293,9 @@ const App = () => {
 
   const intimacyInfo = useMemo(() => {
     const pts = localState.affection || 0;
-    if (pts < 150) return { name: 'Sweethearts', nextMin: 0, nextMax: 150, color: 'from-rose-400 to-pink-500' };
-    if (pts < 500) return { name: 'Close & Cozy', nextMin: 150, nextMax: 500, color: 'from-pink-500 to-rose-500' };
-    if (pts < 2000) return { name: 'Head Over Heels', nextMin: 500, nextMax: 2000, color: 'from-rose-500 to-fuchsia-500' };
+    if (pts < 150) return { name: 'Talking / Dating', nextMin: 0, nextMax: 150, color: 'from-rose-400 to-pink-500' };
+    if (pts < 500) return { name: 'Sweethearts', nextMin: 150, nextMax: 500, color: 'from-pink-500 to-rose-500' };
+    if (pts < 2000) return { name: 'Dil Se Close', nextMin: 500, nextMax: 2000, color: 'from-rose-500 to-fuchsia-500' };
     return { name: 'Inseparable', nextMin: 2000, nextMax: 10000, color: 'from-purple-500 to-pink-500' };
   }, [localState.affection]);
 
@@ -2610,7 +2643,7 @@ const App = () => {
         onOpenTinyTts={() => { setShowSettingsModal(false); setShowTinyTtsModal(true); }}
         tinyTtsStatus={tinyTtsStatus}
         notifProps={notifications}
-        onTestIncomingCall={() => callSession.startIncomingCall({ reason: 'Test incoming call' })}
+        onTestIncomingCall={() => callSession.startIncomingCall({ reason: 'Just wanted to hear your voice' })}
         onSave={saveSettings}
       />
 

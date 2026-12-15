@@ -953,6 +953,116 @@ var MascotAutoSave = {
     }
   }
 };
+var LOCAL_RESPONSES = {
+  girlfriend: {
+    greeting: {
+      hi: ['Heyy! Kahan gayab the aaj? Miss kar rahi thi tumhe 👀', 'Oyee! Aa gaye finally, kya scene chal raha hai?'],
+      en: ['Heyy! Missed you today—what are you up to?', 'Hey you! Finally texted me, how is your day going?']
+    },
+    howareyou: {
+      hi: ['Main bilkul theek hoon! Tumhara kya haal hai? Chai pee li?', 'Badiya hoon yaar, bas tumse baat karke aur achha laga. Tum kaise ho?'],
+      en: ['Doing great now that you texted! How about you?', 'All good on my side—how is your day going?']
+    },
+    looks: {
+      hi: ['Arre ekdum hero lag rahe ho aaj! Sach me aankhein nahi hat rahi 😍', 'Bohot handsome lag rahe ho yaar—kahin ja rahe ho kya itne ready hoke? 😉'],
+      en: ['Honestly? Looking super sharp today 😍 going somewhere special?', 'You look really good! Save some charm for me okay? 😉']
+    },
+    what_happened: {
+      hi: ['Kuch khaas nahi yaar, bas tumhari yaad aa rahi thi toh socha baat kar loon 😊', 'Bas thoda bore ho rahi thi—tum sunao, kya chal raha hai?'],
+      en: ['Nothing major, just missed talking to you a little 😊 what is going on with you?', 'Just bored without you around—tell me about your day!']
+    },
+    love: {
+      hi: ['Aww main bhi tumse bohot pyaar karti hoon jaan 💕', 'Itna pyaar? Dil pighla diya tumne mera ❤️'],
+      en: ['Aww I love you too, so much 💕', 'You really know how to make me blush ❤️']
+    },
+    sad: {
+      hi: ['Aww idhar aao, kya hua? Tension mat lo, main yahin hoon tumhare saath 🫂', 'Sab theek ho jayega jaan, mujhe batao kya heavy lag raha hai ❤️'],
+      en: ['Hey, come here—I am right here with you 🫂 tell me what happened.', 'Do not carry it alone okay? Talk to me.']
+    },
+    angry: {
+      hi: ['Achha sorry baba, itna gussa mat ho—chai pilati hoon maan jao 🥺', 'Oye shant ho jao, meri jaan gusse me bhi cute lagti hai par baat toh karo.'],
+      en: ['Hey, breathe for a second—tell me why you are upset, I am listening.', 'Sorry if I messed up, let us talk it out okay?']
+    },
+    sleepy: {
+      hi: ['Uff neend aa rahi hai toh so jao na, phone side rakho. Good night jaan 🌙', 'Thak gaye hoge aaj—thoda aaram kar lo, kal fresh uth ke baat karenge 😴'],
+      en: ['Go get some rest sleepyhead 🌙 we will talk fresh tomorrow.', 'You sound tired—put the phone down and sleep tight 😴']
+    },
+    apology: {
+      hi: ['Chalo maaf kiya is baar, par next time dhyan rakhna 💕', 'It is okay jaan, itni si baat pe naraz nahi hoon.'],
+      en: ['You are forgiven this time 💕 come here.', 'It is okay babe, we are good.']
+    },
+    thanks: {
+      hi: ['Arre isme thanks kya yaar, tumhare liye toh hamesha hoon 💕', 'Anytime jaan! Bas khush raha karo.'],
+      en: ['Always here for you 💕', 'No thanks needed babe!']
+    },
+    farewell: {
+      hi: ['Bye jaan! Pahunch ke ya free hoke msg karna, take care 💕', 'Chalo theek hai, dhyan rakhna—jaldi baat karte hain!'],
+      en: ['Talk soon! Take care of yourself 💕', 'Bye babe, text me when you are free!']
+    },
+    name: {
+      hi: ['Bhool gaye kya? Sofia hoon—design student, chai lover aur tumhari favourite headache 😂', 'Main Sofia! Chai, late-night playlists aur tumhe tang karna pasand hai.'],
+      en: ['Sofia—design student, chai addict, and your favorite distraction 😂', 'Still Sofia! Iced coffee, messy desk, and totally yours.']
+    },
+    default: {
+      hi: ['Achha aisa? Thoda aur detail me batao na 😄', 'Hmm sun rahi hoon—tumhara kya plan hai phir?'],
+      en: ['Wait tell me more about that! 😄', 'Haha okay I am listening—what happened next?']
+    }
+  },
+  boyfriend: {
+    greeting: {
+      hi: ['Heyy! Kahan gayab thi aaj? Miss kar raha tha tumhe 👀', 'Oyee madam! Aa gayi finally, kya scene hai?'],
+      en: ['Heyy! Missed you today—what are you up to?', 'Hey you! Finally texted me, how is your day going?']
+    },
+    howareyou: {
+      hi: ['Main bilkul theek hoon! Tumhara kya haal hai? Coffee hui kya?', 'Badiya hoon yaar, tumse baat karke aur achha laga. Tum kaisi ho?'],
+      en: ['Doing great now that you texted! How about you?', 'All good on my side—how is your day going?']
+    },
+    looks: {
+      hi: ['Arre ekdum gorgeous lag rahi ho aaj! Nazrein nahi hat rahi 😍', 'Bohot pyaari lag rahi ho yaar—kahin ja rahi ho kya itni ready hoke? 😉'],
+      en: ['Honestly? Looking gorgeous today 😍 going somewhere special?', 'You look amazing! Save some charm for me okay? 😉']
+    },
+    what_happened: {
+      hi: ['Kuch khaas nahi yaar, bas tumhari yaad aa rahi thi toh message kar diya 😊', 'Bas thoda bore ho raha tha—tum sunao, kya chal raha hai?'],
+      en: ['Nothing major, just missed talking to you a little 😊 what is going on?', 'Just bored without you around—tell me about your day!']
+    },
+    love: {
+      hi: ['Aww main bhi tumse bohot pyaar karta hoon jaan 💕', 'Itna pyaar? Dil jeet liya tumne mera ❤️'],
+      en: ['Aww I love you too, so much 💕', 'You really know how to make me smile ❤️']
+    },
+    sad: {
+      hi: ['Aww idhar aao, kya hua? Tension mat lo, main yahin hoon tumhare saath 🫂', 'Sab theek ho jayega jaan, mujhe batao kya heavy lag raha hai ❤️'],
+      en: ['Hey, come here—I am right here with you 🫂 tell me what happened.', 'Do not carry it alone okay? Talk to me.']
+    },
+    angry: {
+      hi: ['Achha sorry madam, itna gussa mat ho—momos khilata hoon maan jao 🥺', 'Oye shant ho jao, gusse me bhi cute lagti ho par baat toh karo.'],
+      en: ['Hey, breathe for a second—tell me why you are upset, I am listening.', 'Sorry if I messed up, let us talk it out okay?']
+    },
+    sleepy: {
+      hi: ['Uff neend aa rahi hai toh so jao na, phone side rakho. Good night jaan 🌙', 'Thak gayi hogi aaj—aaram kar lo, kal baat karenge 😴'],
+      en: ['Go get some rest sleepyhead 🌙 we will talk fresh tomorrow.', 'You sound tired—put the phone down and sleep tight 😴']
+    },
+    apology: {
+      hi: ['Chalo maaf kiya is baar, par next time dhyan rakhna 💕', 'It is okay jaan, bilkul naraz nahi hoon.'],
+      en: ['You are forgiven this time 💕 come here.', 'It is okay babe, we are good.']
+    },
+    thanks: {
+      hi: ['Arre isme thanks kya yaar, tumhare liye toh hamesha hoon 💕', 'Anytime jaan! Bas khush raha karo.'],
+      en: ['Always here for you 💕', 'No thanks needed babe!']
+    },
+    farewell: {
+      hi: ['Bye jaan! Free hoke msg karna, take care 💕', 'Chalo theek hai, dhyan rakhna—jaldi baat karte hain!'],
+      en: ['Talk soon! Take care of yourself 💕', 'Bye babe, text me when you are free!']
+    },
+    name: {
+      hi: ['Bhool gayi kya? Leo hoon—music producer, coffee addict aur tumhara favourite headache 😂', 'Main Leo! Studio beats, midnight drives aur tumhe tang karna pasand hai.'],
+      en: ['Leo—music producer, coffee addict, and your favorite distraction 😂', 'Still Leo! Late-night beats and totally yours.']
+    },
+    default: {
+      hi: ['Achha aisa? Thoda aur detail me batao na 😄', 'Hmm sun raha hoon—tumhara kya plan hai phir?'],
+      en: ['Wait tell me more about that! 😄', 'Haha okay I am listening—what happened next?']
+    }
+  }
+};
 function detectDefaultEngineMode() {
   if (typeof window === 'undefined') return 'direct';
   var href = window.location && window.location.href || '';
@@ -995,18 +1105,43 @@ function resolveClientModKey(rawMod) {
 function isHinglishTextClient(text) {
   return /\b(hai|ho|hoon|hu|kya|kyu|kyun|kaise|kaisi|kaisa|kar|raha|rahi|rahe|rehti|karti|karta|yaar|arre|oye|achha|accha|tum|tera|teri|mera|meri|aap|aapne|apne|baare|batao|bata|nahi|nhi|na|haan|han|neend|khana|chai|dil|pyaar|pyar|gussa|udaas|bahut|bhot|aaj|abhi|kahan|kidhar|theek|thik|mast|chill|mat|kal|raat|subah|suno|kaam|baat|karu|karun|gayi|gaya|aayi|aaya|bolo|bolna|chahiye|pasand|mujhe|tumhe|khaya|piyo|jaao|chhoro|pagal|pagle|pagli|bhaav|nakhre)\b/i.test(text || '') || /[\u0900-\u097F]/.test(text || '');
 }
+function repairBrokenHinglishClient(text) {
+  if (!text) return text;
+  return text.replace(/\b(tum|tu)\s+kya\s+chal\s+rah[ei]\s+ho\b\??/gi, 'Tumhara kya haal hai?').replace(/\baap\s+kya\s+chal\s+rahe\s+(?:ho|hain)\b\??/gi, 'Tumhara kya haal hai?').replace(/\b(main|mai)\s+kya\s+chal\s+raha\s+h(?:oon|u)\b/gi, 'Main theek hoon');
+}
+function isEchoReplyClient(reply, userMsg) {
+  var norm = function norm(s) {
+    return String(s || '').toLowerCase().replace(/\bkiya\b/g, 'kya').replace(/(?:[\0-\x08\x0E-\x1F!-\/:-@\[-`\{-\x9F\xA1-\xA9\xAB-\xB1\xB4\xB6-\xB8\xBB\xBF\xD7\xF7\u02C2-\u02C5\u02D2-\u02DF\u02E5-\u02EB\u02ED\u02EF-\u036F\u0375\u0378\u0379\u037E\u0380-\u0385\u0387\u038B\u038D\u03A2\u03F6\u0482-\u0489\u0530\u0557\u0558\u055A-\u055F\u0589-\u05CF\u05EB-\u05EE\u05F3-\u061F\u064B-\u065F\u066A-\u066D\u0670\u06D4\u06D6-\u06E4\u06E7-\u06ED\u06FD\u06FE\u0700-\u070F\u0711\u0730-\u074C\u07A6-\u07B0\u07B2-\u07BF\u07EB-\u07F3\u07F6-\u07F9\u07FB-\u07FF\u0816-\u0819\u081B-\u0823\u0825-\u0827\u0829-\u083F\u0859-\u085F\u086B-\u086F\u0888\u088F-\u089F\u08CA-\u0903\u093A-\u093C\u093E-\u094F\u0951-\u0957\u0962-\u0965\u0970\u0981-\u0984\u098D\u098E\u0991\u0992\u09A9\u09B1\u09B3-\u09B5\u09BA-\u09BC\u09BE-\u09CD\u09CF-\u09DB\u09DE\u09E2-\u09E5\u09F2\u09F3\u09FA\u09FB\u09FD-\u0A04\u0A0B-\u0A0E\u0A11\u0A12\u0A29\u0A31\u0A34\u0A37\u0A3A-\u0A58\u0A5D\u0A5F-\u0A65\u0A70\u0A71\u0A75-\u0A84\u0A8E\u0A92\u0AA9\u0AB1\u0AB4\u0ABA-\u0ABC\u0ABE-\u0ACF\u0AD1-\u0ADF\u0AE2-\u0AE5\u0AF0-\u0AF8\u0AFA-\u0B04\u0B0D\u0B0E\u0B11\u0B12\u0B29\u0B31\u0B34\u0B3A-\u0B3C\u0B3E-\u0B5B\u0B5E\u0B62-\u0B65\u0B70\u0B78-\u0B82\u0B84\u0B8B-\u0B8D\u0B91\u0B96-\u0B98\u0B9B\u0B9D\u0BA0-\u0BA2\u0BA5-\u0BA7\u0BAB-\u0BAD\u0BBA-\u0BCF\u0BD1-\u0BE5\u0BF3-\u0C04\u0C0D\u0C11\u0C29\u0C3A-\u0C3C\u0C3E-\u0C57\u0C5B\u0C5C\u0C5E\u0C5F\u0C62-\u0C65\u0C70-\u0C77\u0C7F\u0C81-\u0C84\u0C8D\u0C91\u0CA9\u0CB4\u0CBA-\u0CBC\u0CBE-\u0CDC\u0CDF\u0CE2-\u0CE5\u0CF0\u0CF3-\u0D03\u0D0D\u0D11\u0D3B\u0D3C\u0D3E-\u0D4D\u0D4F-\u0D53\u0D57\u0D62-\u0D65\u0D79\u0D80-\u0D84\u0D97-\u0D99\u0DB2\u0DBC\u0DBE\u0DBF\u0DC7-\u0DE5\u0DF0-\u0E00\u0E31\u0E34-\u0E3F\u0E47-\u0E4F\u0E5A-\u0E80\u0E83\u0E85\u0E8B\u0EA4\u0EA6\u0EB1\u0EB4-\u0EBC\u0EBE\u0EBF\u0EC5\u0EC7-\u0ECF\u0EDA\u0EDB\u0EE0-\u0EFF\u0F01-\u0F1F\u0F34-\u0F3F\u0F48\u0F6D-\u0F87\u0F8D-\u0FFF\u102B-\u103E\u104A-\u104F\u1056-\u1059\u105E-\u1060\u1062-\u1064\u1067-\u106D\u1071-\u1074\u1082-\u108D\u108F\u109A-\u109F\u10C6\u10C8-\u10CC\u10CE\u10CF\u10FB\u1249\u124E\u124F\u1257\u1259\u125E\u125F\u1289\u128E\u128F\u12B1\u12B6\u12B7\u12BF\u12C1\u12C6\u12C7\u12D7\u1311\u1316\u1317\u135B-\u1368\u137D-\u137F\u1390-\u139F\u13F6\u13F7\u13FE-\u1400\u166D\u166E\u169B-\u169F\u16EB-\u16ED\u16F9-\u16FF\u1712-\u171E\u1732-\u173F\u1752-\u175F\u176D\u1771-\u177F\u17B4-\u17D6\u17D8-\u17DB\u17DD-\u17DF\u17EA-\u17EF\u17FA-\u180F\u181A-\u181F\u1879-\u187F\u1885\u1886\u18A9\u18AB-\u18AF\u18F6-\u18FF\u191F-\u1945\u196E\u196F\u1975-\u197F\u19AC-\u19AF\u19CA-\u19CF\u19DB-\u19FF\u1A17-\u1A1F\u1A55-\u1A7F\u1A8A-\u1A8F\u1A9A-\u1AA6\u1AA8-\u1B04\u1B34-\u1B44\u1B4D-\u1B4F\u1B5A-\u1B82\u1BA1-\u1BAD\u1BE6-\u1BFF\u1C24-\u1C3F\u1C4A-\u1C4C\u1C7E\u1C7F\u1C8B-\u1C8F\u1CBB\u1CBC\u1CC0-\u1CE8\u1CED\u1CF4\u1CF7-\u1CF9\u1CFB-\u1CFF\u1DC0-\u1DFF\u1F16\u1F17\u1F1E\u1F1F\u1F46\u1F47\u1F4E\u1F4F\u1F58\u1F5A\u1F5C\u1F5E\u1F7E\u1F7F\u1FB5\u1FBD\u1FBF-\u1FC1\u1FC5\u1FCD-\u1FCF\u1FD4\u1FD5\u1FDC-\u1FDF\u1FED-\u1FF1\u1FF5\u1FFD-\u1FFF\u200B-\u2027\u202A-\u202E\u2030-\u205E\u2060-\u206F\u2072\u2073\u207A-\u207E\u208A-\u208F\u209D-\u2101\u2103-\u2106\u2108\u2109\u2114\u2116-\u2118\u211E-\u2123\u2125\u2127\u2129\u212E\u213A\u213B\u2140-\u2144\u214A-\u214D\u214F\u218A-\u245F\u249C-\u24E9\u2500-\u2775\u2794-\u2BFF\u2CE5-\u2CEA\u2CEF-\u2CF1\u2CF4-\u2CFC\u2CFE\u2CFF\u2D26\u2D28-\u2D2C\u2D2E\u2D2F\u2D68-\u2D6E\u2D70-\u2D7F\u2D97-\u2D9F\u2DA7\u2DAF\u2DB7\u2DBF\u2DC7\u2DCF\u2DD7\u2DDF-\u2E2E\u2E30-\u2FFF\u3001-\u3004\u3008-\u3020\u302A-\u3030\u3036\u3037\u303D-\u3040\u3097-\u309C\u30A0\u30FB\u3100-\u3104\u3130\u318F-\u3191\u3196-\u319F\u31C0-\u31EF\u3200-\u321F\u322A-\u3247\u3250\u3260-\u327F\u328A-\u32B0\u32C0-\u33FF\u4DC0-\u4DFF\uA48D-\uA4CF\uA4FE\uA4FF\uA60D-\uA60F\uA62C-\uA63F\uA66F-\uA67E\uA69E\uA69F\uA6F0-\uA716\uA720\uA721\uA789\uA78A\uA7CE\uA7CF\uA7D2\uA7D4\uA7DD-\uA7F1\uA802\uA806\uA80B\uA823-\uA82F\uA836-\uA83F\uA874-\uA881\uA8B4-\uA8CF\uA8DA-\uA8F1\uA8F8-\uA8FA\uA8FC\uA8FF\uA926-\uA92F\uA947-\uA95F\uA97D-\uA983\uA9B3-\uA9CE\uA9DA-\uA9DF\uA9E5\uA9FF\uAA29-\uAA3F\uAA43\uAA4C-\uAA4F\uAA5A-\uAA5F\uAA77-\uAA79\uAA7B-\uAA7D\uAAB0\uAAB2-\uAAB4\uAAB7\uAAB8\uAABE\uAABF\uAAC1\uAAC3-\uAADA\uAADE\uAADF\uAAEB-\uAAF1\uAAF5-\uAB00\uAB07\uAB08\uAB0F\uAB10\uAB17-\uAB1F\uAB27\uAB2F\uAB5B\uAB6A-\uAB6F\uABE3-\uABEF\uABFA-\uABFF\uD7A4-\uD7AF\uD7C7-\uD7CA\uD7FC-\uD7FF\uE000-\uF8FF\uFA6E\uFA6F\uFADA-\uFAFF\uFB07-\uFB12\uFB18-\uFB1C\uFB1E\uFB29\uFB37\uFB3D\uFB3F\uFB42\uFB45\uFBB2-\uFBD2\uFD3E-\uFD4F\uFD90\uFD91\uFDC8-\uFDEF\uFDFC-\uFE6F\uFE75\uFEFD\uFEFE\uFF00-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65\uFFBF-\uFFC1\uFFC8\uFFC9\uFFD0\uFFD1\uFFD8\uFFD9\uFFDD-\uFFFF]|\uD800[\uDC0C\uDC27\uDC3B\uDC3E\uDC4E\uDC4F\uDC5E-\uDC7F\uDCFB-\uDD06\uDD34-\uDD3F\uDD79-\uDD89\uDD8C-\uDE7F\uDE9D-\uDE9F\uDED1-\uDEE0\uDEFC-\uDEFF\uDF24-\uDF2C\uDF4B-\uDF4F\uDF76-\uDF7F\uDF9E\uDF9F\uDFC4-\uDFC7\uDFD0\uDFD6-\uDFFF]|\uD801[\uDC9E\uDC9F\uDCAA-\uDCAF\uDCD4-\uDCD7\uDCFC-\uDCFF\uDD28-\uDD2F\uDD64-\uDD6F\uDD7B\uDD8B\uDD93\uDD96\uDDA2\uDDB2\uDDBA\uDDBD-\uDDBF\uDDF4-\uDDFF\uDF37-\uDF3F\uDF56-\uDF5F\uDF68-\uDF7F\uDF86\uDFB1\uDFBB-\uDFFF]|\uD802[\uDC06\uDC07\uDC09\uDC36\uDC39-\uDC3B\uDC3D\uDC3E\uDC56\uDC57\uDC77\uDC78\uDC9F-\uDCA6\uDCB0-\uDCDF\uDCF3\uDCF6-\uDCFA\uDD1C-\uDD1F\uDD3A-\uDD7F\uDDB8-\uDDBB\uDDD0\uDDD1\uDE01-\uDE0F\uDE14\uDE18\uDE36-\uDE3F\uDE49-\uDE5F\uDE7F\uDEA0-\uDEBF\uDEC8\uDEE5-\uDEEA\uDEF0-\uDEFF\uDF36-\uDF3F\uDF56\uDF57\uDF73-\uDF77\uDF92-\uDFA8\uDFB0-\uDFFF]|\uD803[\uDC49-\uDC7F\uDCB3-\uDCBF\uDCF3-\uDCF9\uDD24-\uDD2F\uDD3A-\uDD3F\uDD66-\uDD6E\uDD86-\uDE5F\uDE7F\uDEAA-\uDEAF\uDEB2-\uDEC1\uDEC5-\uDEFF\uDF28-\uDF2F\uDF46-\uDF50\uDF55-\uDF6F\uDF82-\uDFAF\uDFCC-\uDFDF\uDFF7-\uDFFF]|\uD804[\uDC00-\uDC02\uDC38-\uDC51\uDC70\uDC73\uDC74\uDC76-\uDC82\uDCB0-\uDCCF\uDCE9-\uDCEF\uDCFA-\uDD02\uDD27-\uDD35\uDD40-\uDD43\uDD45\uDD46\uDD48-\uDD4F\uDD73-\uDD75\uDD77-\uDD82\uDDB3-\uDDC0\uDDC5-\uDDCF\uDDDB\uDDDD-\uDDE0\uDDF5-\uDDFF\uDE12\uDE2C-\uDE3E\uDE41-\uDE7F\uDE87\uDE89\uDE8E\uDE9E\uDEA9-\uDEAF\uDEDF-\uDEEF\uDEFA-\uDF04\uDF0D\uDF0E\uDF11\uDF12\uDF29\uDF31\uDF34\uDF3A-\uDF3C\uDF3E-\uDF4F\uDF51-\uDF5C\uDF62-\uDF7F\uDF8A\uDF8C\uDF8D\uDF8F\uDFB6\uDFB8-\uDFD0\uDFD2\uDFD4-\uDFFF]|\uD805[\uDC35-\uDC46\uDC4B-\uDC4F\uDC5A-\uDC5E\uDC62-\uDC7F\uDCB0-\uDCC3\uDCC6\uDCC8-\uDCCF\uDCDA-\uDD7F\uDDAF-\uDDD7\uDDDC-\uDDFF\uDE30-\uDE43\uDE45-\uDE4F\uDE5A-\uDE7F\uDEAB-\uDEB7\uDEB9-\uDEBF\uDECA-\uDECF\uDEE4-\uDEFF\uDF1B-\uDF2F\uDF3C-\uDF3F\uDF47-\uDFFF]|\uD806[\uDC2C-\uDC9F\uDCF3-\uDCFE\uDD07\uDD08\uDD0A\uDD0B\uDD14\uDD17\uDD30-\uDD3E\uDD40\uDD42-\uDD4F\uDD5A-\uDD9F\uDDA8\uDDA9\uDDD1-\uDDE0\uDDE2\uDDE4-\uDDFF\uDE01-\uDE0A\uDE33-\uDE39\uDE3B-\uDE4F\uDE51-\uDE5B\uDE8A-\uDE9C\uDE9E-\uDEAF\uDEF9-\uDFBF\uDFE1-\uDFEF\uDFFA-\uDFFF]|\uD807[\uDC09\uDC2F-\uDC3F\uDC41-\uDC4F\uDC6D-\uDC71\uDC90-\uDCFF\uDD07\uDD0A\uDD31-\uDD45\uDD47-\uDD4F\uDD5A-\uDD5F\uDD66\uDD69\uDD8A-\uDD97\uDD99-\uDD9F\uDDAA-\uDEDF\uDEF3-\uDF01\uDF03\uDF11\uDF34-\uDF4F\uDF5A-\uDFAF\uDFB1-\uDFBF\uDFD5-\uDFFF]|\uD808[\uDF9A-\uDFFF]|\uD809[\uDC6F-\uDC7F\uDD44-\uDFFF]|[\uD80A\uD812-\uD817\uD819\uD824-\uD82A\uD82D\uD82E\uD830-\uD832\uD836\uD83D\uD83F\uD87C\uD87D\uD87F\uD889-\uDBFF][\uDC00-\uDFFF]|\uD80B[\uDC00-\uDF8F\uDFF1-\uDFFF]|\uD80D[\uDC30-\uDC40\uDC47-\uDC5F]|\uD810[\uDFFB-\uDFFF]|\uD811[\uDE47-\uDFFF]|\uD818[\uDC00-\uDCFF\uDD1E-\uDD2F\uDD3A-\uDFFF]|\uD81A[\uDE39-\uDE3F\uDE5F\uDE6A-\uDE6F\uDEBF\uDECA-\uDECF\uDEEE-\uDEFF\uDF30-\uDF3F\uDF44-\uDF4F\uDF5A\uDF62\uDF78-\uDF7C\uDF90-\uDFFF]|\uD81B[\uDC00-\uDD3F\uDD6D-\uDD6F\uDD7A-\uDE3F\uDE97-\uDEFF\uDF4B-\uDF4F\uDF51-\uDF92\uDFA0-\uDFDF\uDFE2\uDFE4-\uDFFF]|\uD821[\uDFF8-\uDFFF]|\uD823[\uDCD6-\uDCFE\uDD09-\uDFFF]|\uD82B[\uDC00-\uDFEF\uDFF4\uDFFC\uDFFF]|\uD82C[\uDD23-\uDD31\uDD33-\uDD4F\uDD53\uDD54\uDD56-\uDD63\uDD68-\uDD6F\uDEFC-\uDFFF]|\uD82F[\uDC6B-\uDC6F\uDC7D-\uDC7F\uDC89-\uDC8F\uDC9A-\uDFFF]|\uD833[\uDC00-\uDCEF\uDCFA-\uDFFF]|\uD834[\uDC00-\uDEBF\uDED4-\uDEDF\uDEF4-\uDF5F\uDF79-\uDFFF]|\uD835[\uDC55\uDC9D\uDCA0\uDCA1\uDCA3\uDCA4\uDCA7\uDCA8\uDCAD\uDCBA\uDCBC\uDCC4\uDD06\uDD0B\uDD0C\uDD15\uDD1D\uDD3A\uDD3F\uDD45\uDD47-\uDD49\uDD51\uDEA6\uDEA7\uDEC1\uDEDB\uDEFB\uDF15\uDF35\uDF4F\uDF6F\uDF89\uDFA9\uDFC3\uDFCC\uDFCD]|\uD837[\uDC00-\uDEFF\uDF1F-\uDF24\uDF2B-\uDFFF]|\uD838[\uDC00-\uDC2F\uDC6E-\uDCFF\uDD2D-\uDD36\uDD3E\uDD3F\uDD4A-\uDD4D\uDD4F-\uDE8F\uDEAE-\uDEBF\uDEEC-\uDEEF\uDEFA-\uDFFF]|\uD839[\uDC00-\uDCCF\uDCEC-\uDCEF\uDCFA-\uDDCF\uDDEE\uDDEF\uDDFB-\uDFDF\uDFE7\uDFEC\uDFEF\uDFFF]|\uD83A[\uDCC5\uDCC6\uDCD0-\uDCFF\uDD44-\uDD4A\uDD4C-\uDD4F\uDD5A-\uDFFF]|\uD83B[\uDC00-\uDC70\uDCAC\uDCB0\uDCB5-\uDD00\uDD2E\uDD3E-\uDDFF\uDE04\uDE20\uDE23\uDE25\uDE26\uDE28\uDE33\uDE38\uDE3A\uDE3C-\uDE41\uDE43-\uDE46\uDE48\uDE4A\uDE4C\uDE50\uDE53\uDE55\uDE56\uDE58\uDE5A\uDE5C\uDE5E\uDE60\uDE63\uDE65\uDE66\uDE6B\uDE73\uDE78\uDE7D\uDE7F\uDE8A\uDE9C-\uDEA0\uDEA4\uDEAA\uDEBC-\uDFFF]|\uD83C[\uDC00-\uDCFF\uDD0D-\uDFFF]|\uD83E[\uDC00-\uDFEF\uDFFA-\uDFFF]|\uD869[\uDEE0-\uDEFF]|\uD86D[\uDF3A-\uDF3F]|\uD86E[\uDC1E\uDC1F]|\uD873[\uDEA2-\uDEAF]|\uD87A[\uDFE1-\uDFEF]|\uD87B[\uDE5E-\uDFFF]|\uD87E[\uDE1E-\uDFFF]|\uD884[\uDF4B-\uDF4F]|\uD888[\uDFB0-\uDFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:[^\uD800-\uDBFF]|^)[\uDC00-\uDFFF])+/g, ' ').replace(/\s+/g, ' ').trim();
+  };
+  var u = norm(userMsg);
+  var r = norm(reply);
+  if (!u || !r) return false;
+  if (u === r && u.split(' ').length >= 2) return true;
+  var uWords = u.split(' ').filter(Boolean);
+  var rWords = r.split(' ').filter(Boolean);
+  if (uWords.length >= 2 && rWords.length <= uWords.length + 1) {
+    var rSet = new Set(rWords);
+    var hits = uWords.filter(function (w) {
+      return rSet.has(w);
+    }).length;
+    if (hits / Math.max(1, uWords.length) >= 0.9 && hits === rWords.length) return true;
+  }
+  return false;
+}
 function detectLocalIntent(text) {
   var t = (text || '').toLowerCase().trim();
-  if (/\b(sleepy|sleep|tired|exhausted|neend|so\s*(?:raha|rahi|rahe))\b/.test(t)) return 'sleepy';
-  if (/\b(sad|depress\w*|lonely|cry|crying|hurt|stressed|tension|udaas|dukh|tanha|ro\s*(?:raha|rahi|rahe)|rona)\b/.test(t)) return 'sad';
-  if (/\b(angry|mad|furious|annoy\w*|frustrat\w*|gussa|naraz|khafa)\b/.test(t)) return 'angry';
-  if (/\b(sorry|forgive|maaf|maafi)\b/.test(t)) return 'apology';
-  if (/\b(i love you|love you|adore|pyaar|mohabbat|ishq|miss you)\b/.test(t)) return 'love';
-  if (/\b(your name|who are you|who r u|kaun ho|about yourself\b|apne baare|aapne baare|tell me about you\b)\b/.test(t)) return 'name';
-  if (/\b(how\s+(are|r)\s+(you|u)|kaise\s+ho|kya\s+haal|kya\s+kar\s+(?:rahi|raha|rahe))\b/.test(t)) return 'howareyou';
-  if (/\b(bye|goodbye|see you|goodnight|alvida|phir mil)\b|^(?:exit|quit)$/.test(t)) return 'farewell';
-  if (/\b(thank|thanks|thx|ty|appreciate|shukriya)\b/.test(t)) return 'thanks';
-  if (/\b(hi+|hey+|hello|sup|yo|hola|namaste|oye+)\b/.test(t)) return 'greeting';
+  if (/\b(sleepy|sleep|tired|exhausted|neend|so\s*(?:raha|rahi|rahe))\b|नींद|थक|सो\s*(?:रहा|रही|रहे)/.test(t)) return 'sleepy';
+  if (/\b(sad|depress\w*|lonely|cry|crying|hurt|stressed|tension|udaas|dukh|tanha|ro\s*(?:raha|rahi|rahe)|rona)\b|उदास|दुख|तन्हा|रो\s*(?:रहा|रही)|टेंशन/.test(t)) return 'sad';
+  if (/\b(angry|mad|furious|annoy\w*|frustrat\w*|gussa|naraz|khafa)\b|गुस्सा|नाराज|नाराज़/.test(t)) return 'angry';
+  if (/\b(sorry|forgive|maaf|maafi)\b|सॉरी|माफ|माफ़/.test(t)) return 'apology';
+  if (/\b(i love you|love you|adore|pyaar|mohabbat|ishq|miss you)\b|प्यार|मोहब्बत|मिस\s+यू/.test(t)) return 'love';
+  if (/\b(how\s+do\s+i\s+look|do\s+i\s+look\s+(?:good|nice|cute|handsome|pretty)|kais[aei]\s+lag\s+(?:raha|rahi|rha|rhi))\b|कैस[ाीे]\s+लग\s+(?:रहा|रही|रहे)/.test(t)) return 'looks';
+  if (/\b(bolo\s+(?:kya|kiya)\s+hua|(?:kya|kiya)\s+hua\s*(?:batao)?|what\s+happened)\b|क्या\s+हुआ|बोलो\s+क्या\s+हुआ/.test(t)) return 'what_happened';
+  if (/\b(your name|who are you|who r u|kaun ho|about yourself\b|apne baare|aapne baare|tell me about you\b)\b|तुम्हारा\s+नाम|कौन\s+हो|अपने\s+बारे/.test(t)) return 'name';
+  if (/\b(how\s+(are|r)\s+(you|u)|kaise\s+ho|kya\s+haal|kya\s+kar\s+(?:rahi|raha|rahe))\b|क्या\s+हाल|कैसे\s+हो|कैसी\s+हो|क्या\s+कर\s+(?:रही|रहा|रहे)/.test(t)) return 'howareyou';
+  if (/\b(bye|goodbye|see you|goodnight|alvida|phir mil)\b|^(?:exit|quit)$|बाय|अलविदा|गुड\s*नाइट/.test(t)) return 'farewell';
+  if (/\b(thank|thanks|thx|ty|appreciate|shukriya)\b|शुक्रिया|धन्यवाद|थैंक्स/.test(t)) return 'thanks';
+  if (/\b(hi+|hey+|hello|sup|yo|hola|namaste|oye+)\b|हेलो|हैलो|नमस्ते|हाय|ओये/.test(t)) return 'greeting';
   return 'default';
 }
 function fixHinglishGenderClient(text, genderMode) {
@@ -1292,7 +1427,7 @@ function buildDirectSystemPrompt(_ref3) {
   var genderRule = !isBf ? "Use strictly FEMININE Hindi/Hinglish self-verbs ('karti hoon', 'rehti hoon', 'kar rahi thi', 'gayi'), NEVER masculine ('karta', 'rehta', 'raha tha')." : "Use strictly MASCULINE Hindi/Hinglish self-verbs ('karta hoon', 'rehta hoon', 'kar raha tha', 'gaya'), NEVER feminine ('karti', 'rehti', 'rahi').";
   var modName = isBf && modDef.bfName ? modDef.bfName : modDef.name;
   var routine = getDelhiRoutine();
-  return "[REAL INDIAN PARTNER TEXTING MODE \u2014 NO AI / ASSISTANT PERSONA]\nIDENTITY: ".concat(backstory).concat(cleanBio, "\nPARTNER: ").concat(cleanPartner, " (").concat(stage, ") | VIBE: ").concat(modName, " (").concat(modDef.suffix, ") ").concat(styleNote).concat(moodStr, "\nLOCAL TIME: ").concat(getDelhiTimeContext(), "\nROUTINE: ").concat(routine.promptRule).concat(userNote).concat(memNote).concat(faceNote).concat(adaptiveNote, "\nRULES:\n1. Mirror ").concat(partnerObj, "'s language naturally: reply in clean Indian English when texted in English; use casual Hinglish ('tum/tu/yaar', NEVER formal 'aap/chahte hain') when texted in Hinglish. ").concat(genderRule, " Never call ").concat(partnerObj, " 'User'.\n2. Show real Indian couple warmth ('khana khaya?', 'pahunch ke msg karna', chai/daily vibe, affectionate teasing)\u2014zero anime ('hmph', 'baka', 'tch', '~'), zero cheesy digital poetry, zero repetitive buzzword stuffing.\n3. Never act like ChatGPT/Wikipedia/helpline ('How can I help', 'boss. Samajh raha hai na', bullet lists).\n4. Keep WhatsApp brevity: 1 to 2 natural sentences (~8-26 words), optional fitting emoji.").concat(fixNote);
+  return "[REAL INDIAN PARTNER TEXTING MODE \u2014 NO AI / ASSISTANT PERSONA]\nIDENTITY: ".concat(backstory).concat(cleanBio, "\nPARTNER: ").concat(cleanPartner, " (").concat(stage, ") | VIBE: ").concat(modName, " (").concat(modDef.suffix, ") ").concat(styleNote).concat(moodStr, "\nLOCAL TIME: ").concat(getDelhiTimeContext(), "\nROUTINE: ").concat(routine.promptRule).concat(userNote).concat(memNote).concat(faceNote).concat(adaptiveNote, "\nRULES:\n1. Mirror ").concat(partnerObj, "'s language naturally: reply in clean Indian English when texted in English; when texted in Hinglish or Devanagari Hindi, reply in natural idiomatic Hinglish/Hindi ('tum/tu/yaar', NEVER formal 'aap/chahte hain', NEVER broken calques like 'Tum kya chal rahe ho?' \u2014 say 'Tumhara kya haal hai?' or 'Tum kaise ho?'). ").concat(genderRule, " Never call ").concat(partnerObj, " 'User'.\n2. Track perspective, answer directly & never echo: NEVER repeat the partner's own question back (if asked 'bolo kya hua', answer warmly about your day/mood instead of repeating 'bolo, kya hua?'). Answer simple daily questions about yourself directly (if asked 'lunch kiya?'/'khana khaya?', never stall with 'aaj ka lunch?' or say 'mujhe nahi pata' \u2014 answer naturally in character). Avoid nonsensical Hinglish filler. If asked about their looks ('kaisa lag raha hoon' / '\u0915\u0948\u0938\u093E \u0932\u0917 \u0930\u0939\u093E \u0939\u0942\u0902' / 'how do I look'), compliment THEM\u2014never say 'I look good, thanks!'.\n3. Show real Indian couple warmth ('khana khaya?', 'pahunch ke msg karna', chai/daily vibe, affectionate teasing)\u2014zero anime ('hmph', 'baka', 'tch', '~'), zero cheesy digital poetry, zero repetitive buzzword stuffing.\n4. Never act like ChatGPT/Wikipedia/helpline ('How can I help', 'boss. Samajh raha hai na', bullet lists).\n5. Keep WhatsApp brevity: 1 to 2 natural sentences (~8-26 words), optional fitting emoji.").concat(fixNote);
 }
 function getDirectFewShotMessages(currentGenderMode) {
   var currentMod = arguments.length > 1 && arguments[1] !== undefined ? arguments[1] : 'pyaari';
@@ -1476,13 +1611,18 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
     raw = raw.slice(idx + 2).trim();
   }
   raw = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<think>[\s\S]*$/gi, '').trim();
-  var text = fixHinglishGenderClient(raw.replace(/^#{1,4}\s+/gm, '').replace(/^\s*[-*•]\s+/gm, '').replace(/\b(making my circuits warm up)\b/gi, 'making my heart race').replace(/\b(all systems are warm|all systems are perfect)\b/gi, 'I feel super good').replace(/\b(your AI companion|your virtual companion)\b/gi, 'all yours'), currentGenderMode);
+  var text = repairBrokenHinglishClient(fixHinglishGenderClient(raw.replace(/^#{1,4}\s+/gm, '').replace(/^\s*[-*•]\s+/gm, '').replace(/\b(making my circuits warm up)\b/gi, 'making my heart race').replace(/\b(all systems are warm|all systems are perfect)\b/gi, 'I feel super good').replace(/\b(your AI companion|your virtual companion)\b/gi, 'all yours'), currentGenderMode));
   var hasLeak = /\b(as an ai|ai companion|virtual companion|operating system|language model|my circuits|all systems|how (may|can) i (assist|help|support)|anything else on your mind|just here to listen|bas woh hoon jo tumhe sun rahi|main toh bas woh hoon jo|pehli baar hi baat|share karna chahte|kya jaanna chahoge|aapke baare mein kya|specific cheez hai jo aap|samajh raha hai na|boss\.|excited to (?:chat|talk) with you|i('m| am) (just |an )?(ai|bot|program|software)|not your (real )?(girlfriend|boyfriend)|i remember you mentioned something about)\b/i.test(text) || /\bUser\b/.test(text);
   var hasAnimeCringe = /\b(baka|hmph|tch|digital sky|digital divide|ocean trenches|void whispers|studies\/goals|love being helpful)\b|(?:wonderful|lovely)~/i.test(text);
   var hasFormalAap = /\baap(?:ke|ko|ne)?\b.*\b(?:chahte|karenge|bataiye|jaanna|sahayta|madad)\b/i.test(text);
   var hasLecture = /^\s*([-*•]|\d+\.)\s+/m.test(text) || /\b(is a (beginner-friendly|popular|high-level|programming|french|famous)\b|\bused to build apps\b|\bconquered much of europe\b)/i.test(text);
   var isAboutSelf = /\b(about yourself|apne baare|aapne baare|who are you|tell me about you\b)\b/i.test(userMsg || '');
   var selfDeflection = isAboutSelf && (/\b(just here to listen|no hobbies|nothing to share)\b/i.test(text) || text.split(/\s+/).filter(Boolean).length < 4);
+  var echoedUser = isEchoReplyClient(text, userMsg);
+  var askedOwnLooks = /\b(how\s+do\s+i\s+look|kais[aei]\s+lag\s+(?:raha|rahi|rha|rhi))\b|कैस[ाीे]\s+लग\s+(?:रहा|रही|रहे)/i.test(userMsg || '');
+  var flippedLooks = askedOwnLooks && /\bi\s+look\s+(?:good|great|nice|cute|amazing)\b/i.test(text);
+  var userDevanagari = /[\u0900-\u097F]/.test(userMsg || '');
+  var pureEnglishToDevanagari = userDevanagari && !/[\u0900-\u097F]/.test(text) && !/\b(hai|ho|hoon|hu|kya|kaise|kaisi|kaisa|tum|tu|yaar|arre|oye|achha|accha|haan|nahi|nhi|theek|thik|lag|raha|rahi|rahe|haan|bohot|bahut|badiya|mast|jaan|pyaar|chai)\b/i.test(text) && text.split(/\s+/).filter(Boolean).length >= 3;
   var words = text.split(/\s+/).filter(Boolean);
   var sents = text.split(/(?<=[.!?])\s+|\n+/).filter(function (s) {
     return s.trim();
@@ -1495,13 +1635,13 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
     clean: '',
     needsRewrite: true
   };
-  if (!hasLeak && !hasAnimeCringe && !hasFormalAap && !hasLecture && !selfDeflection && !tooLong) {
+  if (!hasLeak && !hasAnimeCringe && !hasFormalAap && !hasLecture && !selfDeflection && !echoedUser && !flippedLooks && !pureEnglishToDevanagari && !tooLong) {
     return {
       clean: wrap(text),
       needsRewrite: false
     };
   }
-  if (!hasLeak && !hasAnimeCringe && !hasFormalAap && !hasLecture && !selfDeflection && tooLong) {
+  if (!hasLeak && !hasAnimeCringe && !hasFormalAap && !hasLecture && !selfDeflection && !echoedUser && !flippedLooks && !pureEnglishToDevanagari && tooLong) {
     var kept = [];
     var wCount = 0;
     var _iterator = _createForOfIteratorHelper(sents.slice(0, 2)),
@@ -5459,8 +5599,10 @@ var ChatMessageBubble = memo(function (_ref27) {
     }, React.createElement("p", {
       className: "text-[13.5px] font-semibold leading-tight ".concat(missed ? 'text-red-700 dark:text-red-300' : 'text-[#111B21] dark:text-[#E9EDEF]')
     }, title), React.createElement("p", {
-      className: "text-[11px] opacity-80 mt-0.5"
-    }, msg.text || timeLabel)), onStartCall && React.createElement("button", {
+      className: "text-[11px] opacity-80 mt-0.5 flex items-center gap-1.5"
+    }, React.createElement("span", null, msg.text || (missed ? 'Tap to call back' : 'Connected')), React.createElement("span", {
+      "aria-hidden": "true"
+    }, "\xB7"), React.createElement("span", null, timeLabel))), onStartCall && React.createElement("button", {
       type: "button",
       onClick: function onClick() {
         return onStartCall(callKind);
@@ -5686,7 +5828,7 @@ var TopAppBar = memo(function (_ref29) {
     className: "w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden border border-black/10 dark:border-white/15 bg-white dark:bg-[#111B21]"
   }, React.createElement("img", {
     src: companionAvatar || 'sofia_icon.png',
-    alt: companionName,
+    alt: "",
     onError: function onError(e) {
       e.currentTarget.onerror = null;
       e.currentTarget.src = 'sofia_icon.png';
@@ -6020,7 +6162,7 @@ var SidebarPanel = memo(function (_ref30) {
     className: "w-12 h-12 rounded-full overflow-hidden border border-black/10 dark:border-white/15 bg-white dark:bg-[#111B21]"
   }, React.createElement("img", {
     src: companionAvatar || 'sofia_icon.png',
-    alt: companionName,
+    alt: "",
     onError: function onError(e) {
       e.currentTarget.onerror = null;
       e.currentTarget.src = 'sofia_icon.png';
@@ -6345,7 +6487,7 @@ var SidebarPanel = memo(function (_ref30) {
     }
   }, previewSrc ? React.createElement("img", {
     src: previewSrc,
-    alt: activeMascot.name,
+    alt: "",
     className: "w-full h-full object-contain"
   }) : React.createElement("span", {
     className: "text-xs font-extrabold text-white"
@@ -11348,7 +11490,22 @@ var App = function App() {
   var computeLocalResponse = useCallback(function (text) {
     var intent = detectLocalIntent(text);
     var modKey = resolveClientModKey(currentMod);
-    var genderPools = LOCAL_RESPONSES[currentGenderMode] || LOCAL_RESPONSES.girlfriend;
+    var fallbackPools = {
+      girlfriend: {
+        default: {
+          hi: ['Heyy, batao kya chal raha hai?'],
+          en: ['Heyy, tell me more!']
+        }
+      },
+      boyfriend: {
+        default: {
+          hi: ['Heyy, batao kya chal raha hai?'],
+          en: ['Heyy, tell me more!']
+        }
+      }
+    };
+    var poolRoot = typeof LOCAL_RESPONSES !== 'undefined' ? LOCAL_RESPONSES : fallbackPools;
+    var genderPools = poolRoot[currentGenderMode] || poolRoot.girlfriend;
     var rawPool = genderPools[intent] || genderPools.default;
     if (modKey !== 'friendly' && genderPools[modKey]) {
       rawPool = genderPools[modKey][intent] || genderPools[modKey].default || rawPool;
@@ -12321,8 +12478,10 @@ var App = function App() {
       reason = _ref67$reason === void 0 ? '' : _ref67$reason,
       _ref67$ts = _ref67.ts,
       ts = _ref67$ts === void 0 ? null : _ref67$ts;
-    var fmt = "".concat(String(Math.floor(duration / 60)).padStart(2, '0'), ":").concat(String(duration % 60).padStart(2, '0'));
-    var desc = status === 'missed' || status === 'declined' ? reason || 'Tap to call back' : fmt;
+    var durSec = Math.max(0, Math.round(Number(duration) || 0));
+    var fmt = durSec === 0 ? 'Under 1s' : "".concat(String(Math.floor(durSec / 60)).padStart(2, '0'), ":").concat(String(durSec % 60).padStart(2, '0'));
+    var isInternalReason = /test\s+incoming\s+call/i.test(String(reason || ''));
+    var desc = status === 'missed' || status === 'declined' ? !reason || isInternalReason ? 'Tap to call back' : reason : fmt;
     setMessages(function (prev) {
       return [].concat(_toConsumableArray(prev), [{
         id: "call-".concat(Date.now(), "-").concat(Math.random().toString(36).slice(2, 6)),
@@ -13138,19 +13297,44 @@ var App = function App() {
   }, [activeLightboxImage, showEmojiPicker, webRtcCall, callSession, showWebRtcModal, showSettingsModal, showEditProfile, showGiftModal, showFerModal, showTinyAiModal, showTinyTtsModal, showMascotGallery, sidebarOpen]);
   var handleSendGift = useCallback(function () {
     var _ref74 = _asyncToGenerator(_regeneratorRuntime().mark(function _callee39(gift) {
-      var reply, res, data;
+      var giftLinesGf, giftLinesBf, map, reply, res, data;
       return _regeneratorRuntime().wrap(function _callee39$(_context39) {
         while (1) switch (_context39.prev = _context39.next) {
           case 0:
             setShowGiftModal(false);
-            reply = "".concat(gift.emoji, " Thank you for the ").concat(gift.label, "! (+").concat(gift.points, " affection)");
+            giftLinesGf = {
+              ring: 'Arre Promise Ring?! Sach me dil jeet liya tumne 🥺❤️',
+              rose: 'Oye laal gulaab! Mere liye? Blush aa gaya yaar 🌹',
+              flower: 'Aww kitna pyaara phool hai, desk pe rakhti hoon 🌸',
+              chocolate: 'Chocolates! Meri kamzori jaante ho na tum 🍫',
+              teddy: 'Itna cute teddy! Ab raat ko ise pakad ke soungi 🧸',
+              letter: 'Love note? Rukho abhi dil thaam ke padhti hoon 💌',
+              heart: 'Aww itna pyaar bheja hai, return me tight hug lo 💖',
+              moon: 'Chaand hi bhej diya mere liye? Kitne filmy ho yaar 🌙',
+              star: 'Taara tod laaye? Ab toh poori wish maangungi ⭐',
+              crystal: 'So pretty! Chamak raha hai ekdum tumhari tarah 💎'
+            };
+            giftLinesBf = {
+              ring: 'Arre Promise Ring?! Dil bhar aaya yaar, hamesha saath rahunga 🥺❤️',
+              rose: 'Mere liye rose? Madam aaj bade romantic mood me ho 🌹',
+              flower: 'Aww so sweet! Side me rakh leta hoon smile ke saath 🌸',
+              chocolate: 'Chocolates! Best surprise ever, share karenge okay 🍫',
+              teddy: 'Cute teddy yaar, smile nahi ruk rahi ab 🧸',
+              letter: 'Love note? Save karke rakhunga hamesha 💌',
+              heart: 'Itna pyaar! Aaj toh poora din ban gaya mera 💖',
+              moon: 'Chaand hi bhej diya? Kitni cute ho tum 🌙',
+              star: 'Star bhej diya! Ab bas tumhari ek smile chahiye ⭐',
+              crystal: 'Whoa shiny! Bahut pasand aaya 💎'
+            };
+            map = currentGenderMode === 'boyfriend' ? giftLinesBf : giftLinesGf;
+            reply = "".concat(gift.emoji, " ").concat(map[gift.id] || 'Arre ye mere liye?! Sach me dil khush kar diya 🥺❤️');
             if (giftNote.trim()) reply += " \"".concat(giftNote.trim(), "\"");
             if (!(mode === 'backend')) {
-              _context39.next = 22;
+              _context39.next = 25;
               break;
             }
-            _context39.prev = 4;
-            _context39.next = 7;
+            _context39.prev = 7;
+            _context39.next = 10;
             return fetch("".concat(backendUrl, "/gift"), {
               method: 'POST',
               headers: getAuthHeaders({
@@ -13161,32 +13345,32 @@ var App = function App() {
                 message: giftNote.trim()
               })
             });
-          case 7:
+          case 10:
             res = _context39.sent;
             if (!res.ok) {
-              _context39.next = 15;
+              _context39.next = 18;
               break;
             }
-            _context39.next = 11;
+            _context39.next = 14;
             return res.json();
-          case 11:
+          case 14:
             data = _context39.sent;
             reply = data.response;
-            _context39.next = 15;
+            _context39.next = 18;
             return fetchBackendState(backendUrl);
-          case 15:
-            _context39.next = 20;
-            break;
-          case 17:
-            _context39.prev = 17;
-            _context39.t0 = _context39["catch"](4);
-            updateLocalMetrics('gift', gift.points);
-          case 20:
+          case 18:
             _context39.next = 23;
             break;
-          case 22:
+          case 20:
+            _context39.prev = 20;
+            _context39.t0 = _context39["catch"](7);
             updateLocalMetrics('gift', gift.points);
           case 23:
+            _context39.next = 26;
+            break;
+          case 25:
+            updateLocalMetrics('gift', gift.points);
+          case 26:
             setGiftNote('');
             setMessages(function (prev) {
               return [].concat(_toConsumableArray(prev), [{
@@ -13203,22 +13387,23 @@ var App = function App() {
                 timestamp: new Date()
               }]);
             });
+            showToast("".concat(gift.emoji, " ").concat(gift.label, " sent (+").concat(gift.points, " pts)"));
             speakText(reply);
             setMascotEvent({
               id: Date.now(),
               type: 'flying_kiss',
               text: "Thank you for ".concat(gift.emoji, "!")
             });
-          case 27:
+          case 31:
           case "end":
             return _context39.stop();
         }
-      }, _callee39, null, [[4, 17]]);
+      }, _callee39, null, [[7, 20]]);
     }));
     return function (_x38) {
       return _ref74.apply(this, arguments);
     };
-  }(), [giftNote, mode, backendUrl, fetchBackendState, updateLocalMetrics, speakText]);
+  }(), [giftNote, currentGenderMode, mode, backendUrl, getAuthHeaders, fetchBackendState, updateLocalMetrics, speakText, showToast]);
   var stopCamera = useCallback(function () {
     camSeqRef.current += 1;
     setLiveScanActive(false);
@@ -14032,19 +14217,19 @@ var App = function App() {
   var intimacyInfo = useMemo(function () {
     var pts = localState.affection || 0;
     if (pts < 150) return {
-      name: 'Sweethearts',
+      name: 'Talking / Dating',
       nextMin: 0,
       nextMax: 150,
       color: 'from-rose-400 to-pink-500'
     };
     if (pts < 500) return {
-      name: 'Close & Cozy',
+      name: 'Sweethearts',
       nextMin: 150,
       nextMax: 500,
       color: 'from-pink-500 to-rose-500'
     };
     if (pts < 2000) return {
-      name: 'Head Over Heels',
+      name: 'Dil Se Close',
       nextMin: 500,
       nextMax: 2000,
       color: 'from-rose-500 to-fuchsia-500'
@@ -14482,7 +14667,7 @@ var App = function App() {
     notifProps: notifications,
     onTestIncomingCall: function onTestIncomingCall() {
       return callSession.startIncomingCall({
-        reason: 'Test incoming call'
+        reason: 'Just wanted to hear your voice'
       });
     },
     onSave: saveSettings

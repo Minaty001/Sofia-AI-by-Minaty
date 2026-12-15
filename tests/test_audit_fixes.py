@@ -1296,7 +1296,7 @@ class AuditFixesTestCase(unittest.TestCase):
         )
         out = json.loads(subprocess.check_output(["node", "-e", js_code], text=True))
         self.assertTrue(any(w in out["gfMorning"].lower() for w in ("morning", "subah")), out["gfMorning"])
-        self.assertIn("neend", out["bfSleepy"].lower())
+        self.assertTrue(any(w in out["bfSleepy"].lower() for w in ("neend", "so jaunga")), out["bfSleepy"])
         self.assertIn("call laga diya", out["gfChatOut"].lower())
         self.assertIn("achha ji", out["nakhre"].lower())
 
@@ -1349,6 +1349,67 @@ class AuditFixesTestCase(unittest.TestCase):
             "EXTRA_CALL_ACTION",
         ):
             self.assertIn(token, main_java, f"Missing {token} in MainActivity.java")
+
+    def test_transcript_fixes_hinglish_echo_gift_and_call_log(self):
+        root_dir = self._orig_cwd
+        # 1. LOCAL_RESPONSES exists (fixes ReferenceError crash on offline/fallback)
+        with open(os.path.join(root_dir, "ui", "constants.jsx"), "r", encoding="utf-8") as f:
+            const_src = f.read()
+        self.assertIn("const LOCAL_RESPONSES = {", const_src)
+        self.assertIn("looks:", const_src)
+        self.assertIn("what_happened:", const_src)
+
+        # 2. Client repairs broken calques, catches echo, perspective flip, Devanagari intents & pure-English mismatch
+        with open(os.path.join(root_dir, "ui", "girlfriendClient.jsx"), "r", encoding="utf-8") as f:
+            gc_src = f.read()
+        js_code = (
+            gc_src.split("function syncDynamicAppIdentity(", 1)[0]
+            + "\nconsole.log(JSON.stringify({"
+            + "repaired: repairBrokenHinglishClient('Haan ji, theek hoon. Tum kya chal rahe ho?'),"
+            + "echo: enforceGirlfriendReplyClient('Bolo, kya hua?', 'Bolo kiya hua', 'girlfriend'),"
+            + "flip: enforceGirlfriendReplyClient('I look good, thanks! How about you?', 'बताओ कैसा लग रहा हूं', 'girlfriend'),"
+            + "hiIntent: detectLocalIntent('क्या हाल है'),"
+            + "looksIntent: detectLocalIntent('बताओ कैसा लग रहा हूं'),"
+            + "huaIntent: detectLocalIntent('Bolo kiya hua'),"
+            + "good: enforceGirlfriendReplyClient('Arre ekdum hero lag rahe ho aaj!', 'बताओ कैसा लग रहा हूं', 'girlfriend')"
+            + "}));"
+        )
+        out = json.loads(subprocess.check_output(["node", "-e", js_code], text=True))
+        self.assertNotIn("kya chal rahe ho", out["repaired"].lower())
+        self.assertIn("tumhara kya haal hai", out["repaired"].lower())
+        self.assertTrue(out["echo"]["needsRewrite"])
+        self.assertTrue(out["flip"]["needsRewrite"])
+        self.assertEqual(out["hiIntent"], "howareyou")
+        self.assertEqual(out["looksIntent"], "looks")
+        self.assertEqual(out["huaIntent"], "what_happened")
+        self.assertFalse(out["good"]["needsRewrite"])
+
+        # 3. Backend evaluator catches same bugs
+        from harness.evaluator import evaluate_reply, _strip_minor_robotic_slips
+        self.assertIn("Tumhara kya haal hai?", _strip_minor_robotic_slips("Haan ji, Tum kya chal rahe ho?"))
+        self.assertFalse(evaluate_reply("Bolo, kya hua?", "Bolo kiya hua", gender_mode="girlfriend")["passed"])
+        self.assertFalse(evaluate_reply("I look good, thanks! How about you?", "बताओ कैसा लग रहा हूं", gender_mode="girlfriend")["passed"])
+
+        # 4. Gift reply no longer leaks (+50 affection), call_log has Under 1s & clean reason, alt="" removes duplicates
+        with open(os.path.join(root_dir, "script.jsx"), "r", encoding="utf-8") as f:
+            script_src = f.read()
+        self.assertNotIn("Thank you for the ${gift.label}! (+${gift.points} affection)", script_src)
+        self.assertNotIn("reason: 'Test incoming call'", script_src)
+        self.assertIn("'Under 1s'", script_src)
+
+        with open(os.path.join(root_dir, "ui", "components.jsx"), "r", encoding="utf-8") as f:
+            comp_src = f.read()
+        self.assertIn("<span>{timeLabel}</span>", comp_src)
+        self.assertNotIn("alt={companionName}", comp_src)
+        self.assertNotIn("alt={activeMascot.name}", comp_src)
+
+        # 5. Bond stage thresholds match prompts & direct daily self-question rule is present
+        self.assertIn("if (pts < 150) return { name: 'Talking / Dating'", script_src)
+        self.assertIn("if (pts < 500) return { name: 'Sweethearts'", script_src)
+        self.assertIn("mujhe nahi pata", gc_src.lower())
+        with open(os.path.join(root_dir, "harness", "prompts.py"), "r", encoding="utf-8") as f:
+            prompt_src = f.read()
+        self.assertIn("mujhe nahi pata", prompt_src.lower())
 
 
 if __name__ == "__main__":

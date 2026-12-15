@@ -42,18 +42,49 @@ function isHinglishTextClient(text) {
     || /[\u0900-\u097F]/.test(text || '');
 }
 
+function repairBrokenHinglishClient(text) {
+  if (!text) return text;
+  return text
+    .replace(/\b(tum|tu)\s+kya\s+chal\s+rah[ei]\s+ho\b\??/gi, 'Tumhara kya haal hai?')
+    .replace(/\baap\s+kya\s+chal\s+rahe\s+(?:ho|hain)\b\??/gi, 'Tumhara kya haal hai?')
+    .replace(/\b(main|mai)\s+kya\s+chal\s+raha\s+h(?:oon|u)\b/gi, 'Main theek hoon');
+}
+
+function isEchoReplyClient(reply, userMsg) {
+  const norm = (s) => String(s || '')
+    .toLowerCase()
+    .replace(/\bkiya\b/g, 'kya')
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const u = norm(userMsg);
+  const r = norm(reply);
+  if (!u || !r) return false;
+  if (u === r && u.split(' ').length >= 2) return true;
+  const uWords = u.split(' ').filter(Boolean);
+  const rWords = r.split(' ').filter(Boolean);
+  if (uWords.length >= 2 && rWords.length <= uWords.length + 1) {
+    const rSet = new Set(rWords);
+    const hits = uWords.filter((w) => rSet.has(w)).length;
+    if (hits / Math.max(1, uWords.length) >= 0.9 && hits === rWords.length) return true;
+  }
+  return false;
+}
+
 function detectLocalIntent(text) {
   const t = (text || '').toLowerCase().trim();
-  if (/\b(sleepy|sleep|tired|exhausted|neend|so\s*(?:raha|rahi|rahe))\b/.test(t)) return 'sleepy';
-  if (/\b(sad|depress\w*|lonely|cry|crying|hurt|stressed|tension|udaas|dukh|tanha|ro\s*(?:raha|rahi|rahe)|rona)\b/.test(t)) return 'sad';
-  if (/\b(angry|mad|furious|annoy\w*|frustrat\w*|gussa|naraz|khafa)\b/.test(t)) return 'angry';
-  if (/\b(sorry|forgive|maaf|maafi)\b/.test(t)) return 'apology';
-  if (/\b(i love you|love you|adore|pyaar|mohabbat|ishq|miss you)\b/.test(t)) return 'love';
-  if (/\b(your name|who are you|who r u|kaun ho|about yourself\b|apne baare|aapne baare|tell me about you\b)\b/.test(t)) return 'name';
-  if (/\b(how\s+(are|r)\s+(you|u)|kaise\s+ho|kya\s+haal|kya\s+kar\s+(?:rahi|raha|rahe))\b/.test(t)) return 'howareyou';
-  if (/\b(bye|goodbye|see you|goodnight|alvida|phir mil)\b|^(?:exit|quit)$/.test(t)) return 'farewell';
-  if (/\b(thank|thanks|thx|ty|appreciate|shukriya)\b/.test(t)) return 'thanks';
-  if (/\b(hi+|hey+|hello|sup|yo|hola|namaste|oye+)\b/.test(t)) return 'greeting';
+  if (/\b(sleepy|sleep|tired|exhausted|neend|so\s*(?:raha|rahi|rahe))\b|नींद|थक|सो\s*(?:रहा|रही|रहे)/.test(t)) return 'sleepy';
+  if (/\b(sad|depress\w*|lonely|cry|crying|hurt|stressed|tension|udaas|dukh|tanha|ro\s*(?:raha|rahi|rahe)|rona)\b|उदास|दुख|तन्हा|रो\s*(?:रहा|रही)|टेंशन/.test(t)) return 'sad';
+  if (/\b(angry|mad|furious|annoy\w*|frustrat\w*|gussa|naraz|khafa)\b|गुस्सा|नाराज|नाराज़/.test(t)) return 'angry';
+  if (/\b(sorry|forgive|maaf|maafi)\b|सॉरी|माफ|माफ़/.test(t)) return 'apology';
+  if (/\b(i love you|love you|adore|pyaar|mohabbat|ishq|miss you)\b|प्यार|मोहब्बत|मिस\s+यू/.test(t)) return 'love';
+  if (/\b(how\s+do\s+i\s+look|do\s+i\s+look\s+(?:good|nice|cute|handsome|pretty)|kais[aei]\s+lag\s+(?:raha|rahi|rha|rhi))\b|कैस[ाीे]\s+लग\s+(?:रहा|रही|रहे)/.test(t)) return 'looks';
+  if (/\b(bolo\s+(?:kya|kiya)\s+hua|(?:kya|kiya)\s+hua\s*(?:batao)?|what\s+happened)\b|क्या\s+हुआ|बोलो\s+क्या\s+हुआ/.test(t)) return 'what_happened';
+  if (/\b(your name|who are you|who r u|kaun ho|about yourself\b|apne baare|aapne baare|tell me about you\b)\b|तुम्हारा\s+नाम|कौन\s+हो|अपने\s+बारे/.test(t)) return 'name';
+  if (/\b(how\s+(are|r)\s+(you|u)|kaise\s+ho|kya\s+haal|kya\s+kar\s+(?:rahi|raha|rahe))\b|क्या\s+हाल|कैसे\s+हो|कैसी\s+हो|क्या\s+कर\s+(?:रही|रहा|रहे)/.test(t)) return 'howareyou';
+  if (/\b(bye|goodbye|see you|goodnight|alvida|phir mil)\b|^(?:exit|quit)$|बाय|अलविदा|गुड\s*नाइट/.test(t)) return 'farewell';
+  if (/\b(thank|thanks|thx|ty|appreciate|shukriya)\b|शुक्रिया|धन्यवाद|थैंक्स/.test(t)) return 'thanks';
+  if (/\b(hi+|hey+|hello|sup|yo|hola|namaste|oye+)\b|हेलो|हैलो|नमस्ते|हाय|ओये/.test(t)) return 'greeting';
   return 'default';
 }
 
@@ -334,10 +365,11 @@ PARTNER: ${cleanPartner} (${stage}) | VIBE: ${modName} (${modDef.suffix}) ${styl
 LOCAL TIME: ${getDelhiTimeContext()}
 ROUTINE: ${routine.promptRule}${userNote}${memNote}${faceNote}${adaptiveNote}
 RULES:
-1. Mirror ${partnerObj}'s language naturally: reply in clean Indian English when texted in English; use casual Hinglish ('tum/tu/yaar', NEVER formal 'aap/chahte hain') when texted in Hinglish. ${genderRule} Never call ${partnerObj} 'User'.
-2. Show real Indian couple warmth ('khana khaya?', 'pahunch ke msg karna', chai/daily vibe, affectionate teasing)—zero anime ('hmph', 'baka', 'tch', '~'), zero cheesy digital poetry, zero repetitive buzzword stuffing.
-3. Never act like ChatGPT/Wikipedia/helpline ('How can I help', 'boss. Samajh raha hai na', bullet lists).
-4. Keep WhatsApp brevity: 1 to 2 natural sentences (~8-26 words), optional fitting emoji.${fixNote}`;
+1. Mirror ${partnerObj}'s language naturally: reply in clean Indian English when texted in English; when texted in Hinglish or Devanagari Hindi, reply in natural idiomatic Hinglish/Hindi ('tum/tu/yaar', NEVER formal 'aap/chahte hain', NEVER broken calques like 'Tum kya chal rahe ho?' — say 'Tumhara kya haal hai?' or 'Tum kaise ho?'). ${genderRule} Never call ${partnerObj} 'User'.
+2. Track perspective, answer directly & never echo: NEVER repeat the partner's own question back (if asked 'bolo kya hua', answer warmly about your day/mood instead of repeating 'bolo, kya hua?'). Answer simple daily questions about yourself directly (if asked 'lunch kiya?'/'khana khaya?', never stall with 'aaj ka lunch?' or say 'mujhe nahi pata' — answer naturally in character). Avoid nonsensical Hinglish filler. If asked about their looks ('kaisa lag raha hoon' / 'कैसा लग रहा हूं' / 'how do I look'), compliment THEM—never say 'I look good, thanks!'.
+3. Show real Indian couple warmth ('khana khaya?', 'pahunch ke msg karna', chai/daily vibe, affectionate teasing)—zero anime ('hmph', 'baka', 'tch', '~'), zero cheesy digital poetry, zero repetitive buzzword stuffing.
+4. Never act like ChatGPT/Wikipedia/helpline ('How can I help', 'boss. Samajh raha hai na', bullet lists).
+5. Keep WhatsApp brevity: 1 to 2 natural sentences (~8-26 words), optional fitting emoji.${fixNote}`;
 }
 
 function getDirectFewShotMessages(currentGenderMode, currentMod = 'pyaari') {
@@ -444,14 +476,16 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
   }
   raw = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<think>[\s\S]*$/gi, '').trim();
 
-  let text = fixHinglishGenderClient(
-    raw
-      .replace(/^#{1,4}\s+/gm, '')
-      .replace(/^\s*[-*•]\s+/gm, '')
-      .replace(/\b(making my circuits warm up)\b/gi, 'making my heart race')
-      .replace(/\b(all systems are warm|all systems are perfect)\b/gi, 'I feel super good')
-      .replace(/\b(your AI companion|your virtual companion)\b/gi, 'all yours'),
-    currentGenderMode
+  let text = repairBrokenHinglishClient(
+    fixHinglishGenderClient(
+      raw
+        .replace(/^#{1,4}\s+/gm, '')
+        .replace(/^\s*[-*•]\s+/gm, '')
+        .replace(/\b(making my circuits warm up)\b/gi, 'making my heart race')
+        .replace(/\b(all systems are warm|all systems are perfect)\b/gi, 'I feel super good')
+        .replace(/\b(your AI companion|your virtual companion)\b/gi, 'all yours'),
+      currentGenderMode
+    )
   );
 
   const hasLeak = /\b(as an ai|ai companion|virtual companion|operating system|language model|my circuits|all systems|how (may|can) i (assist|help|support)|anything else on your mind|just here to listen|bas woh hoon jo tumhe sun rahi|main toh bas woh hoon jo|pehli baar hi baat|share karna chahte|kya jaanna chahoge|aapke baare mein kya|specific cheez hai jo aap|samajh raha hai na|boss\.|excited to (?:chat|talk) with you|i('m| am) (just |an )?(ai|bot|program|software)|not your (real )?(girlfriend|boyfriend)|i remember you mentioned something about)\b/i.test(text) || /\bUser\b/.test(text);
@@ -460,6 +494,11 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
   const hasLecture = /^\s*([-*•]|\d+\.)\s+/m.test(text) || /\b(is a (beginner-friendly|popular|high-level|programming|french|famous)\b|\bused to build apps\b|\bconquered much of europe\b)/i.test(text);
   const isAboutSelf = /\b(about yourself|apne baare|aapne baare|who are you|tell me about you\b)\b/i.test(userMsg || '');
   const selfDeflection = isAboutSelf && (/\b(just here to listen|no hobbies|nothing to share)\b/i.test(text) || text.split(/\s+/).filter(Boolean).length < 4);
+  const echoedUser = isEchoReplyClient(text, userMsg);
+  const askedOwnLooks = /\b(how\s+do\s+i\s+look|kais[aei]\s+lag\s+(?:raha|rahi|rha|rhi))\b|कैस[ाीे]\s+लग\s+(?:रहा|रही|रहे)/i.test(userMsg || '');
+  const flippedLooks = askedOwnLooks && /\bi\s+look\s+(?:good|great|nice|cute|amazing)\b/i.test(text);
+  const userDevanagari = /[\u0900-\u097F]/.test(userMsg || '');
+  const pureEnglishToDevanagari = userDevanagari && !/[\u0900-\u097F]/.test(text) && !/\b(hai|ho|hoon|hu|kya|kaise|kaisi|kaisa|tum|tu|yaar|arre|oye|achha|accha|haan|nahi|nhi|theek|thik|lag|raha|rahi|rahe|haan|bohot|bahut|badiya|mast|jaan|pyaar|chai)\b/i.test(text) && text.split(/\s+/).filter(Boolean).length >= 3;
 
   const words = text.split(/\s+/).filter(Boolean);
   const sents = text.split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim());
@@ -468,10 +507,10 @@ function enforceGirlfriendReplyClient(reply, userMsg, currentGenderMode) {
   const wrap = (body) => (thinkingPrefix ? `${thinkingPrefix}\n\n${body}` : body);
 
   if (!text) return { clean: '', needsRewrite: true };
-  if (!hasLeak && !hasAnimeCringe && !hasFormalAap && !hasLecture && !selfDeflection && !tooLong) {
+  if (!hasLeak && !hasAnimeCringe && !hasFormalAap && !hasLecture && !selfDeflection && !echoedUser && !flippedLooks && !pureEnglishToDevanagari && !tooLong) {
     return { clean: wrap(text), needsRewrite: false };
   }
-  if (!hasLeak && !hasAnimeCringe && !hasFormalAap && !hasLecture && !selfDeflection && tooLong) {
+  if (!hasLeak && !hasAnimeCringe && !hasFormalAap && !hasLecture && !selfDeflection && !echoedUser && !flippedLooks && !pureEnglishToDevanagari && tooLong) {
     const kept = [];
     let wCount = 0;
     for (const s of sents.slice(0, 2)) {
