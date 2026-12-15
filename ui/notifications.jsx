@@ -10,6 +10,8 @@ const NOTIF_LAST_ACTIVE_KEY = 'sofiaLastActiveAt';
 const NOTIF_LAST_PROACTIVE_KEY = 'sofiaLastProactiveAt';
 const NOTIF_DAILY_MORNING_KEY = 'sofiaNotifMorningDate';
 const NOTIF_DAILY_SLEEPY_KEY = 'sofiaNotifSleepyDate';
+const NOTIF_LAST_CALL_KEY = 'sofiaLastAutoCallAt';
+const NOTIF_MORNING_CALL_KEY = 'sofiaMorningCallDate';
 
 const DEFAULT_NOTIF_PREFS = {
   enabled: true,
@@ -17,7 +19,18 @@ const DEFAULT_NOTIF_PREFS = {
   intervalMin: 30,
   sound: true,
   quietHours: true,
+  autoCallEnabled: false,
+  callIntervalMin: 60,
+  morningCallEnabled: false,
+  callFromChatEnabled: true,
 };
+
+const CALL_INTERVAL_OPTIONS = [
+  { value: 0, label: 'Off' },
+  { value: 30, label: '30 min' },
+  { value: 60, label: '1 hr' },
+  { value: 180, label: '3 hr' },
+];
 
 const NOTIF_INTERVAL_OPTIONS = [
   { value: 0, label: 'Off' },
@@ -33,12 +46,20 @@ function _normalizeNotifPrefs(raw) {
   const validInterval = Number.isFinite(intervalRaw) && intervalRaw >= 0
     ? Math.round(intervalRaw)
     : DEFAULT_NOTIF_PREFS.intervalMin;
+  const callIntRaw = Number(src.callIntervalMin);
+  const validCallInterval = Number.isFinite(callIntRaw) && callIntRaw >= 0
+    ? Math.round(callIntRaw)
+    : DEFAULT_NOTIF_PREFS.callIntervalMin;
   return {
     enabled: typeof src.enabled === 'boolean' ? src.enabled : DEFAULT_NOTIF_PREFS.enabled,
     autoMsgEnabled: typeof src.autoMsgEnabled === 'boolean' ? src.autoMsgEnabled : DEFAULT_NOTIF_PREFS.autoMsgEnabled,
     intervalMin: validInterval,
     sound: typeof src.sound === 'boolean' ? src.sound : DEFAULT_NOTIF_PREFS.sound,
     quietHours: typeof src.quietHours === 'boolean' ? src.quietHours : DEFAULT_NOTIF_PREFS.quietHours,
+    autoCallEnabled: typeof src.autoCallEnabled === 'boolean' ? src.autoCallEnabled : DEFAULT_NOTIF_PREFS.autoCallEnabled,
+    callIntervalMin: validCallInterval,
+    morningCallEnabled: typeof src.morningCallEnabled === 'boolean' ? src.morningCallEnabled : DEFAULT_NOTIF_PREFS.morningCallEnabled,
+    callFromChatEnabled: typeof src.callFromChatEnabled === 'boolean' ? src.callFromChatEnabled : DEFAULT_NOTIF_PREFS.callFromChatEnabled,
   };
 }
 
@@ -388,6 +409,103 @@ function _detectNotificationPermission(nativeDeniedFallback) {
   return 'unsupported';
 }
 
+const CALL_OPENERS_GF = {
+  early_morning: [
+    'Good morning jaan! Uth gaye kya? Aawaz sunne ke liye call kiya.',
+    'Subah ho gayi sleepyhead! Chai pee li ya abhi blanket me ho?',
+  ],
+  morning: [
+    'Good morning! Bas check kar rahi thi, aaj ka din kaisa shuru hua?',
+    'Heyy morning! Free ho 2 minute? Chai pe baat karte hain.',
+  ],
+  afternoon: [
+    'Heyy, lunch hua kya? Yaad aa rahi thi toh call kar diya!',
+    'Dopahar ka break le lo yaar, batao kya scene chal raha hai?',
+  ],
+  evening: [
+    'Shaam ki chai ready hai! Free ho toh din ke baare me batao.',
+    'Heyy! Achanak tumse baat karne ka mann kar gaya, kaise ho?',
+  ],
+  night: [
+    'Dinner ho gaya? Thodi der cozy call pe baatein karein?',
+    'Heyy! Din bhar ka stress chhodo, sunao aaj sabse accha kya hua?',
+  ],
+  sleepy: [
+    'Neend aa rahi hai yaar, bas sone se pehle good night bolne call kiya.',
+    'Aankhein band ho rahi hain… ek chhota sa hi-hello aur phir so jaungi.',
+  ],
+  sleeping: [
+    'Mmm neend me hoon, good night jaan… subah fresh uth ke baat karte hain.',
+  ],
+};
+
+const CALL_OPENERS_BF = {
+  early_morning: [
+    'Good morning jaan! Uth gaye kya? Aawaz sunne ke liye call kiya.',
+    'Subah ho gayi sleepyhead! Chai pee li ya abhi blanket me ho?',
+  ],
+  morning: [
+    'Good morning! Bas check kar raha tha, aaj ka din kaisa shuru hua?',
+    'Heyy morning! Free ho 2 minute? Chai pe baat karte hain.',
+  ],
+  afternoon: [
+    'Heyy, lunch hua kya? Yaad aa rahi thi toh call kar diya!',
+    'Dopahar ka break le lo yaar, batao kya scene chal raha hai?',
+  ],
+  evening: [
+    'Shaam ki chai ready hai! Free ho toh din ke baare me batao.',
+    'Heyy! Achanak tumse baat karne ka mann kar gaya, kaise ho?',
+  ],
+  night: [
+    'Dinner ho gaya? Thodi der call pe baatein karein?',
+    'Heyy! Din bhar ka stress chhodo, sunao aaj sabse accha kya hua?',
+  ],
+  sleepy: [
+    'Neend aa rahi hai yaar, bas sone se pehle good night bolne call kiya.',
+    'Aankhein band ho rahi hain… ek chhota sa hi-hello aur phir so jaunga.',
+  ],
+  sleeping: [
+    'Mmm neend me hoon, good night jaan… subah fresh uth ke baat karte hain.',
+  ],
+};
+
+function pickCallOpener(routine, gender = 'girlfriend', mod = 'pyaari', direction = 'incoming', reason = '') {
+  const ist = _getIstClockInfo(new Date());
+  const phase = (routine && routine.phase) || ist.phase || 'evening';
+  const g = String(gender || '').toLowerCase();
+  const isBf = g === 'boyfriend' || g === 'bf' || g === 'male' || g === 'him' || g === 'he';
+  if (direction === 'outgoing') {
+    if (reason === 'chat_request') {
+      return isBf ? 'Lo call laga diya! Bolo kya baat karni hai?' : 'Lo call laga diya! Bolo kya baat karni hai?';
+    }
+    if (phase === 'early_morning' || phase === 'morning') {
+      return isBf ? 'Good morning! Aawaz sun ke accha laga, chai hui kya?' : 'Good morning! Aawaz sun ke accha laga, chai hui kya?';
+    }
+    if (phase === 'sleepy' || phase === 'sleeping') {
+      return isBf ? 'Itni raat ko call? Neend aa rahi hai, par sun raha hoon bolo.' : 'Itni raat ko call? Neend aa rahi hai, par sun rahi hoon bolo.';
+    }
+    return isBf
+      ? 'Heyy! Good hearing your voice—din kaisa ja raha hai?'
+      : 'Heyy! Finally called me? Miss kar rahi thi tumhari aawaz.';
+  }
+  const pools = isBf ? CALL_OPENERS_BF : CALL_OPENERS_GF;
+  const list = pools[phase] || pools.evening;
+  const picked = list[Math.floor(Math.random() * list.length)];
+  if (String(mod || '').toLowerCase() === 'nakhrewali' && phase !== 'sleeping' && phase !== 'sleepy') {
+    return isBf ? `Achha ji, itne busy? ${picked}` : `Achha ji, itne busy? ${picked}`;
+  }
+  return picked;
+}
+
+function isDirectCallRequest(text) {
+  const s = String(text || '').trim().toLowerCase();
+  if (!s) return false;
+  if (/\b(don'?t|do not|never|mat|nahi|nhi|stop|no)\b[\s\S]{0,18}\b(call|phone|ring)\b/.test(s)) return false;
+  if (/\b(call|phone)\s+(mat|nahi|nhi|baad\s+me|later)\b/.test(s)) return false;
+  if (/\b(missed\s+call|call\s+history|call\s+log|call\s+tha|call\s+aaya\s+tha)\b/.test(s)) return false;
+  return /\b(call\s+me|ring\s+me|voice\s+call\s*(karo|kar|lagao|laga\s*do)?|mujhe\s*(ek\s*)?(voice\s*)?(call|phone)\s*(karo|kar|lagao|laga\s*do)|call\s+lagao|call\s+laga\s*do|ek\s+call\s*(karo|lagao)|phone\s*(karo|lagao)|call\s+pe\s+baat)\b/.test(s);
+}
+
 const useSofiaNotifications = ({
   companionName = 'Sofia',
   currentGenderMode = 'girlfriend',
@@ -395,6 +513,9 @@ const useSofiaNotifications = ({
   delhiRoutine = null,
   onProactiveMessage,
   onNativeDirectReply,
+  onIncomingCall,
+  onMissedCallEvent,
+  isCallActiveRef = null,
   onErrorToast,
 } = {}) => {
   const [prefs, setPrefs] = useState(() => loadNotificationPrefs());
@@ -409,11 +530,14 @@ const useSofiaNotifications = ({
   const delhiRoutineRef = useRef(delhiRoutine);
   const onProactiveRef = useRef(onProactiveMessage);
   const onNativeReplyRef = useRef(onNativeDirectReply);
+  const onIncomingCallRef = useRef(onIncomingCall);
+  const onMissedCallRef = useRef(onMissedCallEvent);
   const onErrorToastRef = useRef(onErrorToast);
   const nativeDeniedRef = useRef(false);
   const lastProactiveTextRef = useRef('');
   const lastActivityRef = useRef(_readStoredTimestamp(NOTIF_LAST_ACTIVE_KEY, Date.now()));
   const lastProactiveSentRef = useRef(_readStoredTimestamp(NOTIF_LAST_PROACTIVE_KEY, 0));
+  const lastAutoCallRef = useRef(_readStoredTimestamp(NOTIF_LAST_CALL_KEY, 0));
 
   prefsRef.current = prefs;
   unreadRef.current = unreadCount;
@@ -423,6 +547,8 @@ const useSofiaNotifications = ({
   delhiRoutineRef.current = delhiRoutine;
   onProactiveRef.current = onProactiveMessage;
   onNativeReplyRef.current = onNativeDirectReply;
+  onIncomingCallRef.current = onIncomingCall;
+  onMissedCallRef.current = onMissedCallEvent;
   onErrorToastRef.current = onErrorToast;
 
   const syncPrefsToNative = useCallback((nextPrefs) => {
@@ -434,6 +560,9 @@ const useSofiaNotifications = ({
           intervalMin: nextPrefs.intervalMin,
           sound: !!nextPrefs.sound,
           quietHours: !!nextPrefs.quietHours,
+          autoCallEnabled: !!nextPrefs.autoCallEnabled,
+          callIntervalMin: nextPrefs.callIntervalMin,
+          morningCallEnabled: !!nextPrefs.morningCallEnabled,
           companionName: companionNameRef.current || 'Sofia',
           gender: genderRef.current || 'girlfriend',
           mod: modRef.current || 'pyaari',
@@ -643,6 +772,14 @@ const useSofiaNotifications = ({
           if (onNativeReplyRef.current) {
             onNativeReplyRef.current(msg, { ts: ev.ts });
           }
+        } else if (ev.kind === 'incoming_call_answer') {
+          if (onIncomingCallRef.current) {
+            onIncomingCallRef.current({ autoAnswer: true, reason: msg || 'Wanted to talk to you', source: 'android_notif' });
+          }
+        } else if (ev.kind === 'incoming_call_missed') {
+          if (onMissedCallRef.current) {
+            onMissedCallRef.current({ kind: 'Voice', reason: msg || 'Check-in call', ts: ev.ts || Date.now() });
+          }
         }
       });
     } catch (e) {}
@@ -710,18 +847,38 @@ const useSofiaNotifications = ({
   useEffect(() => {
     const tick = () => {
       const activePrefs = prefsRef.current;
-      if (!activePrefs.enabled || !activePrefs.autoMsgEnabled || !(activePrefs.intervalMin > 0)) {
-        return;
-      }
-
-      const isHidden = typeof document !== 'undefined' && !!document.hidden;
-      // Inside Android APK while backgrounded, native AlarmManager handles proactive delivery.
-      if (_hasNativeNotifShow() && isHidden) return;
-
       const now = Date.now();
       const ist = _getIstClockInfo(new Date(now));
       const routine = delhiRoutineRef.current || (typeof getDelhiRoutine === 'function' ? getDelhiRoutine(new Date(now)) : null);
       const phase = (routine && routine.phase) || ist.phase;
+      const isHidden = typeof document !== 'undefined' && !!document.hidden;
+
+      // Optional proactive incoming voice call (foreground/web; APK background uses AlarmManager).
+      if (
+        activePrefs.enabled &&
+        !(activePrefs.quietHours && phase === 'sleeping') &&
+        !(isCallActiveRef && isCallActiveRef.current) &&
+        !(isHidden && _hasNativeNotifShow()) &&
+        onIncomingCallRef.current
+      ) {
+        const morningWindow = activePrefs.morningCallEnabled && ist.mins >= 450 && ist.mins <= 630 && _readStoredString(NOTIF_MORNING_CALL_KEY) !== ist.dateKey;
+        const idleCallDue = activePrefs.autoCallEnabled && activePrefs.callIntervalMin > 0 && (now - Math.max(lastActivityRef.current, lastAutoCallRef.current) >= activePrefs.callIntervalMin * 60000);
+        if (morningWindow || idleCallDue) {
+          lastAutoCallRef.current = now;
+          _writeStoredValue(NOTIF_LAST_CALL_KEY, now);
+          if (morningWindow) _writeStoredValue(NOTIF_MORNING_CALL_KEY, ist.dateKey);
+          const reason = morningWindow ? 'Morning check-in' : (phase === 'sleepy' ? 'Quick good night call' : 'Missing you — wanted to hear your voice');
+          onIncomingCallRef.current({ reason, phase, source: 'scheduler' });
+          return;
+        }
+      }
+
+      if (!activePrefs.enabled || !activePrefs.autoMsgEnabled || !(activePrefs.intervalMin > 0)) {
+        return;
+      }
+
+      // Inside Android APK while backgrounded, native AlarmManager handles proactive delivery.
+      if (_hasNativeNotifShow() && isHidden) return;
 
       if (activePrefs.quietHours && phase === 'sleeping') {
         return;

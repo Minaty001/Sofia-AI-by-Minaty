@@ -57,8 +57,34 @@ public class SofiaNotificationReceiver extends BroadcastReceiver {
             return;
         }
 
+        if (NotificationHelper.ACTION_PROACTIVE_CALL.equals(action)) {
+            JSONObject prefs = NotificationHelper.getPrefs(context);
+            if (!prefs.optBoolean("enabled", true)
+                || (!prefs.optBoolean("autoCallEnabled", false) && !prefs.optBoolean("morningCallEnabled", false))) {
+                return;
+            }
+            if (prefs.optBoolean("quietHours", true) && NotificationHelper.isQuietHourNow()) {
+                NotificationHelper.scheduleNextProactiveCall(context, true);
+                return;
+            }
+            String sender = prefs.optString("companionName", "Sofia");
+            NotificationHelper.showIncomingCallNotification(context, sender, "Wanted to hear your voice");
+            NotificationHelper.scheduleNextProactiveCall(context);
+            return;
+        }
+
+        if (NotificationHelper.ACTION_DECLINE_CALL.equals(action)
+            || NotificationHelper.ACTION_CALL_TIMEOUT.equals(action)) {
+            String sender = intent.getStringExtra(NotificationHelper.EXTRA_COMPANION_NAME);
+            String reason = intent.getStringExtra(NotificationHelper.EXTRA_CALL_REASON);
+            NotificationHelper.handleDeclineCall(context, sender, reason);
+            MainActivity.notifyLiveEvent();
+            return;
+        }
+
         if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
             NotificationHelper.scheduleNextProactive(context);
+            NotificationHelper.scheduleNextProactiveCall(context);
         }
     }
 }

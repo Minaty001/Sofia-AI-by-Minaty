@@ -46,8 +46,8 @@ const FREE_PROVIDERS = {
     signupUrl: 'https://pollinations.ai',
     defaultModel: 'openai-fast',
     models: [
-      { id: 'openai-fast', label: 'GPT Fast (Free, No Key)' },
-      { id: 'openai', label: 'OpenAI Balanced (Free, No Key)' },
+      { id: 'openai-fast', label: 'GPT Fast (Free, No Key)', quality: 'medium', speed: 'fast', vision: false, reasoning: false },
+      { id: 'openai', label: 'OpenAI Balanced (Free, No Key)', quality: 'medium', speed: 'normal', vision: false, reasoning: false },
     ],
   },
   groq: {
@@ -60,10 +60,10 @@ const FREE_PROVIDERS = {
     signupUrl: 'https://console.groq.com/keys',
     defaultModel: 'qwen/qwen3.8-27b',
     models: [
-      { id: 'qwen/qwen3.8-27b', label: 'Qwen 3.8 27B (131k, Fast)' },
-      { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B (Reasoning)' },
-      { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B (Fast Reasoning)' },
-      { id: 'allam-2-7b', label: 'ALLaM-2 7B (Compact)' },
+      { id: 'qwen/qwen3.8-27b', label: 'Qwen 3.8 27B (131k, Fast)', quality: 'high', speed: 'fast', vision: false, reasoning: true },
+      { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B (Reasoning)', quality: 'high', speed: 'normal', vision: false, reasoning: true },
+      { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B (Fast Reasoning)', quality: 'medium', speed: 'fast', vision: false, reasoning: true },
+      { id: 'allam-2-7b', label: 'ALLaM-2 7B (Compact)', quality: 'low', speed: 'fast', vision: false, reasoning: false },
     ],
   },
   openrouter: {
@@ -76,15 +76,15 @@ const FREE_PROVIDERS = {
     signupUrl: 'https://openrouter.ai/keys',
     defaultModel: 'google/gemma-4-31b-it:free',
     models: [
-      { id: 'google/gemma-4-31b-it:free', label: 'Gemma 4 31B (Free)' },
-      { id: 'google/gemma-4-26b-a4b-it:free', label: 'Gemma 4 26B A4B (Free)' },
-      { id: 'openrouter/free', label: 'OpenRouter Auto Free Router' },
-      { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', label: 'Nemotron 3 Ultra (Free)' },
-      { id: 'nvidia/nemotron-3.5-super-vl:free', label: 'Nemotron 3.5 Super VL (Free)' },
-      { id: 'nvidia/nemotron-3.5-lightning:free', label: 'Nemotron 3.5 Lightning (Free)' },
-      { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', label: 'Nemotron 3 Nano Reasoning (Free)' },
-      { id: 'meta/muse-ember-1.1:free', label: 'Meta Muse Ember 1.1 (Free)' },
-      { id: 'liquid/lfm-3-1.7b:free', label: 'Liquid LFM-3 1.7B (Free)' },
+      { id: 'google/gemma-4-31b-it:free', label: 'Gemma 4 31B (Free)', quality: 'high', speed: 'normal', vision: true, reasoning: false },
+      { id: 'google/gemma-4-26b-a4b-it:free', label: 'Gemma 4 26B A4B (Free)', quality: 'high', speed: 'fast', vision: true, reasoning: false },
+      { id: 'openrouter/free', label: 'OpenRouter Auto Free Router', quality: 'medium', speed: 'normal', vision: false, reasoning: false },
+      { id: 'nvidia/nemotron-3-ultra-550b-a55b:free', label: 'Nemotron 3 Ultra (Free)', quality: 'high', speed: 'slow', vision: false, reasoning: true },
+      { id: 'nvidia/nemotron-3.5-super-vl:free', label: 'Nemotron 3.5 Super VL (Free)', quality: 'high', speed: 'slow', vision: true, reasoning: true },
+      { id: 'nvidia/nemotron-3.5-lightning:free', label: 'Nemotron 3.5 Lightning (Free)', quality: 'medium', speed: 'fast', vision: false, reasoning: true },
+      { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free', label: 'Nemotron 3 Nano Reasoning (Free)', quality: 'high', speed: 'normal', vision: true, reasoning: true },
+      { id: 'meta/muse-ember-1.1:free', label: 'Meta Muse Ember 1.1 (Free)', quality: 'medium', speed: 'normal', vision: false, reasoning: false },
+      { id: 'liquid/lfm-3-1.7b:free', label: 'Liquid LFM-3 1.7B (Free)', quality: 'low', speed: 'fast', vision: false, reasoning: false },
     ],
   },
   opencode_zen: {
@@ -97,15 +97,15 @@ const FREE_PROVIDERS = {
     signupUrl: 'https://opencode.ai/zen',
     defaultModel: 'deepseek-v4.1-flash-free',
     models: [
-      { id: 'deepseek-v4.1-flash-free', label: 'DeepSeek V4.1 Flash (Free)' },
-      { id: 'mimo-v2.6-flash-free', label: 'MiMo V2.6 Flash (Free)' },
-      { id: 'nemotron-3.5-super-vl-free', label: 'Nemotron 3.5 Super VL (Free)' },
-      { id: 'nemotron-3.5-lightning-free', label: 'Nemotron 3.5 Lightning (Free)' },
-      { id: 'flint-40b-free', label: 'Flint 40B (Free)' },
-      { id: 'iceman-free', label: 'Iceman (Free)' },
-      { id: 'hy4-flash-free', label: 'Hy4 Flash (Free)' },
-      { id: 'muse-ember-1.1-free', label: 'Muse Ember 1.1 (Free)' },
-      { id: 'big-pickle', label: 'Big Pickle (Free Reasoning)' },
+      { id: 'deepseek-v4.1-flash-free', label: 'DeepSeek V4.1 Flash (Free)', quality: 'high', speed: 'fast', vision: false, reasoning: true },
+      { id: 'mimo-v2.6-flash-free', label: 'MiMo V2.6 Flash (Free)', quality: 'medium', speed: 'fast', vision: false, reasoning: false },
+      { id: 'nemotron-3.5-super-vl-free', label: 'Nemotron 3.5 Super VL (Free)', quality: 'high', speed: 'slow', vision: true, reasoning: true },
+      { id: 'nemotron-3.5-lightning-free', label: 'Nemotron 3.5 Lightning (Free)', quality: 'medium', speed: 'fast', vision: false, reasoning: true },
+      { id: 'flint-40b-free', label: 'Flint 40B (Free)', quality: 'high', speed: 'normal', vision: false, reasoning: false },
+      { id: 'iceman-free', label: 'Iceman (Free)', quality: 'medium', speed: 'normal', vision: false, reasoning: false },
+      { id: 'hy4-flash-free', label: 'Hy4 Flash (Free)', quality: 'medium', speed: 'fast', vision: false, reasoning: false },
+      { id: 'muse-ember-1.1-free', label: 'Muse Ember 1.1 (Free)', quality: 'medium', speed: 'normal', vision: false, reasoning: false },
+      { id: 'big-pickle', label: 'Big Pickle (Free Reasoning)', quality: 'high', speed: 'slow', vision: false, reasoning: true },
     ],
   },
   nvidia: {
@@ -118,15 +118,82 @@ const FREE_PROVIDERS = {
     signupUrl: 'https://build.nvidia.com/explore/discover',
     defaultModel: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
     models: [
-      { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', label: 'Nemotron 3 Nano Omni (Vision + Reasoning)' },
-      { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'Nemotron 3 Ultra' },
-      { id: 'nvidia/nemotron-3.5-super-vl-120b-a12b', label: 'Nemotron 3.5 Super VL (Vision)' },
-      { id: 'nvidia/nemotron-3.5-lightning-30b-a3b', label: 'Nemotron 3.5 Lightning' },
-      { id: 'nvidia/llama-3.1-nemotron-70b-instruct', label: 'Llama 3.1 Nemotron 70B' },
-      { id: 'nvidia/llama-3.1-nemotron-ultra-253b-v1', label: 'Llama 3.1 Nemotron Ultra 253B' },
+      { id: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning', label: 'Nemotron 3 Nano Omni (Vision + Reasoning)', quality: 'high', speed: 'normal', vision: true, reasoning: true },
+      { id: 'nvidia/nemotron-3-ultra-550b-a55b', label: 'Nemotron 3 Ultra', quality: 'high', speed: 'slow', vision: false, reasoning: true },
+      { id: 'nvidia/nemotron-3.5-super-vl-120b-a12b', label: 'Nemotron 3.5 Super VL (Vision)', quality: 'high', speed: 'slow', vision: true, reasoning: true },
+      { id: 'nvidia/nemotron-3.5-lightning-30b-a3b', label: 'Nemotron 3.5 Lightning', quality: 'medium', speed: 'fast', vision: false, reasoning: true },
+      { id: 'nvidia/llama-3.1-nemotron-70b-instruct', label: 'Llama 3.1 Nemotron 70B', quality: 'high', speed: 'normal', vision: false, reasoning: false },
+      { id: 'nvidia/llama-3.1-nemotron-ultra-253b-v1', label: 'Llama 3.1 Nemotron Ultra 253B', quality: 'high', speed: 'slow', vision: false, reasoning: true },
     ],
   },
 };
+
+function formatTierLabel(val) {
+  const s = String(val || '').toLowerCase();
+  if (!s) return '';
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function getSafeDeviceProfile(overrideProfile) {
+  if (overrideProfile && typeof overrideProfile === 'object' && overrideProfile.tier) {
+    return overrideProfile;
+  }
+  if (typeof window !== 'undefined' && window.LocalTinyTTS && typeof window.LocalTinyTTS.detectDeviceProfile === 'function') {
+    return window.LocalTinyTTS.detectDeviceProfile(overrideProfile || null);
+  }
+  if (typeof window !== 'undefined' && window.LocalTinyAI && typeof window.LocalTinyAI.detectDeviceProfile === 'function') {
+    return window.LocalTinyAI.detectDeviceProfile(overrideProfile || null);
+  }
+  return { ramGB: 4, availRamGB: null, cores: 4, wasmSimd: true, tier: 'balanced', networkType: 'unknown', saveData: false, source: 'browser' };
+}
+
+function recommendCloudModel(providerId, deviceProfile, opts = {}) {
+  const def = FREE_PROVIDERS[providerId];
+  if (!def || !Array.isArray(def.models) || def.models.length === 0) {
+    return { model: null, reason: 'No models available' };
+  }
+  const dev = getSafeDeviceProfile(deviceProfile);
+  const needsVision = Boolean(opts.needsVision);
+  const isCall = Boolean(opts.isCall);
+  const preferReasoning = Boolean(opts.preferReasoning);
+  const metered = Boolean(dev.saveData || dev.networkType === 'cellular');
+  const pool = needsVision ? def.models.filter((m) => m.vision) : def.models;
+  if (pool.length === 0) {
+    return { model: null, reason: 'No vision model on this provider' };
+  }
+
+  let best = pool[0];
+  let bestScore = -9999;
+  const qualityRank = { high: 3, medium: 2, low: 1 };
+  const speedRank = { fast: 3, normal: 2, slow: 1 };
+
+  pool.forEach((m) => {
+    let score = 0;
+    const q = qualityRank[m.quality] || 2;
+    const s = speedRank[m.speed] || 2;
+    if (isCall || metered || dev.tier === 'budget') {
+      score += s * 14 + q * 8;
+    } else if (dev.tier === 'flagship') {
+      score += q * 15 + s * 6;
+    } else {
+      score += q * 11 + s * 10;
+    }
+    if (preferReasoning && m.reasoning) score += 8;
+    if (needsVision && m.vision) score += 10;
+    if (m.id === def.defaultModel) score += 2;
+    if (score > bestScore) {
+      bestScore = score;
+      best = m;
+    }
+  });
+
+  const parts = [];
+  if (needsVision) parts.push('vision-ready');
+  if (isCall || metered || dev.tier === 'budget') parts.push(`${formatTierLabel(best.speed).toLowerCase()} response`);
+  else parts.push(`${formatTierLabel(best.quality).toLowerCase()} quality`);
+  if (dev.tier) parts.push(`${dev.tier} device`);
+  return { model: best, reason: parts.join(' · ') };
+}
 
 // Canonical mod keys: pyaari, nakhrewali, sorted, dilwali, softie, raatwali, brat
 // Backward-compatible aliases: friendly→pyaari, tsundere→nakhrewali, senpai→sorted, yandere→dilwali, dere→softie, emo→raatwali

@@ -280,6 +280,64 @@ const GiftTrayModal = ({ isOpen, onClose, companionName, giftNote, onChangeGiftN
   </ModalDialog>
 );
 
+// ─── Shared Model Quality/Speed Badges & Device Spec Summary ─────────
+const ModelRatingBadges = ({ quality, speed, recommended = false, vision = false, fitsDevice = true }) => {
+  const qKey = String(quality || '').toLowerCase();
+  const sKey = String(speed || '').toLowerCase();
+  const qualityCls = qKey === 'high'
+    ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/80 dark:text-emerald-200'
+    : qKey === 'medium'
+      ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/80 dark:text-amber-200'
+      : 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200';
+  const speedCls = sKey === 'fast'
+    ? 'bg-teal-100 text-teal-900 dark:bg-teal-950/80 dark:text-teal-200'
+    : sKey === 'normal'
+      ? 'bg-sky-100 text-sky-900 dark:bg-sky-950/80 dark:text-sky-200'
+      : 'bg-rose-100 text-rose-900 dark:bg-rose-950/80 dark:text-rose-200';
+
+  return (
+    <div className="flex items-center gap-1.5 flex-wrap">
+      {recommended && (
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#008069] dark:bg-[#00A884] text-white dark:text-[#0B141A] font-bold">
+          Recommended
+        </span>
+      )}
+      {qKey && (
+        <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${qualityCls}`}>
+          Quality: {formatTierLabel(qKey)}
+        </span>
+      )}
+      {sKey && (
+        <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${speedCls}`}>
+          Speed: {formatTierLabel(sKey)}
+        </span>
+      )}
+      {vision && (
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-900 dark:bg-cyan-950/80 dark:text-cyan-200 font-semibold">
+          Vision
+        </span>
+      )}
+      {!fitsDevice && (
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-950/80 dark:text-amber-200 font-semibold">
+          Heavy for device
+        </span>
+      )}
+    </div>
+  );
+};
+
+function formatDeviceSummary(dev) {
+  if (!dev) return '4 GB RAM · 4 cores · Balanced';
+  const parts = [`${dev.ramGB} GB RAM`];
+  if (typeof dev.availRamGB === 'number') parts.push(`${dev.availRamGB} GB free`);
+  parts.push(`${dev.cores} cores`);
+  if (dev.networkType && dev.networkType !== 'unknown') {
+    parts.push(dev.networkType === 'wifi' ? 'Wi-Fi' : dev.networkType === 'cellular' ? 'Mobile Data' : 'Offline');
+  }
+  if (dev.tier) parts.push(formatTierLabel(dev.tier));
+  return parts.join(' · ');
+}
+
 // ─── Settings & Free Providers Modal ────────────────────────────────
 const SettingsModal = ({
   isOpen,
@@ -322,8 +380,56 @@ const SettingsModal = ({
   onOpenTinyTts,
   tinyTtsStatus,
   notifProps,
+  onTestIncomingCall = null,
   onSave,
-}) => (
+}) => {
+  const deviceProfile = getSafeDeviceProfile();
+  const formatModelOpt = (m, recId) => {
+    const parts = [];
+    if (m.quality) parts.push(formatTierLabel(m.quality));
+    if (m.speed) parts.push(formatTierLabel(m.speed));
+    if (m.id === recId) parts.push('Recommended');
+    return parts.length > 0 ? `${m.label} — ${parts.join(' · ')}` : m.label;
+  };
+  const renderModelRecommendation = (providerId, selectedModelId, onSelectModel) => {
+    const def = FREE_PROVIDERS[providerId];
+    if (!def) return null;
+    const rec = recommendCloudModel(providerId, deviceProfile, {
+      needsVision: providerId === 'nvidia',
+      preferReasoning: tempThinkingMode,
+    });
+    const selected = def.models.find((m) => m.id === selectedModelId) || def.models[0];
+    const recId = rec.model ? rec.model.id : '';
+    const isRecSelected = Boolean(selected && recId && selected.id === recId);
+    return (
+      <div className="space-y-2 pt-1">
+        {selected && (
+          <ModelRatingBadges
+            quality={selected.quality}
+            speed={selected.speed}
+            recommended={isRecSelected}
+            vision={Boolean(selected.vision)}
+          />
+        )}
+        {rec.model && !isRecSelected && (
+          <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/80 dark:bg-[#111B21]/60 border border-slate-200 dark:border-[#2A3942]">
+            <p className="text-[11px] text-[#3B4A54] dark:text-[#D1D7DB] min-w-0">
+              Suggested for this device: <span className="font-bold text-[#111B21] dark:text-[#E9EDEF]">{rec.model.label}</span> ({rec.reason})
+            </p>
+            <button
+              type="button"
+              onClick={() => onSelectModel(rec.model.id)}
+              className="shrink-0 min-h-[44px] px-3 rounded-lg bg-[#008069] dark:bg-[#00A884] text-white dark:text-[#0B141A] text-[11px] font-bold btn-press"
+            >
+              Use Recommended
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
   <ModalDialog isOpen={isOpen} onClose={onClose} titleId="settings-modal-title" maxWidth="max-w-lg">
     <div className="flex items-center justify-between border-b border-slate-200 dark:border-[#2A3942] pb-3 mb-4 shrink-0">
       <div>
@@ -331,7 +437,7 @@ const SettingsModal = ({
           Settings & Free AI
         </h2>
         <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-          Local Server, Direct Cloud (APK), or Offline Brain
+          Local Server, Direct Cloud (APK), or Offline Brain · v3.1.1
         </p>
       </div>
       <button
@@ -439,11 +545,19 @@ const SettingsModal = ({
 
       {(tempMode === 'direct' || tempMode === 'backend') && (
         <div className="space-y-3 p-3.5 rounded-2xl bg-[#F0F2F5] dark:bg-[#202C33] border border-slate-200 dark:border-[#2A3942]">
-          <span className="text-xs font-bold uppercase tracking-wider text-[#008069] dark:text-[#00A884] block">
-            Free API Provider
-          </span>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#008069] dark:text-[#00A884] block">
+              Free API Provider
+            </span>
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white dark:bg-[#111B21] text-[#3B4A54] dark:text-[#D1D7DB] border border-slate-200 dark:border-[#2A3942]">
+              {formatDeviceSummary(deviceProfile)}
+            </span>
+          </div>
           <div className="grid grid-cols-2 gap-1.5">
-            {Object.values(FREE_PROVIDERS).map((p) => (
+            {Object.values(FREE_PROVIDERS).map((p) => {
+              const pHealth = backendProvidersInfo && backendProvidersInfo.health && backendProvidersInfo.health[p.id];
+              const cooling = Boolean(tempMode === 'backend' && pHealth && pHealth.cooldown_sec > 0);
+              return (
               <button
                 key={p.id}
                 type="button"
@@ -454,10 +568,14 @@ const SettingsModal = ({
                     : 'border-slate-200 dark:border-[#2A3942] text-[#111B21] dark:text-[#D1D7DB] hover:bg-white/60 dark:hover:bg-[#2A3942]/60'
                 }`}
               >
-                <div className="text-xs font-bold">{p.name}</div>
+                <div className="text-xs font-bold flex items-center justify-between gap-1">
+                  <span>{p.name}</span>
+                  {cooling && <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300">Cooldown</span>}
+                </div>
                 <div className="text-[11px] opacity-85">{p.badge}</div>
               </button>
-            ))}
+              );
+            })}
           </div>
 
           {tempApiProvider === 'pollinations' && (
@@ -472,10 +590,12 @@ const SettingsModal = ({
                 onChange={(e) => setTempPollinationsModel(e.target.value)}
                 className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               >
-                {FREE_PROVIDERS.pollinations.models.map((m) => (
-                  <option key={m.id} value={m.id}>{m.label}</option>
-                ))}
+                {FREE_PROVIDERS.pollinations.models.map((m) => {
+                  const recId = recommendCloudModel('pollinations', deviceProfile, { preferReasoning: tempThinkingMode }).model?.id || '';
+                  return <option key={m.id} value={m.id}>{formatModelOpt(m, recId)}</option>;
+                })}
               </select>
+              {renderModelRecommendation('pollinations', tempPollinationsModel, setTempPollinationsModel)}
             </div>
           )}
 
@@ -499,10 +619,12 @@ const SettingsModal = ({
                 onChange={(e) => setTempGroqModel(e.target.value)}
                 className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               >
-                {FREE_PROVIDERS.groq.models.map((m) => (
-                  <option key={m.id} value={m.id}>{m.label}</option>
-                ))}
+                {FREE_PROVIDERS.groq.models.map((m) => {
+                  const recId = recommendCloudModel('groq', deviceProfile, { preferReasoning: tempThinkingMode }).model?.id || '';
+                  return <option key={m.id} value={m.id}>{formatModelOpt(m, recId)}</option>;
+                })}
               </select>
+              {renderModelRecommendation('groq', tempGroqModel, setTempGroqModel)}
             </div>
           )}
 
@@ -524,10 +646,12 @@ const SettingsModal = ({
                 onChange={(e) => setTempOpenrouterModel(e.target.value)}
                 className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               >
-                {FREE_PROVIDERS.openrouter.models.map((m) => (
-                  <option key={m.id} value={m.id}>{m.label}</option>
-                ))}
+                {FREE_PROVIDERS.openrouter.models.map((m) => {
+                  const recId = recommendCloudModel('openrouter', deviceProfile, { preferReasoning: tempThinkingMode }).model?.id || '';
+                  return <option key={m.id} value={m.id}>{formatModelOpt(m, recId)}</option>;
+                })}
               </select>
+              {renderModelRecommendation('openrouter', tempOpenrouterModel, setTempOpenrouterModel)}
             </div>
           )}
 
@@ -549,10 +673,12 @@ const SettingsModal = ({
                 onChange={(e) => setTempOpencodeZenModel(e.target.value)}
                 className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               >
-                {FREE_PROVIDERS.opencode_zen.models.map((m) => (
-                  <option key={m.id} value={m.id}>{m.label}</option>
-                ))}
+                {FREE_PROVIDERS.opencode_zen.models.map((m) => {
+                  const recId = recommendCloudModel('opencode_zen', deviceProfile, { preferReasoning: tempThinkingMode }).model?.id || '';
+                  return <option key={m.id} value={m.id}>{formatModelOpt(m, recId)}</option>;
+                })}
               </select>
+              {renderModelRecommendation('opencode_zen', tempOpencodeZenModel, setTempOpencodeZenModel)}
             </div>
           )}
 
@@ -574,10 +700,12 @@ const SettingsModal = ({
                 onChange={(e) => setTempNvidiaModel(e.target.value)}
                 className="w-full text-base sm:text-xs px-3 py-2.5 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#2A3942] text-[#111B21] dark:text-[#E9EDEF]"
               >
-                {FREE_PROVIDERS.nvidia.models.map((m) => (
-                  <option key={m.id} value={m.id}>{m.label}</option>
-                ))}
+                {FREE_PROVIDERS.nvidia.models.map((m) => {
+                  const recId = recommendCloudModel('nvidia', deviceProfile, { needsVision: true, preferReasoning: tempThinkingMode }).model?.id || '';
+                  return <option key={m.id} value={m.id}>{formatModelOpt(m, recId)}</option>;
+                })}
               </select>
+              {renderModelRecommendation('nvidia', tempNvidiaModel, setTempNvidiaModel)}
               <p className="text-xs text-cyan-700 dark:text-cyan-300 font-medium">
                 Auto-selected for video calls & image sharing (Nemotron 3 Nano Omni)
               </p>
@@ -732,14 +860,84 @@ const SettingsModal = ({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={notifProps.sendTestNotification}
-            className="w-full min-h-[44px] rounded-xl border border-[#008069]/50 dark:border-[#00A884]/60 text-xs font-bold text-[#008069] dark:text-[#00A884] hover:bg-white dark:hover:bg-[#2A3942] flex items-center justify-center gap-2 btn-press"
-          >
-            <Icon name="send" className="w-4 h-4" />
-            <span>Send Test Notification</span>
-          </button>
+          <div className="border-t border-slate-200 dark:border-[#2A3942] pt-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF]">Auto Voice Calls (Opt-in)</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!!notifProps.prefs.autoCallEnabled}
+                aria-label="Toggle auto voice calls"
+                onClick={() => notifProps.updatePrefs({ autoCallEnabled: !notifProps.prefs.autoCallEnabled })}
+                className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${notifProps.prefs.autoCallEnabled ? 'bg-[#008069] dark:bg-[#00A884]' : 'bg-slate-300 dark:bg-[#374248]'}`}
+              >
+                <div className={`w-5 h-5 rounded-full bg-white transition-transform ${notifProps.prefs.autoCallEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+              </button>
+            </div>
+
+            <div>
+              <label htmlFor="cfg-call-interval" className="text-xs font-semibold block mb-1 text-[#111B21] dark:text-[#E9EDEF]">Call After Idle</label>
+              <select
+                id="cfg-call-interval"
+                value={notifProps.prefs.callIntervalMin}
+                onChange={(e) => notifProps.updatePrefs({ callIntervalMin: Number(e.target.value) || 0 })}
+                className="w-full min-h-[44px] text-base sm:text-xs px-3 py-2 rounded-xl border border-slate-300 dark:border-[#2A3942] bg-white dark:bg-[#111B21] text-[#111B21] dark:text-[#E9EDEF]"
+              >
+                {CALL_INTERVAL_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>{opt.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF]">Morning Check-In Call (IST)</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!!notifProps.prefs.morningCallEnabled}
+                aria-label="Toggle morning check-in call"
+                onClick={() => notifProps.updatePrefs({ morningCallEnabled: !notifProps.prefs.morningCallEnabled })}
+                className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${notifProps.prefs.morningCallEnabled ? 'bg-[#008069] dark:bg-[#00A884]' : 'bg-slate-300 dark:bg-[#374248]'}`}
+              >
+                <div className={`w-5 h-5 rounded-full bg-white transition-transform ${notifProps.prefs.morningCallEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF]">Auto-Call When Asked in Chat</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!!notifProps.prefs.callFromChatEnabled}
+                aria-label="Toggle auto-call from chat"
+                onClick={() => notifProps.updatePrefs({ callFromChatEnabled: !notifProps.prefs.callFromChatEnabled })}
+                className={`w-12 h-7 rounded-full p-1 transition-colors shrink-0 ${notifProps.prefs.callFromChatEnabled ? 'bg-[#008069] dark:bg-[#00A884]' : 'bg-slate-300 dark:bg-[#374248]'}`}
+              >
+                <div className={`w-5 h-5 rounded-full bg-white transition-transform ${notifProps.prefs.callFromChatEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={notifProps.sendTestNotification}
+              className="w-full min-h-[44px] rounded-xl border border-[#008069]/50 dark:border-[#00A884]/60 text-xs font-bold text-[#008069] dark:text-[#00A884] hover:bg-white dark:hover:bg-[#2A3942] flex items-center justify-center gap-2 btn-press"
+            >
+              <Icon name="send" className="w-4 h-4" />
+              <span>Send Test Notification</span>
+            </button>
+            {onTestIncomingCall && (
+              <button
+                type="button"
+                onClick={() => { onClose(); onTestIncomingCall(); }}
+                className="w-full min-h-[44px] rounded-xl bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A] text-xs font-bold flex items-center justify-center gap-2 btn-press"
+              >
+                <Icon name="phone" className="w-4 h-4" />
+                <span>Test Incoming Call</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -753,7 +951,8 @@ const SettingsModal = ({
       </button>
     </div>
   </ModalDialog>
-);
+  );
+};
 
 // ─── Edit Profile Modal ─────────────────────────────────────────────
 const EditProfileModal = ({
@@ -888,6 +1087,8 @@ const CallOverlayModal = ({
   companionAvatar,
   companionName,
   callStatus,
+  callDirection = 'outgoing',
+  callReason = '',
   callPhase,
   callTime,
   isMuted,
@@ -907,17 +1108,23 @@ const CallOverlayModal = ({
   onToggleSpeaker,
   onToggleVideo,
   onSendCallText,
+  onAnswerCall = null,
+  onDeclineCall = null,
   onEndCall,
 }) => {
   const [quickSay, setQuickSay] = useState('');
   const callPanelRef = useRef(null);
-  useFocusTrap(!!activeCall, callPanelRef, onEndCall);
+  const dismissCall = callStatus === 'Incoming' && onDeclineCall ? () => onDeclineCall({ sendMissed: false }) : onEndCall;
+  useFocusTrap(!!activeCall, callPanelRef, dismissCall);
   if (!activeCall) return null;
 
+  const isIncoming = callStatus === 'Incoming';
   const formatted = `${String(Math.floor(callTime / 60)).padStart(2, '0')}:${String(callTime % 60).padStart(2, '0')}`;
-  const phaseLabel = callStatus !== 'Connected'
-    ? callStatus
-    : callPhase === 'speaking'
+  const phaseLabel = isIncoming
+    ? (callReason || 'Incoming voice call')
+    : callStatus !== 'Connected'
+      ? callStatus
+      : callPhase === 'speaking'
       ? `${companionName} speaking · tap orb to interrupt`
       : callPhase === 'thinking'
         ? `${companionName} thinking...`
@@ -968,7 +1175,7 @@ const CallOverlayModal = ({
         <div className="flex flex-wrap items-center gap-1.5 text-left">
           <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-[#D9FDD3] font-semibold">
             <span className={`w-2 h-2 rounded-full ${callStatus === 'Connected' ? 'bg-[#00A884]' : 'bg-amber-400 animate-pulse'}`} />
-            <span>{activeCall} Call · {callStatus === 'Connected' ? formatted : 'Ringing'}</span>
+            <span>{isIncoming ? `Incoming ${activeCall} Call` : `${activeCall} Call · ${callStatus === 'Connected' ? formatted : 'Ringing'}`}</span>
           </span>
           <div className="inline-flex rounded-full bg-white/10 p-0.5" role="group" aria-label="Speech language">
             {SPEECH_LANG_OPTIONS.map((opt) => (
@@ -1116,6 +1323,45 @@ const CallOverlayModal = ({
       </div>
 
       {/* Bottom Call Controls (Android 48dp+ Safe Spacing) */}
+      {isIncoming ? (
+        <div className="flex items-center justify-center gap-6 pt-3">
+          <button
+            type="button"
+            onClick={() => (onDeclineCall ? onDeclineCall({ sendMissed: false }) : onEndCall())}
+            aria-label="Decline call"
+            className="flex flex-col items-center gap-1.5 btn-press"
+          >
+            <span className="w-16 h-16 rounded-full bg-red-600 hover:bg-red-700 text-white flex items-center justify-center shadow-lg">
+              <Icon name="phoneOff" className="w-7 h-7" />
+            </span>
+            <span className="text-xs font-semibold text-white/90">Decline</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => (onDeclineCall ? onDeclineCall({ sendMissed: false, openMessage: true }) : onEndCall())}
+            aria-label="Message instead"
+            className="flex flex-col items-center gap-1.5 btn-press"
+          >
+            <span className="w-14 h-14 rounded-full bg-white/15 border border-white/25 text-white flex items-center justify-center">
+              <Icon name="message" className="w-6 h-6" />
+            </span>
+            <span className="text-xs font-semibold text-white/85">Message</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onAnswerCall && onAnswerCall()}
+            aria-label="Answer call"
+            className="flex flex-col items-center gap-1.5 btn-press"
+          >
+            <span className="w-16 h-16 rounded-full bg-[#00A884] hover:bg-[#06CF9C] text-[#0B141A] flex items-center justify-center shadow-lg animate-pulse">
+              <Icon name="phone" className="w-7 h-7" />
+            </span>
+            <span className="text-xs font-semibold text-emerald-300">Answer</span>
+          </button>
+        </div>
+      ) : (
       <div className="flex items-center justify-center gap-4 pt-3">
         <button
           type="button"
@@ -1162,6 +1408,7 @@ const CallOverlayModal = ({
           <Icon name="phoneOff" className="w-6 h-6" />
         </button>
       </div>
+      )}
     </div>
   );
 };
@@ -1198,7 +1445,11 @@ const TinyAiModal = ({
   onLoadLocalFile,
 }) => {
   const [customUrl, setCustomUrl] = useState('');
-  const catalog = (window.LocalTinyAI && window.LocalTinyAI.CATALOG) || [];
+  const rawCatalog = (window.LocalTinyAI && window.LocalTinyAI.CATALOG) || [];
+  const rec = (typeof window !== 'undefined' && window.LocalTinyAI && typeof window.LocalTinyAI.recommendModels === 'function')
+    ? window.LocalTinyAI.recommendModels({ preferHinglish: true })
+    : { device: getSafeDeviceProfile(), models: rawCatalog, bestMatch: null };
+  const catalog = rec.models || rawCatalog;
   const cachedSet = new Set((cachedModels || []).map((c) => c.url));
 
   return (
@@ -1227,7 +1478,7 @@ const TinyAiModal = ({
         <div className="rounded-2xl p-3.5 bg-[#F0F2F5] dark:bg-[#202C33] border border-slate-200 dark:border-[#2A3942] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-xs font-bold uppercase tracking-wider text-[#008069] dark:text-[#00A884]">
-              Engine Status
+              Engine · {formatDeviceSummary(rec.device)}{rec.device && rec.device.wasmSimd ? ' · SIMD' : ''}
             </div>
             <div className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF] truncate mt-0.5">
               {tinyAiStatus?.loaded
@@ -1286,23 +1537,26 @@ const TinyAiModal = ({
         {/* Verified 10M–500M GGUF Catalog */}
         <div className="space-y-2.5">
           <div className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-plum-200">
-            Verified Tiny Models (10M–500M Parameters)
+            Tiny Models (Sorted for Your Device)
           </div>
           {catalog.map((m) => {
             const isCached = cachedSet.has(m.url);
             const isLoaded = tinyAiStatus?.loaded && tinyAiStatus?.url === m.url;
             const isBusy = downloadingId === m.id;
+            const fitsDevice = m.fitsDevice !== false;
             return (
               <div
                 key={m.id}
                 className={`p-3.5 rounded-2xl border transition-colors ${
                   isLoaded
                     ? 'border-[#008069] dark:border-[#00A884] bg-[#D9FDD3]/40 dark:bg-[#005C4B]/30'
-                    : 'border-slate-200 dark:border-[#2A3942] bg-white dark:bg-[#202C33]'
+                    : m.recommended
+                      ? 'border-[#008069]/60 dark:border-[#00A884]/70 bg-white dark:bg-[#202C33]'
+                      : 'border-slate-200 dark:border-[#2A3942] bg-white dark:bg-[#202C33]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-sm font-bold text-[#111B21] dark:text-[#E9EDEF]">{m.name}</span>
                       <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F0F2F5] dark:bg-[#2A3942] text-[#3B4A54] dark:text-[#D1D7DB] font-semibold">
@@ -1314,8 +1568,14 @@ const TinyAiModal = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-xs mt-1" style={{ color: 'var(--color-text-secondary)' }}>
-                      {m.desc} ({m.sizeMB} MB)
+                    <ModelRatingBadges
+                      quality={m.quality}
+                      speed={m.speed}
+                      recommended={Boolean(m.recommended)}
+                      fitsDevice={fitsDevice}
+                    />
+                    <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+                      {m.desc} ({m.sizeMB} MB{m.recommendReason ? ` · ${m.recommendReason}` : ''})
                     </p>
                   </div>
                 </div>
@@ -1481,7 +1741,7 @@ const TinyTtsModal = ({
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="text-xs font-bold uppercase tracking-wider text-[#008069] dark:text-[#00A884]">
-                Voice Engine · {rec.device.ramGB} GB RAM · {rec.device.cores} Cores {rec.device.wasmSimd ? '· SIMD' : ''}
+                Voice Engine · {formatDeviceSummary(rec.device)}{rec.device && rec.device.wasmSimd ? ' · SIMD' : ''}
               </div>
               <div className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF] truncate mt-0.5">
                 {tinyTtsStatus?.loaded
@@ -1573,14 +1833,9 @@ const TinyTtsModal = ({
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="text-sm font-bold text-[#111B21] dark:text-[#E9EDEF]">{v.name}</span>
-                      {v.recommended && (
-                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#008069] dark:bg-[#00A884] text-white dark:text-[#0B141A] font-bold">
-                          Recommended
-                        </span>
-                      )}
                       <span className="text-[11px] px-2 py-0.5 rounded-full bg-[#F0F2F5] dark:bg-[#2A3942] text-[#3B4A54] dark:text-[#D1D7DB] font-semibold">
                         {v.langLabel}
                       </span>
@@ -1590,7 +1845,13 @@ const TinyTtsModal = ({
                         </span>
                       )}
                     </div>
-                    <p className="text-xs mt-1" style={{ color: 'var(--color-text-secondary)' }}>
+                    <ModelRatingBadges
+                      quality={v.quality}
+                      speed={v.speed}
+                      recommended={Boolean(v.recommended)}
+                      fitsDevice={rec.device.ramGB >= v.minRamGB && rec.device.cores >= v.minCores && !rec.device.lowMemory}
+                    />
+                    <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
                       {v.desc} ({v.sizeMB} MB · {v.recommendReason})
                     </p>
                   </div>

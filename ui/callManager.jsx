@@ -255,13 +255,17 @@ const useCallSession = ({
   companionName,
   currentGenderMode,
   onGenerateCallReply,
+  onGenerateCallOpener,
   onCallTranscriptTurn,
+  onCallLogEvent,
   onCallSummary,
   onErrorToast,
 }) => {
   const [activeCall, setActiveCall] = useState(null); // 'Voice' | 'Video' | null
-  const [callStatus, setCallStatus] = useState('Idle'); // 'Calling...' | 'Connected'
-  const [callPhase, setCallPhase] = useState('ringing'); // 'ringing' | 'listening' | 'thinking' | 'speaking' | 'muted' | 'paused' | 'permission_needed' | 'unavailable'
+  const [callStatus, setCallStatus] = useState('Idle'); // 'Calling...' | 'Incoming' | 'Connected'
+  const [callDirection, setCallDirection] = useState('outgoing'); // 'outgoing' | 'incoming'
+  const [callReason, setCallReason] = useState('');
+  const [callPhase, setCallPhase] = useState('ringing'); // 'ringing' | 'incoming' | 'listening' | 'thinking' | 'speaking' | 'muted' | 'paused' | 'permission_needed' | 'unavailable'
   const [callTime, setCallTime] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [speakerOn, setSpeakerOn] = useState(true);
@@ -279,6 +283,8 @@ const useCallSession = ({
   const ringAudioCtxRef = useRef(null);
   const ringIntervalRef = useRef(null);
   const connectTimerRef = useRef(null);
+  const missedTimerRef = useRef(null);
+  const ringVibrateTimerRef = useRef(null);
   const durationIntervalRef = useRef(null);
   const captureStopRef = useRef(null);
   const listenRetryTimerRef = useRef(null);
@@ -290,6 +296,7 @@ const useCallSession = ({
   const vadStreamRef = useRef(null);
   const vadTimerRef = useRef(null);
   const vadHitsRef = useRef(0);
+  const pendingOpenerRef = useRef('');
 
   // Capture current video frame as compact base64 JPEG from callVideoRef
   const captureVideoFrame = useCallback(() => {
@@ -325,6 +332,8 @@ const useCallSession = ({
 
   const activeCallRef = useRef(null);
   const callStatusRef = useRef('Idle');
+  const callDirectionRef = useRef('outgoing');
+  const callReasonRef = useRef('');
   const callPhaseRef = useRef('ringing');
   const isMutedRef = useRef(false);
   const speakerOnRef = useRef(true);
@@ -335,6 +344,8 @@ const useCallSession = ({
 
   activeCallRef.current = activeCall;
   callStatusRef.current = callStatus;
+  callDirectionRef.current = callDirection;
+  callReasonRef.current = callReason;
   callPhaseRef.current = callPhase;
   isMutedRef.current = isMuted;
   speakerOnRef.current = speakerOn;
@@ -350,7 +361,46 @@ const useCallSession = ({
     }
   }, []);
 
+  const stopIncomingVibration = useCallback(() => {
+    if (ringVibrateTimerRef.current) {
+      clearInterval(ringVibrateTimerRef.current);
+      ringVibrateTimerRef.current = null;
+    }
+    try {
+      if (typeof window !== 'undefined' && window.SofiaAndroid && typeof window.SofiaAndroid.stopRingVibrate === 'function') {
+        window.SofiaAndroid.stopRingVibrate();
+      }
+    } catch (e) {}
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(0);
+      }
+    } catch (e) {}
+  }, []);
+
+  const startIncomingVibration = useCallback(() => {
+    stopIncomingVibration();
+    try {
+      if (typeof window !== 'undefined' && window.SofiaAndroid && typeof window.SofiaAndroid.startRingVibrate === 'function') {
+        window.SofiaAndroid.startRingVibrate();
+        return;
+      }
+    } catch (e) {}
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate([450, 300, 450]);
+        ringVibrateTimerRef.current = setInterval(() => {
+          try { navigator.vibrate([450, 300, 450]); } catch (e) {}
+        }, 1800);
+      }
+    } catch (e) {}
+  }, [stopIncomingVibration]);
+
   const stopRingAudio = useCallback(() => {
+    if (missedTimerRef.current) {
+      clearTimeout(missedTimerRef.current);
+      missedTimerRef.current = null;
+    }
     if (ringIntervalRef.current) {
       clearInterval(ringIntervalRef.current);
       ringIntervalRef.current = null;
@@ -359,6 +409,50 @@ const useCallSession = ({
       try { ringAudioCtxRef.current.close(); } catch (e) {}
       ringAudioCtxRef.current = null;
     }
+    stopIncomingVibration();
+  }, [stopIncomingVibration]);
+
+  const playIncomingRingtone = useCallback(() => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      ringAudioCtxRef.current = ctx;
+      if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+        const res = ctx.resume();
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      }
+      const playChime = () => {
+        try {
+          if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+            const res = ctx.resume();
+            if (res && typeof res.catch === 'function') res.catch(() => {});
+          }
+          const now = ctx.currentTime;
+          [
+            { freq: 659.25, t: 0, dur: 0.18 },
+            { freq: 783.99, t: 0.18, dur: 0.18 },
+            { freq: 1046.5, t: 0.36, dur: 0.32 },
+            { freq: 783.99, t: 0.78, dur: 0.18 },
+            { freq: 1046.5, t: 0.96, dur: 0.34 },
+          ].forEach((n) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(n.freq, now + n.t);
+            gain.gain.setValueAtTime(0.0001, now + n.t);
+            gain.gain.exponentialRampToValueAtTime(0.055, now + n.t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.dur);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + n.t);
+            osc.stop(now + n.t + n.dur + 0.03);
+          });
+        } catch (e) {}
+      };
+      playChime();
+      ringIntervalRef.current = setInterval(playChime, 2400);
+    } catch (e) {}
   }, []);
 
   const stopBargeInMonitor = useCallback(() => {
@@ -793,8 +887,29 @@ const useCallSession = ({
     startListening();
   }, [startListening, stopSpeaking]);
 
+  const resolveCallOpener = useCallback(async (direction, reason) => {
+    const preset = (pendingOpenerRef.current || '').trim();
+    pendingOpenerRef.current = '';
+    if (preset) return preset;
+    const fallback = currentGenderMode === 'boyfriend'
+      ? (direction === 'incoming' ? 'Heyy! Free ho? Bas tumhari aawaz sunne ka mann tha.' : 'Heyy! Good hearing your voice—din kaisa ja raha hai?')
+      : (direction === 'incoming' ? 'Heyy! Free ho? Bas tumhari aawaz sunne ka mann tha.' : 'Heyy! Finally called me? Miss kar rahi thi tumhari aawaz.');
+    if (typeof onGenerateCallOpener !== 'function') return fallback;
+    try {
+      const raced = await Promise.race([
+        Promise.resolve(onGenerateCallOpener({ direction, reason })),
+        new Promise((resolve) => setTimeout(() => resolve(''), 1800)),
+      ]);
+      return (typeof raced === 'string' && raced.trim()) ? raced.trim() : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }, [currentGenderMode, onGenerateCallOpener]);
+
   const endCall = useCallback(() => {
     const kind = activeCallRef.current;
+    const dir = callDirectionRef.current;
+    const reason = callReasonRef.current;
     const dur = callTimeRef.current;
     const wasConnected = callStatusRef.current === 'Connected';
     callSessionIdRef.current += 1;
@@ -812,11 +927,18 @@ const useCallSession = ({
     stopListening();
     stopSpeaking();
     stopCallVideo();
+    try {
+      if (typeof window !== 'undefined' && window.SofiaAndroid && typeof window.SofiaAndroid.clearIncomingCallNotification === 'function') {
+        window.SofiaAndroid.clearIncomingCallNotification();
+      }
+    } catch (e) {}
     busyTurnRef.current = false;
     emptyRetryCountRef.current = 0;
 
     setActiveCall(null);
     setCallStatus('Idle');
+    setCallDirection('outgoing');
+    setCallReason('');
     setCallPhase('ringing');
     setCallTime(0);
     setIsMuted(false);
@@ -824,21 +946,150 @@ const useCallSession = ({
     setCompanionLine('');
     setSpeechStatusMsg('');
 
-    if (wasConnected && kind && onCallSummary) {
-      const fmt = `${String(Math.floor(dur / 60)).padStart(2, '0')}:${String(dur % 60).padStart(2, '0')}`;
-      onCallSummary(`${kind} call ended · ${fmt}`);
+    if (wasConnected && kind) {
+      if (onCallLogEvent) {
+        onCallLogEvent({ kind, status: 'completed', duration: dur, direction: dir, reason });
+      }
+      if (onCallSummary) {
+        const fmt = `${String(Math.floor(dur / 60)).padStart(2, '0')}:${String(dur % 60).padStart(2, '0')}`;
+        onCallSummary(`${kind} call ended · ${fmt}`);
+      }
     }
-  }, [onCallSummary, stopCallVideo, stopListening, stopRingAudio, stopSpeaking]);
+  }, [onCallLogEvent, onCallSummary, stopCallVideo, stopListening, stopRingAudio, stopSpeaking]);
 
-  const startCall = useCallback((kind = 'Voice') => {
-    if (activeCallRef.current) return;
+  const declineIncomingCall = useCallback((opts = {}) => {
+    const kind = activeCallRef.current || 'Voice';
+    const reason = callReasonRef.current;
+    const sendMissed = Boolean(opts.sendMissed);
+    callSessionIdRef.current += 1;
+    if (connectTimerRef.current) {
+      clearTimeout(connectTimerRef.current);
+      connectTimerRef.current = null;
+    }
+    if (durationIntervalRef.current) {
+      clearInterval(durationIntervalRef.current);
+      durationIntervalRef.current = null;
+    }
+    stopRingAudio();
+    stopListening();
+    stopSpeaking();
+    stopCallVideo();
+    try {
+      if (typeof window !== 'undefined' && window.SofiaAndroid && typeof window.SofiaAndroid.clearIncomingCallNotification === 'function') {
+        window.SofiaAndroid.clearIncomingCallNotification();
+      }
+    } catch (e) {}
+    busyTurnRef.current = false;
+    emptyRetryCountRef.current = 0;
+    pendingOpenerRef.current = '';
+    setActiveCall(null);
+    setCallStatus('Idle');
+    setCallDirection('outgoing');
+    setCallReason('');
+    setCallPhase('ringing');
+    setCallTime(0);
+    setIsMuted(false);
+    setLiveTranscript('');
+    setCompanionLine('');
+    setSpeechStatusMsg('');
+    if (onCallLogEvent) {
+      onCallLogEvent({ kind, status: sendMissed ? 'missed' : 'declined', duration: 0, direction: 'incoming', reason });
+    }
+    if (onCallSummary && sendMissed) {
+      onCallSummary(`Missed ${kind.toLowerCase()} call from ${companionName || 'Sofia'}`);
+    }
+  }, [companionName, onCallLogEvent, onCallSummary, stopCallVideo, stopListening, stopRingAudio, stopSpeaking]);
+
+  const answerIncomingCall = useCallback(() => {
+    if (!activeCallRef.current || callStatusRef.current === 'Connected') return;
+    const sessionId = callSessionIdRef.current;
+    const reason = callReasonRef.current;
+    stopRingAudio();
+    try {
+      if (typeof window !== 'undefined' && window.SofiaAndroid && typeof window.SofiaAndroid.clearIncomingCallNotification === 'function') {
+        window.SofiaAndroid.clearIncomingCallNotification();
+      }
+      if (typeof window !== 'undefined' && window.SofiaAndroid && typeof window.SofiaAndroid.ensureMicPermission === 'function') {
+        window.SofiaAndroid.ensureMicPermission();
+      }
+    } catch (e) {}
+
+    callStatusRef.current = 'Connected';
+    setCallStatus('Connected');
+    setCallPhase('thinking');
+    setCallTime(0);
+    if (durationIntervalRef.current) clearInterval(durationIntervalRef.current);
+    durationIntervalRef.current = setInterval(() => setCallTime((p) => p + 1), 1000);
+
+    resolveCallOpener('incoming', reason).then((greeting) => {
+      if (callSessionIdRef.current !== sessionId || !activeCallRef.current || callStatusRef.current !== 'Connected') return;
+      if (onCallTranscriptTurn) onCallTranscriptTurn('', greeting, { openerOnly: true });
+      speakCallText(greeting);
+    });
+  }, [onCallTranscriptTurn, resolveCallOpener, speakCallText, stopRingAudio]);
+
+  const startIncomingCall = useCallback((opts = {}) => {
+    if (activeCallRef.current) return false;
+    const kind = opts.kind || 'Voice';
+    const reason = (opts.reason || 'Just wanted to talk').trim();
+    const autoAnswer = Boolean(opts.autoAnswer);
     const sessionId = callSessionIdRef.current + 1;
     callSessionIdRef.current = sessionId;
+    pendingOpenerRef.current = (opts.openerLine || '').trim();
+    emptyRetryCountRef.current = 0;
+
+    activeCallRef.current = kind;
+    callStatusRef.current = 'Incoming';
+    callDirectionRef.current = 'incoming';
+    callReasonRef.current = reason;
+    setActiveCall(kind);
+    setCallStatus('Incoming');
+    setCallDirection('incoming');
+    setCallReason(reason);
+    setCallPhase('incoming');
+    setCallTime(0);
+    setIsMuted(false);
+    setSpeakerOn(true);
+    setLiveTranscript('');
+    setCompanionLine('');
+    setSpeechAvailable(true);
+    setSpeechStatusMsg('');
+
+    if (autoAnswer) {
+      setTimeout(() => {
+        if (callSessionIdRef.current === sessionId && activeCallRef.current) {
+          answerIncomingCall();
+        }
+      }, 120);
+      return true;
+    }
+
+    playIncomingRingtone();
+    startIncomingVibration();
+    missedTimerRef.current = setTimeout(() => {
+      if (callSessionIdRef.current === sessionId && callStatusRef.current === 'Incoming') {
+        declineIncomingCall({ sendMissed: true });
+      }
+    }, 30000);
+    return true;
+  }, [answerIncomingCall, declineIncomingCall, playIncomingRingtone, startIncomingVibration]);
+
+  const startCall = useCallback((kind = 'Voice', opts = {}) => {
+    if (activeCallRef.current) return;
+    const sessionId = callSessionIdRef.current + 1;
+    const reason = (opts && opts.reason) || 'user_called';
+    const ringMs = opts && opts.shortRing ? 900 : 1800;
+    callSessionIdRef.current = sessionId;
+    pendingOpenerRef.current = (opts && opts.openerLine) || '';
     emptyRetryCountRef.current = 0;
     activeCallRef.current = kind;
     callStatusRef.current = 'Calling...';
+    callDirectionRef.current = 'outgoing';
+    callReasonRef.current = reason;
     setActiveCall(kind);
     setCallStatus('Calling...');
+    setCallDirection('outgoing');
+    setCallReason('');
     setCallPhase('ringing');
     setCallTime(0);
     setIsMuted(false);
@@ -889,6 +1140,10 @@ const useCallSession = ({
       if (AudioCtx) {
         const ctx = new AudioCtx();
         ringAudioCtxRef.current = ctx;
+        if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+          const res = ctx.resume();
+          if (res && typeof res.catch === 'function') res.catch(() => {});
+        }
         const playRingBurst = () => {
           try {
             const now = ctx.currentTime;
@@ -916,13 +1171,14 @@ const useCallSession = ({
       stopRingAudio();
       callStatusRef.current = 'Connected';
       setCallStatus('Connected');
+      setCallPhase('thinking');
       durationIntervalRef.current = setInterval(() => setCallTime((p) => p + 1), 1000);
-      const greeting = currentGenderMode === 'boyfriend'
-        ? `Heyy! Good hearing your voice—din kaisa ja raha hai?`
-        : `Heyy! Finally called me? Miss kar rahi thi tumhari aawaz.`;
-      speakCallText(greeting);
-    }, 1800);
-  }, [currentGenderMode, onErrorToast, speakCallText, startCallVideo, stopRingAudio]);
+      resolveCallOpener('outgoing', reason).then((greeting) => {
+        if (callSessionIdRef.current !== sessionId || !activeCallRef.current || callStatusRef.current !== 'Connected') return;
+        speakCallText(greeting);
+      });
+    }, ringMs);
+  }, [onErrorToast, resolveCallOpener, speakCallText, startCallVideo, stopRingAudio]);
 
   const toggleMute = useCallback(() => {
     setIsMuted((prev) => {
@@ -984,6 +1240,8 @@ const useCallSession = ({
   return {
     activeCall,
     callStatus,
+    callDirection,
+    callReason,
     callPhase,
     callTime,
     isMuted,
@@ -1000,6 +1258,9 @@ const useCallSession = ({
     callVideoRef,
     captureVideoFrame,
     startCall,
+    startIncomingCall,
+    answerIncomingCall,
+    declineIncomingCall,
     endCall,
     tapCallOrb,
     toggleMute,

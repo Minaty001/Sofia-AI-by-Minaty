@@ -3,6 +3,7 @@ package com.sofia.companion;
 import android.Manifest;
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -15,11 +16,16 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Vibrator;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -44,6 +50,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
@@ -86,7 +93,9 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         liveInstance = new WeakReference<>(this);
         NotificationHelper.ensureChannel(this);
+        NotificationHelper.ensureCallChannel(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        handleCallLaunchIntent(getIntent());
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#111B21"));
@@ -357,10 +366,43 @@ public class MainActivity extends Activity {
         super.onBackPressed();
     }
 
+    private void handleCallLaunchIntent(Intent intent) {
+        if (intent == null) return;
+        String callAction = intent.getStringExtra(NotificationHelper.EXTRA_CALL_ACTION);
+        if ("answer".equals(callAction)) {
+            intent.removeExtra(NotificationHelper.EXTRA_CALL_ACTION);
+            String reason = intent.getStringExtra(NotificationHelper.EXTRA_CALL_REASON);
+            // Android 7.0+ lock-screen wake: flags on API 24-26, methods via reflection on API 27+/26+.
+            if (Build.VERSION.SDK_INT >= 27) {
+                try {
+                    getClass().getMethod("setShowWhenLocked", boolean.class).invoke(this, true);
+                    getClass().getMethod("setTurnScreenOn", boolean.class).invoke(this, true);
+                } catch (Exception ignored) {}
+            } else {
+                getWindow().addFlags(
+                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                    | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+                );
+            }
+            if (Build.VERSION.SDK_INT >= 26) {
+                try {
+                    KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+                    if (km != null) {
+                        Class<?> cbClass = Class.forName("android.app.KeyguardManager$KeyguardDismissCallback");
+                        km.getClass().getMethod("requestDismissKeyguard", Activity.class, cbClass).invoke(km, this, null);
+                    }
+                } catch (Exception ignored) {}
+            }
+            NotificationHelper.enqueueIncomingCallAnswer(this, null, reason);
+        }
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        handleCallLaunchIntent(intent);
         NotificationHelper.clearNotifications(this);
         notifyLiveEvent();
     }
@@ -664,42 +706,79 @@ public class MainActivity extends Activity {
             new Thread(new Runnable() {
                 @Override
                 public void run() {
-                    HttpURLConnection conn = null;
                     int status = 0;
                     String body = "";
                     String err = "";
+                    int maxAttempts = 2;
+                    byte[] outBytes;
                     try {
-                        conn = (HttpURLConnection) new URL(urlStr).openConnection();
-                        conn.setRequestMethod("POST");
-                        conn.setConnectTimeout(15000);
-                        conn.setReadTimeout(60000);
-                        conn.setDoOutput(true);
-                        conn.setRequestProperty("Content-Type", "application/json");
-                        if (bearerKey != null && !bearerKey.trim().isEmpty()) {
-                            conn.setRequestProperty("Authorization", "Bearer " + bearerKey.trim());
-                        }
-                        byte[] outBytes = (jsonBody == null ? "{}" : jsonBody).getBytes("UTF-8");
-                        OutputStream os = conn.getOutputStream();
-                        os.write(outBytes);
-                        os.flush();
-                        os.close();
-
-                        status = conn.getResponseCode();
-                        InputStream is = (status >= 200 && status < 400) ? conn.getInputStream() : conn.getErrorStream();
-                        if (is != null) {
-                            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                            byte[] buf = new byte[4096];
-                            int n;
-                            while ((n = is.read(buf)) != -1) {
-                                baos.write(buf, 0, n);
-                            }
-                            is.close();
-                            body = new String(baos.toByteArray(), "UTF-8");
-                        }
+                        outBytes = (jsonBody == null ? "{}" : jsonBody).getBytes("UTF-8");
                     } catch (Exception e) {
-                        err = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
-                    } finally {
-                        if (conn != null) conn.disconnect();
+                        outBytes = "{}".getBytes();
+                    }
+                    for (int attempt = 0; attempt < maxAttempts; attempt++) {
+                        HttpURLConnection conn = null;
+                        status = 0;
+                        body = "";
+                        err = "";
+                        long waitMs = 600L;
+                        boolean retry = false;
+                        try {
+                            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                            conn.setRequestMethod("POST");
+                            conn.setConnectTimeout(10000);
+                            conn.setReadTimeout(45000);
+                            conn.setDoOutput(true);
+                            conn.setRequestProperty("Content-Type", "application/json");
+                            if (bearerKey != null && !bearerKey.trim().isEmpty()) {
+                                conn.setRequestProperty("Authorization", "Bearer " + bearerKey.trim());
+                            }
+                            OutputStream os = conn.getOutputStream();
+                            os.write(outBytes);
+                            os.flush();
+                            os.close();
+
+                            status = conn.getResponseCode();
+                            InputStream is = (status >= 200 && status < 400) ? conn.getInputStream() : conn.getErrorStream();
+                            if (is != null) {
+                                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                                byte[] buf = new byte[4096];
+                                int n;
+                                while ((n = is.read(buf)) != -1) {
+                                    baos.write(buf, 0, n);
+                                }
+                                is.close();
+                                body = new String(baos.toByteArray(), "UTF-8");
+                            }
+                            if ((status == 429 || status == 500 || status == 502 || status == 503 || status == 504)
+                                    && attempt < maxAttempts - 1) {
+                                String retryAfter = conn.getHeaderField("Retry-After");
+                                if (retryAfter != null) {
+                                    try {
+                                        double sec = Double.parseDouble(retryAfter.trim());
+                                        waitMs = Math.max(200L, Math.min(4000L, Math.round(sec * 1000.0)));
+                                    } catch (Exception ignored) {}
+                                }
+                                retry = true;
+                            }
+                        } catch (InterruptedIOException te) {
+                            err = "Timeout contacting NVIDIA API";
+                            if (attempt < maxAttempts - 1) retry = true;
+                        } catch (IOException ioe) {
+                            err = ioe.getMessage() != null ? ioe.getMessage() : ioe.getClass().getSimpleName();
+                            if (attempt < maxAttempts - 1) retry = true;
+                        } catch (Exception e) {
+                            err = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                        } finally {
+                            if (conn != null) conn.disconnect();
+                        }
+                        if (!retry) break;
+                        try {
+                            Thread.sleep(waitMs);
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            break;
+                        }
                     }
                     dispatchJs("window.__onNativeHttpResult && window.__onNativeHttpResult("
                         + JSONObject.quote(reqId == null ? "" : reqId) + ","
@@ -708,6 +787,65 @@ public class MainActivity extends Activity {
                         + JSONObject.quote(err) + ");");
                 }
             }).start();
+        }
+
+        @JavascriptInterface
+        public String getDeviceSpecs() {
+            try {
+                JSONObject info = new JSONObject();
+                info.put("source", "android");
+                info.put("sdkInt", Build.VERSION.SDK_INT);
+                info.put("cores", Math.max(1, Runtime.getRuntime().availableProcessors()));
+
+                boolean is64Bit = false;
+                if (Build.SUPPORTED_ABIS != null) {
+                    for (String abi : Build.SUPPORTED_ABIS) {
+                        if (abi != null && abi.contains("64")) {
+                            is64Bit = true;
+                            break;
+                        }
+                    }
+                }
+                info.put("is64Bit", is64Bit);
+
+                ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+                if (am != null) {
+                    ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                    am.getMemoryInfo(mi);
+                    long totalMB = mi.totalMem / (1024L * 1024L);
+                    long availMB = mi.availMem / (1024L * 1024L);
+                    info.put("totalRamMB", totalMB);
+                    info.put("availRamMB", availMB);
+                    info.put("ramGB", Math.round((totalMB / 1024.0) * 10.0) / 10.0);
+                    info.put("lowMemory", mi.lowMemory);
+                }
+
+                boolean connected = true;
+                boolean metered = false;
+                boolean isWifi = false;
+                try {
+                    ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                    if (cm != null) {
+                        metered = cm.isActiveNetworkMetered();
+                        if (Build.VERSION.SDK_INT >= 23) {
+                            Network net = cm.getActiveNetwork();
+                            NetworkCapabilities caps = net != null ? cm.getNetworkCapabilities(net) : null;
+                            connected = caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+                            isWifi = caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+                        } else {
+                            NetworkInfo ni = cm.getActiveNetworkInfo();
+                            connected = ni != null && ni.isConnected();
+                            isWifi = connected && ni.getType() == ConnectivityManager.TYPE_WIFI;
+                        }
+                    }
+                } catch (Exception ignored) {}
+                info.put("connected", connected);
+                info.put("metered", metered);
+                info.put("isWifi", isWifi);
+                return info.toString();
+            } catch (Exception e) {
+                return "{}";
+            }
         }
 
         @JavascriptInterface
@@ -779,6 +917,42 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String drainPendingNotificationEvents() {
             return NotificationHelper.drainPendingEvents(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void showIncomingCallNotification(final String sender, final String reason) {
+            NotificationHelper.showIncomingCallNotification(MainActivity.this, sender, reason);
+        }
+
+        @JavascriptInterface
+        public void clearIncomingCallNotification() {
+            NotificationHelper.clearIncomingCallNotification(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void startRingVibrate() {
+            try {
+                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                long[] pattern = new long[]{0L, 450L, 300L, 450L};
+                if (Build.VERSION.SDK_INT >= 26) {
+                    try {
+                        Class<?> veClass = Class.forName("android.os.VibrationEffect");
+                        Object effect = veClass.getMethod("createWaveform", long[].class, int.class).invoke(null, pattern, 0);
+                        v.getClass().getMethod("vibrate", veClass).invoke(v, effect);
+                        return;
+                    } catch (Exception ignored) {}
+                }
+                v.vibrate(pattern, 0);
+            } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public void stopRingVibrate() {
+            try {
+                Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (v != null) v.cancel();
+            } catch (Exception ignored) {}
         }
 
         @JavascriptInterface

@@ -465,7 +465,7 @@ const WaveformMessage = memo(({ duration, sender = 'ai' }) => {
 });
 
 // ─── Memoized WhatsApp Chat Message Bubble ──────────────────────────
-const ChatMessageBubble = memo(({ msg, isConsecutive, companionAvatar, companionName, userName, onOpenLightbox }) => {
+const ChatMessageBubble = memo(({ msg, isConsecutive, companionAvatar, companionName, userName, onOpenLightbox, onStartCall }) => {
   const isAI = msg.role === 'ai';
   const timeLabel = useMemo(() => {
     const d = new Date(msg.timestamp);
@@ -583,6 +583,39 @@ const ChatMessageBubble = memo(({ msg, isConsecutive, companionAvatar, companion
             </div>
           </div>
         )}
+
+        {msg.type === 'call_log' && (() => {
+          const missed = msg.callStatus === 'missed' || msg.callStatus === 'declined';
+          const callKind = msg.callKind || 'Voice';
+          const title = missed
+            ? (msg.callStatus === 'missed' ? `Missed ${callKind.toLowerCase()} call` : `Declined ${callKind.toLowerCase()} call`)
+            : `${msg.callDirection === 'incoming' ? 'Incoming' : 'Outgoing'} ${callKind.toLowerCase()} call`;
+          return (
+            <div className="flex items-center gap-3 py-0.5 min-w-[200px]">
+              <span className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${missed ? 'bg-red-100 text-red-700 dark:bg-red-950/70 dark:text-red-300' : 'bg-emerald-100 text-[#008069] dark:bg-emerald-950/70 dark:text-[#00A884]'}`}>
+                <Icon name={missed ? 'phoneOff' : (callKind === 'Video' ? 'video' : 'phone')} className="w-4 h-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className={`text-[13.5px] font-semibold leading-tight ${missed ? 'text-red-700 dark:text-red-300' : 'text-[#111B21] dark:text-[#E9EDEF]'}`}>
+                  {title}
+                </p>
+                <p className="text-[11px] opacity-80 mt-0.5">
+                  {msg.text || timeLabel}
+                </p>
+              </div>
+              {onStartCall && (
+                <button
+                  type="button"
+                  onClick={() => onStartCall(callKind)}
+                  aria-label="Call back"
+                  className="shrink-0 min-h-[44px] px-3 rounded-xl bg-[#008069] dark:bg-[#00A884] text-white dark:text-[#0B141A] text-[11px] font-bold btn-press"
+                >
+                  Call back
+                </button>
+              )}
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
@@ -688,6 +721,7 @@ const TopAppBar = memo(({
   onOpenFer,
   onOpenGift,
   onStartCall,
+  onReceiveCall = null,
   onOpenWebRtc = null,
   onOpenSettings,
 }) => {
@@ -831,6 +865,17 @@ const TopAppBar = memo(({
                 <Icon name="camera" className="w-4 h-4 text-[#008069] dark:text-[#00A884]" />
                 <span>Mood scan (FER)</span>
               </button>
+              {onReceiveCall && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => { setMenuOpen(false); onReceiveCall(); }}
+                  className="w-full min-h-[44px] px-4 flex items-center gap-3 text-sm text-[#111B21] dark:text-[#E9EDEF] hover:bg-[#F0F2F5] dark:hover:bg-[#182229] text-left"
+                >
+                  <Icon name="phone" className="w-4 h-4 text-[#008069] dark:text-[#00A884]" />
+                  <span>Receive call from {companionName}</span>
+                </button>
+              )}
               {onOpenWebRtc && (
                 <button
                   type="button"

@@ -70,7 +70,7 @@ except ImportError:
     HAS_TEXTBLOB = False
 
 # ─── Constants ────────────────────────────────────────────────
-VERSION = "3.0.0"
+VERSION = "3.1.1"
 
 # ─── Personality Mods (Real Indian Girlfriend & Boyfriend Archetypes) ───
 # Canonical keys are Hindi: pyaari, nakhrewali, sorted, dilwali, softie, raatwali, brat

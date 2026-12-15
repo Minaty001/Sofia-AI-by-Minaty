@@ -143,8 +143,8 @@ PROVIDER_CATALOG = {
         "default_model": "openai-fast",
         "supports_reasoning": True,
         "models": [
-            {"id": "openai-fast", "label": "GPT Fast (Free, No Key)", "free": True},
-            {"id": "openai", "label": "OpenAI Balanced (Free, No Key)", "free": True},
+            {"id": "openai-fast", "label": "GPT Fast (Free, No Key)", "free": True, "quality": "medium", "speed": "fast", "vision": False, "reasoning": False},
+            {"id": "openai", "label": "OpenAI Balanced (Free, No Key)", "free": True, "quality": "medium", "speed": "normal", "vision": False, "reasoning": False},
         ],
     },
     "groq": {
@@ -156,10 +156,10 @@ PROVIDER_CATALOG = {
         "default_model": "qwen/qwen3.8-27b",
         "supports_reasoning": True,
         "models": [
-            {"id": "qwen/qwen3.8-27b", "label": "Qwen 3.8 27B (131k, Fast)", "free": True},
-            {"id": "openai/gpt-oss-120b", "label": "GPT-OSS 120B (Reasoning)", "free": True},
-            {"id": "openai/gpt-oss-20b", "label": "GPT-OSS 20B (Fast Reasoning)", "free": True},
-            {"id": "allam-2-7b", "label": "ALLaM-2 7B (Compact)", "free": True},
+            {"id": "qwen/qwen3.8-27b", "label": "Qwen 3.8 27B (131k, Fast)", "free": True, "quality": "high", "speed": "fast", "vision": False, "reasoning": True},
+            {"id": "openai/gpt-oss-120b", "label": "GPT-OSS 120B (Reasoning)", "free": True, "quality": "high", "speed": "normal", "vision": False, "reasoning": True},
+            {"id": "openai/gpt-oss-20b", "label": "GPT-OSS 20B (Fast Reasoning)", "free": True, "quality": "medium", "speed": "fast", "vision": False, "reasoning": True},
+            {"id": "allam-2-7b", "label": "ALLaM-2 7B (Compact)", "free": True, "quality": "low", "speed": "fast", "vision": False, "reasoning": False},
         ],
     },
     "openrouter": {
@@ -171,15 +171,15 @@ PROVIDER_CATALOG = {
         "default_model": "google/gemma-4-31b-it:free",
         "supports_reasoning": True,
         "models": [
-            {"id": "google/gemma-4-31b-it:free", "label": "Gemma 4 31B (Free)", "free": True},
-            {"id": "google/gemma-4-26b-a4b-it:free", "label": "Gemma 4 26B A4B (Free)", "free": True},
-            {"id": "openrouter/free", "label": "OpenRouter Auto Free Router", "free": True},
-            {"id": "nvidia/nemotron-3-ultra-550b-a55b:free", "label": "Nemotron 3 Ultra (Free)", "free": True},
-            {"id": "nvidia/nemotron-3.5-super-vl:free", "label": "Nemotron 3.5 Super VL (Free)", "free": True},
-            {"id": "nvidia/nemotron-3.5-lightning:free", "label": "Nemotron 3.5 Lightning (Free)", "free": True},
-            {"id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "label": "Nemotron 3 Nano Reasoning (Free)", "free": True},
-            {"id": "meta/muse-ember-1.1:free", "label": "Meta Muse Ember 1.1 (Free)", "free": True},
-            {"id": "liquid/lfm-3-1.7b:free", "label": "Liquid LFM-3 1.7B (Free)", "free": True},
+            {"id": "google/gemma-4-31b-it:free", "label": "Gemma 4 31B (Free)", "free": True, "quality": "high", "speed": "normal", "vision": True, "reasoning": False},
+            {"id": "google/gemma-4-26b-a4b-it:free", "label": "Gemma 4 26B A4B (Free)", "free": True, "quality": "high", "speed": "fast", "vision": True, "reasoning": False},
+            {"id": "openrouter/free", "label": "OpenRouter Auto Free Router", "free": True, "quality": "medium", "speed": "normal", "vision": False, "reasoning": False},
+            {"id": "nvidia/nemotron-3-ultra-550b-a55b:free", "label": "Nemotron 3 Ultra (Free)", "free": True, "quality": "high", "speed": "slow", "vision": False, "reasoning": True},
+            {"id": "nvidia/nemotron-3.5-super-vl:free", "label": "Nemotron 3.5 Super VL (Free)", "free": True, "quality": "high", "speed": "slow", "vision": True, "reasoning": True},
+            {"id": "nvidia/nemotron-3.5-lightning:free", "label": "Nemotron 3.5 Lightning (Free)", "free": True, "quality": "medium", "speed": "fast", "vision": False, "reasoning": True},
+            {"id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "label": "Nemotron 3 Nano Reasoning (Free)", "free": True, "quality": "high", "speed": "normal", "vision": True, "reasoning": True},
+            {"id": "meta/muse-ember-1.1:free", "label": "Meta Muse Ember 1.1 (Free)", "free": True, "quality": "medium", "speed": "normal", "vision": False, "reasoning": False},
+            {"id": "liquid/lfm-3-1.7b:free", "label": "Liquid LFM-3 1.7B (Free)", "free": True, "quality": "low", "speed": "fast", "vision": False, "reasoning": False},
         ],
     },
     "opencode_zen": {
@@ -191,15 +191,15 @@ PROVIDER_CATALOG = {
         "default_model": "deepseek-v4.1-flash-free",
         "supports_reasoning": True,
         "models": [
-            {"id": "deepseek-v4.1-flash-free", "label": "DeepSeek V4.1 Flash (Free)", "free": True},
-            {"id": "mimo-v2.6-flash-free", "label": "MiMo V2.6 Flash (Free)", "free": True},
-            {"id": "nemotron-3.5-super-vl-free", "label": "Nemotron 3.5 Super VL (Free)", "free": True},
-            {"id": "nemotron-3.5-lightning-free", "label": "Nemotron 3.5 Lightning (Free)", "free": True},
-            {"id": "flint-40b-free", "label": "Flint 40B (Free)", "free": True},
-            {"id": "iceman-free", "label": "Iceman (Free)", "free": True},
-            {"id": "hy4-flash-free", "label": "Hy4 Flash (Free)", "free": True},
-            {"id": "muse-ember-1.1-free", "label": "Muse Ember 1.1 (Free)", "free": True},
-            {"id": "big-pickle", "label": "Big Pickle (Free Reasoning)", "free": True},
+            {"id": "deepseek-v4.1-flash-free", "label": "DeepSeek V4.1 Flash (Free)", "free": True, "quality": "high", "speed": "fast", "vision": False, "reasoning": True},
+            {"id": "mimo-v2.6-flash-free", "label": "MiMo V2.6 Flash (Free)", "free": True, "quality": "medium", "speed": "fast", "vision": False, "reasoning": False},
+            {"id": "nemotron-3.5-super-vl-free", "label": "Nemotron 3.5 Super VL (Free)", "free": True, "quality": "high", "speed": "slow", "vision": True, "reasoning": True},
+            {"id": "nemotron-3.5-lightning-free", "label": "Nemotron 3.5 Lightning (Free)", "free": True, "quality": "medium", "speed": "fast", "vision": False, "reasoning": True},
+            {"id": "flint-40b-free", "label": "Flint 40B (Free)", "free": True, "quality": "high", "speed": "normal", "vision": False, "reasoning": False},
+            {"id": "iceman-free", "label": "Iceman (Free)", "free": True, "quality": "medium", "speed": "normal", "vision": False, "reasoning": False},
+            {"id": "hy4-flash-free", "label": "Hy4 Flash (Free)", "free": True, "quality": "medium", "speed": "fast", "vision": False, "reasoning": False},
+            {"id": "muse-ember-1.1-free", "label": "Muse Ember 1.1 (Free)", "free": True, "quality": "medium", "speed": "normal", "vision": False, "reasoning": False},
+            {"id": "big-pickle", "label": "Big Pickle (Free Reasoning)", "free": True, "quality": "high", "speed": "slow", "vision": False, "reasoning": True},
         ],
     },
     "nvidia": {
@@ -211,15 +211,114 @@ PROVIDER_CATALOG = {
         "default_model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
         "supports_reasoning": True,
         "models": [
-            {"id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "label": "Nemotron 3 Nano Omni (Vision + Reasoning)", "free": True},
-            {"id": "nvidia/nemotron-3-ultra-550b-a55b", "label": "Nemotron 3 Ultra", "free": True},
-            {"id": "nvidia/nemotron-3.5-super-vl-120b-a12b", "label": "Nemotron 3.5 Super VL (Vision)", "free": True},
-            {"id": "nvidia/nemotron-3.5-lightning-30b-a3b", "label": "Nemotron 3.5 Lightning", "free": True},
-            {"id": "nvidia/llama-3.1-nemotron-70b-instruct", "label": "Llama 3.1 Nemotron 70B", "free": True},
-            {"id": "nvidia/llama-3.1-nemotron-ultra-253b-v1", "label": "Llama 3.1 Nemotron Ultra 253B", "free": True},
+            {"id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning", "label": "Nemotron 3 Nano Omni (Vision + Reasoning)", "free": True, "quality": "high", "speed": "normal", "vision": True, "reasoning": True},
+            {"id": "nvidia/nemotron-3-ultra-550b-a55b", "label": "Nemotron 3 Ultra", "free": True, "quality": "high", "speed": "slow", "vision": False, "reasoning": True},
+            {"id": "nvidia/nemotron-3.5-super-vl-120b-a12b", "label": "Nemotron 3.5 Super VL (Vision)", "free": True, "quality": "high", "speed": "slow", "vision": True, "reasoning": True},
+            {"id": "nvidia/nemotron-3.5-lightning-30b-a3b", "label": "Nemotron 3.5 Lightning", "free": True, "quality": "medium", "speed": "fast", "vision": False, "reasoning": True},
+            {"id": "nvidia/llama-3.1-nemotron-70b-instruct", "label": "Llama 3.1 Nemotron 70B", "free": True, "quality": "high", "speed": "normal", "vision": False, "reasoning": False},
+            {"id": "nvidia/llama-3.1-nemotron-ultra-253b-v1", "label": "Llama 3.1 Nemotron Ultra 253B", "free": True, "quality": "high", "speed": "slow", "vision": False, "reasoning": True},
         ],
     },
 }
+
+# ─── API Stability: Retry, Backoff & Cooldown Health State ───────
+_RETRYABLE_STATUSES = {429, 500, 502, 503, 504}
+_PROVIDER_COOLDOWN_FAILURES = 3
+_PROVIDER_COOLDOWN_SECONDS = 45.0
+_provider_health: dict[str, dict] = {}
+
+
+def _parse_retry_after(response, default_delay: float) -> float:
+    """Parse numeric Retry-After header seconds, clamped to [0.2, 5.0]."""
+    headers = getattr(response, "headers", None) or {}
+    raw = headers.get("retry-after") or headers.get("Retry-After")
+    if raw is not None:
+        try:
+            return max(0.2, min(5.0, float(str(raw).strip())))
+        except (TypeError, ValueError):
+            pass
+    return max(0.2, min(5.0, default_delay))
+
+
+def _record_provider_result(provider: str, ok: bool, status: Optional[int] = None, error: str = ""):
+    if not provider:
+        return
+    now = time.monotonic()
+    entry = _provider_health.setdefault(
+        provider,
+        {"failures": 0, "cooldown_until": 0.0, "last_status": None, "last_error": ""},
+    )
+    entry["last_status"] = status
+    if ok:
+        entry["failures"] = 0
+        entry["cooldown_until"] = 0.0
+        entry["last_error"] = ""
+    else:
+        entry["failures"] += 1
+        entry["last_error"] = (error or "")[:160]
+        if entry["failures"] >= _PROVIDER_COOLDOWN_FAILURES:
+            entry["cooldown_until"] = now + _PROVIDER_COOLDOWN_SECONDS
+
+
+def _is_provider_cooling_down(provider: str) -> bool:
+    entry = _provider_health.get(provider)
+    if not entry:
+        return False
+    return time.monotonic() < entry.get("cooldown_until", 0.0)
+
+
+def _provider_health_snapshot() -> dict[str, dict]:
+    now = time.monotonic()
+    snap = {}
+    for pid in PROVIDER_CATALOG:
+        entry = _provider_health.get(pid) or {}
+        rem = max(0, int(round(entry.get("cooldown_until", 0.0) - now)))
+        snap[pid] = {
+            "ok": rem <= 0 and (entry.get("failures", 0) == 0),
+            "cooldown_sec": rem,
+            "last_status": entry.get("last_status"),
+            "last_error": entry.get("last_error", ""),
+        }
+    return snap
+
+
+async def _post_json_with_retry(
+    api_url: str,
+    headers: dict,
+    payload: dict,
+    timeout: float,
+    *,
+    max_retries: int = 2,
+    base_delay: float = 0.6,
+):
+    """POST JSON with bounded retry/backoff for transient statuses and network errors."""
+    last_exc = None
+    attempts = max(1, int(max_retries) + 1)
+    for attempt in range(attempts):
+        try:
+            async with httpx.AsyncClient(timeout=timeout) as client:
+                response = await client.post(api_url, headers=headers, json=payload)
+            status = getattr(response, "status_code", 200)
+            if status in _RETRYABLE_STATUSES and attempt < attempts - 1:
+                delay = _parse_retry_after(
+                    response,
+                    base_delay * (2 ** attempt) + random.uniform(0.0, 0.2),
+                )
+                logger.warning("Retryable HTTP %s from %s (attempt %d/%d, wait %.2fs)", status, api_url, attempt + 1, attempts, delay)
+                await asyncio.sleep(delay)
+                continue
+            return response
+        except (httpx.TimeoutException, httpx.TransportError) as exc:
+            last_exc = exc
+            if attempt < attempts - 1:
+                delay = min(5.0, base_delay * (2 ** attempt) + random.uniform(0.0, 0.2))
+                logger.warning("Transient error from %s: %s (attempt %d/%d, wait %.2fs)", api_url, exc, attempt + 1, attempts, delay)
+                await asyncio.sleep(delay)
+                continue
+            raise
+    if last_exc:
+        raise last_exc
+    raise RuntimeError(f"Request to {api_url} failed after {attempts} attempts")
 
 # ─── App Setup & Idle Background Sleep Consolidation ───────────
 _active_chat_requests = 0
@@ -761,6 +860,7 @@ async def get_providers():
         "providers": PROVIDER_CATALOG,
         "configured": key_status,
         "selected_models": selected_models,
+        "health": _provider_health_snapshot(),
         "fer_ready": fer_classifier.is_ready(),
     }
 
@@ -786,17 +886,32 @@ async def proxy_provider_chat(req: ProviderProxyRequest):
     body = dict(req.payload)
     body.setdefault("model", cfg["model"])
     try:
-        async with httpx.AsyncClient(timeout=cfg["timeout"]) as client:
-            upstream = await client.post(cfg["api_url"], headers=headers, json=body)
+        upstream = await _post_json_with_retry(
+            cfg["api_url"],
+            headers,
+            body,
+            cfg["timeout"],
+            max_retries=1,
+            base_delay=0.5,
+        )
         try:
             data = upstream.json()
         except Exception:
-            text_body = (upstream.text or "").strip()[:400]
+            text_body = (getattr(upstream, "text", "") or "").strip()[:400]
             data = {"detail": text_body or f"HTTP {upstream.status_code}"}
-        return JSONResponse(status_code=upstream.status_code, content=data)
+        status_code = getattr(upstream, "status_code", 200)
+        _record_provider_result(
+            req.provider,
+            ok=200 <= status_code < 400,
+            status=status_code,
+            error="" if 200 <= status_code < 400 else str(data.get("detail") or f"HTTP {status_code}"),
+        )
+        return JSONResponse(status_code=status_code, content=data)
     except httpx.TimeoutException:
+        _record_provider_result(req.provider, ok=False, status=504, error="timeout")
         return JSONResponse(status_code=504, content={"detail": f"{PROVIDER_CATALOG[req.provider]['name']} request timed out"})
     except Exception as exc:
+        _record_provider_result(req.provider, ok=False, status=502, error=str(exc))
         logger.warning("Provider proxy error (%s): %s", req.provider, exc)
         return JSONResponse(status_code=502, content={"detail": f"{PROVIDER_CATALOG[req.provider]['name']} proxy error: {exc}"})
 
@@ -1009,6 +1124,58 @@ def _resolve_provider_config(provider: str, model_override: Optional[str] = None
     return None
 
 
+def _build_failover_candidates(primary_provider: str, primary_cfg: Optional[dict], needs_vision: bool) -> list[tuple[str, dict]]:
+    """Build ordered, vision-safe failover candidates for configured providers."""
+    candidates: list[tuple[str, dict]] = []
+    seen: set[tuple[str, str]] = set()
+    if primary_cfg:
+        seen.add((primary_provider, primary_cfg["model"]))
+
+    def _add(pid: str, model_id: Optional[str] = None):
+        meta = PROVIDER_CATALOG.get(pid)
+        if not meta:
+            return
+        if model_id is None:
+            model_id = meta["default_model"]
+        model_info = next((m for m in meta["models"] if m["id"] == model_id), None)
+        if needs_vision and not (model_info and model_info.get("vision")):
+            return
+        fb_cfg = _resolve_provider_config(pid, model_override=model_id)
+        if not fb_cfg:
+            return
+        if fb_cfg["requires_key"] and not fb_cfg["api_key"]:
+            return
+        key = (pid, fb_cfg["model"])
+        if key in seen:
+            return
+        seen.add(key)
+        candidates.append((pid, fb_cfg))
+
+    if primary_provider == "groq" and not needs_vision:
+        _add("groq", "openai/gpt-oss-20b")
+        _add("groq", "allam-2-7b")
+    elif primary_provider == "nvidia" and needs_vision:
+        _add("nvidia", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+
+    if needs_vision:
+        vision_order = ("nvidia", "openrouter", "opencode_zen")
+        for pid in vision_order:
+            meta = PROVIDER_CATALOG.get(pid, {})
+            for m in meta.get("models", []):
+                if m.get("vision"):
+                    _add(pid, m["id"])
+                    break
+    else:
+        for pid in ("groq", "nvidia", "openrouter", "opencode_zen"):
+            if pid != primary_provider:
+                _add(pid)
+        if primary_provider != "pollinations":
+            _add("pollinations", "openai-fast")
+
+    active = [c for c in candidates if not _is_provider_cooling_down(c[0])]
+    return active if active else candidates
+
+
 @app.post("/chat", response_model=ChatResponse, dependencies=[Depends(_require_local_or_token)])
 async def process_chat(req: ChatRequest):
     global _active_chat_requests, _last_activity_mono
@@ -1170,7 +1337,14 @@ async def _process_chat_inner(req: ChatRequest, text: str):
 
     can_call_provider = bool(cfg and (not cfg["requires_key"] or bool(cfg["api_key"])))
     is_blind_provider = bool(cfg and cfg["api_url"] == PROVIDER_CATALOG["pollinations"]["url"])
-    if can_call_provider and not (request_images and is_blind_provider):
+    call_retries = 1 if (is_voice_call or is_video_call) else 2
+    attempt_primary = can_call_provider and not (request_images and is_blind_provider)
+    if attempt_primary and _is_provider_cooling_down(provider):
+        alt_check = _build_failover_candidates(provider, cfg, needs_vision=bool(request_images))
+        if any(not _is_provider_cooling_down(p) for p, _ in alt_check):
+            attempt_primary = False
+            mode = f"local ({provider} cooldown)"
+    if attempt_primary:
         try:
             response_text = await _call_llm(
                 cfg["api_key"],
@@ -1190,45 +1364,50 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                 supports_reasoning=cfg["supports_reasoning"],
                 companion_prof=companion_snapshot,
                 images=None if is_blind_provider else (request_images if request_images else None),
+                max_retries=call_retries,
             )
             mode = provider
             llm_ok = bool(response_text)
+            _record_provider_result(provider, ok=llm_ok, status=200 if llm_ok else None, error="" if llm_ok else "empty_reply")
         except Exception as e:
+            err_status = getattr(getattr(e, "response", None), "status_code", None)
+            _record_provider_result(provider, ok=False, status=err_status, error=str(e))
             logger.warning("Provider %s error: %s", provider, e)
             mode = f"local ({provider} error: {str(e)})"
-            fallback_candidates = []
-            if provider == "groq" and cfg.get("api_key"):
-                for alt_m in ("openai/gpt-oss-20b", "allam-2-7b"):
-                    if alt_m != cfg["model"]:
-                        fallback_candidates.append(("groq", _resolve_provider_config("groq", model_override=alt_m)))
-            if provider != "pollinations" and not request_images:
-                fallback_candidates.append(("pollinations", _resolve_provider_config("pollinations", model_override="openai-fast")))
-            for fb_name, fb_cfg in fallback_candidates:
-                try:
-                    response_text = await _call_llm(
-                        fb_cfg["api_key"],
-                        fb_cfg["api_url"],
-                        fb_cfg["model"],
-                        call_text,
-                        state_snapshot,
-                        llm_history,
-                        thinking_mode=False,
-                        user_profile=profile,
-                        deep_emotion=deep_emotion,
-                        memory_context=memory_context,
-                        timeout=fb_cfg["timeout"],
-                        max_tokens=fb_cfg["max_tokens"],
-                        supports_reasoning=fb_cfg["supports_reasoning"],
-                        companion_prof=companion_snapshot,
-                        images=None if fb_name == "pollinations" else (request_images if request_images else None),
-                    )
-                    if response_text:
-                        mode = f"{fb_name} (failover)"
-                        cfg = fb_cfg
-                        llm_ok = True
-                        break
-                except Exception as fb_err:
-                    logger.warning("Failover %s (%s) error: %s", fb_name, fb_cfg["model"], fb_err)
+    if not response_text:
+        fallback_candidates = _build_failover_candidates(provider, cfg, needs_vision=bool(request_images))
+        for fb_name, fb_cfg in fallback_candidates:
+            try:
+                response_text = await _call_llm(
+                    fb_cfg["api_key"],
+                    fb_cfg["api_url"],
+                    fb_cfg["model"],
+                    call_text,
+                    state_snapshot,
+                    llm_history,
+                    thinking_mode=False,
+                    user_profile=profile,
+                    deep_emotion=deep_emotion,
+                    memory_context=memory_context,
+                    extra_headers=fb_cfg.get("extra_headers"),
+                    timeout=fb_cfg["timeout"],
+                    max_tokens=max(fb_cfg["max_tokens"], 220) if request_images else fb_cfg["max_tokens"],
+                    supports_reasoning=fb_cfg["supports_reasoning"],
+                    companion_prof=companion_snapshot,
+                    images=None if fb_name == "pollinations" else (request_images if request_images else None),
+                    max_retries=1,
+                )
+                if response_text:
+                    mode = f"{fb_name} (failover)"
+                    cfg = fb_cfg
+                    llm_ok = True
+                    _record_provider_result(fb_name, ok=True, status=200)
+                    break
+                _record_provider_result(fb_name, ok=False, status=200, error="empty_reply")
+            except Exception as fb_err:
+                fb_status = getattr(getattr(fb_err, "response", None), "status_code", None)
+                _record_provider_result(fb_name, ok=False, status=fb_status, error=str(fb_err))
+                logger.warning("Failover %s (%s) error: %s", fb_name, fb_cfg["model"], fb_err)
 
     if not response_text:
         if request_images and not is_video_call:
@@ -1816,6 +1995,7 @@ async def _call_llm(
     companion_prof=None,
     rewrite_feedback="",
     images=None,
+    max_retries=2,
 ):
     """Shared LLM call — builds conversation context, sends request, returns response."""
     brain = Brain()
@@ -1894,25 +2074,58 @@ async def _call_llm(
     elif supports_reasoning and thinking_mode and ("openrouter" in api_url or "opencode" in api_url):
         payload["reasoning"] = {"enabled": True}
 
-    async with httpx.AsyncClient(timeout=timeout) as client:
-        response = await client.post(api_url, headers=headers, json=payload)
-        response.raise_for_status()
-        data = response.json()
-        choice = data["choices"][0]["message"]
-        content = (choice.get("content") or "").strip()
-        reasoning = (choice.get("reasoning") or choice.get("reasoning_content") or "").strip()
-
-        # Extract embedded <think> blocks cleanly if model emitted them inline inside content
-        think_match = re.search(r"<think>([\s\S]*?)</think>", content, flags=re.I)
+    def _extract_choice(data_obj):
+        choices = data_obj.get("choices") if isinstance(data_obj, dict) else None
+        if not isinstance(choices, list) or not choices:
+            return "", ""
+        msg = choices[0].get("message") if isinstance(choices[0], dict) else None
+        if not isinstance(msg, dict):
+            return "", ""
+        txt = (msg.get("content") or "").strip()
+        rsn = (msg.get("reasoning") or msg.get("reasoning_content") or "").strip()
+        think_match = re.search(r"<think>([\s\S]*?)</think>", txt, flags=re.I)
         if think_match:
-            if not reasoning:
-                reasoning = think_match.group(1).strip()
-            content = re.sub(r"<think>[\s\S]*?</think>", "", content, flags=re.I).strip()
-        content = re.sub(r"<think>[\s\S]*$", "", content, flags=re.I).strip()
+            if not rsn:
+                rsn = think_match.group(1).strip()
+            txt = re.sub(r"<think>[\s\S]*?</think>", "", txt, flags=re.I).strip()
+        txt = re.sub(r"<think>[\s\S]*$", "", txt, flags=re.I).strip()
+        return txt, rsn
 
-        if thinking_mode and reasoning and content:
-            content = f"[Thinking: {reasoning}]\n\n{content}"
-        return content
+    response = await _post_json_with_retry(
+        api_url,
+        headers,
+        payload,
+        timeout,
+        max_retries=max_retries,
+        base_delay=0.6,
+    )
+    response.raise_for_status()
+    data = response.json()
+    content, reasoning = _extract_choice(data)
+
+    # Reasoning-model empty-content recovery: retry once without thinking enabled.
+    if not content and reasoning:
+        retry_payload = dict(payload)
+        retry_payload["max_tokens"] = max(int(payload.get("max_tokens") or 200), 420)
+        if "integrate.api.nvidia.com" in api_url and re.search(r"nemotron-3|reasoning", model or "", flags=re.I):
+            retry_payload["chat_template_kwargs"] = {"enable_thinking": False}
+        else:
+            retry_payload.pop("reasoning", None)
+        retry_resp = await _post_json_with_retry(
+            api_url,
+            headers,
+            retry_payload,
+            timeout,
+            max_retries=0,
+        )
+        retry_resp.raise_for_status()
+        retry_content, _ = _extract_choice(retry_resp.json())
+        if retry_content:
+            content = retry_content
+
+    if thinking_mode and reasoning and content:
+        content = f"[Thinking: {reasoning}]\n\n{content}"
+    return content
 
 
 # ─── WebRTC P2P Call Signaling Relay ────────────────────────────

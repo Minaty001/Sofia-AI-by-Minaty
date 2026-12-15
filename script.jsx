@@ -1,8 +1,63 @@
 /* ═════════════════════════════════════════════════════════════════════
-   Sofia v3.1 — Modular App Shell & State Coordinator
+   Sofia v3.1.1 — Modular App Shell & State Coordinator
    Composes ui/constants.jsx, ui/girlfriendClient.jsx, ui/components.jsx,
    and ui/modals.jsx into a unified offline/APK/Termux chat experience.
    ═════════════════════════════════════════════════════════════════════ */
+
+const RETRYABLE_HTTP_STATUSES = [429, 500, 502, 503, 504];
+
+function parseRetryAfterMs(headers, defaultMs) {
+  try {
+    const raw = headers && typeof headers.get === 'function' ? headers.get('retry-after') : null;
+    if (raw !== null && raw !== undefined && String(raw).trim() !== '') {
+      const sec = Number(String(raw).trim());
+      if (isFinite(sec) && sec > 0) return Math.max(200, Math.min(4000, Math.round(sec * 1000)));
+    }
+  } catch (e) {}
+  return Math.max(200, Math.min(4000, defaultMs));
+}
+
+function classifyApiError(err, providerName) {
+  const name = providerName || 'AI provider';
+  const status = err && typeof err.status === 'number' ? err.status : 0;
+  const msg = String((err && err.message) || err || '').trim();
+  if (/CORS|blocks direct browser/i.test(msg)) {
+    return { kind: 'cors', message: msg };
+  }
+  if (status === 401 || status === 403 || /\bHTTP (401|403)\b|invalid.*key|unauthorized/i.test(msg)) {
+    return { kind: 'auth', message: `${name} API key invalid or unauthorized.` };
+  }
+  if (status === 429 || /\bHTTP 429\b|rate.?limit/i.test(msg)) {
+    return { kind: 'rate_limit', message: `${name} rate limit reached — retrying/switching.` };
+  }
+  if ((err && (err.name === 'AbortError' || err.isTimeout)) || status === 504 || /timed? out|timeout/i.test(msg)) {
+    return { kind: 'timeout', message: `${name} request timed out.` };
+  }
+  if (status >= 500 || /\bHTTP 5\d\d\b/.test(msg)) {
+    return { kind: 'server', message: `${name} server error (HTTP ${status || '5xx'}).` };
+  }
+  if (/empty reply/i.test(msg)) {
+    return { kind: 'empty', message: `${name} returned an empty reply.` };
+  }
+  if (err instanceof TypeError || /failed to fetch|networkerror|offline/i.test(msg)) {
+    return { kind: 'network', message: `Network error contacting ${name}.` };
+  }
+  return { kind: 'unknown', message: msg || `${name} request failed.` };
+}
+
+async function fetchWithTimeout(url, init, timeoutMs) {
+  const ms = Number(timeoutMs) || 30000;
+  if (typeof AbortController === 'undefined') {
+    return fetch(url, init);
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, Object.assign({}, init || {}, { signal: ctrl.signal }));
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 const App = () => {
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light');
@@ -871,12 +926,42 @@ const App = () => {
     });
   }, []);
 
-  const postProviderRequest = useCallback(async (def, apiKey, payload, targetBackendUrl, targetAuthToken) => {
+  const providerHealthRef = useRef({});
+  const recordProviderHealth = useCallback((providerId, ok, status = null, error = '') => {
+    if (!providerId) return;
+    const store = providerHealthRef.current;
+    const entry = store[providerId] || { failures: 0, cooldownUntil: 0, lastStatus: null, lastError: '' };
+    entry.lastStatus = status;
+    if (ok) {
+      entry.failures = 0;
+      entry.cooldownUntil = 0;
+      entry.lastError = '';
+    } else {
+      entry.failures += 1;
+      entry.lastError = String(error || '').slice(0, 140);
+      if (entry.failures >= 3) {
+        entry.cooldownUntil = Date.now() + 45000;
+      }
+    }
+    store[providerId] = entry;
+  }, []);
+  const isProviderCoolingDown = useCallback((providerId) => {
+    const entry = providerHealthRef.current[providerId];
+    return Boolean(entry && Date.now() < entry.cooldownUntil);
+  }, []);
+
+  const postProviderRequest = useCallback(async (def, apiKey, payload, targetBackendUrl, targetAuthToken, opts = {}) => {
     const cleanKey = (apiKey || '').trim();
-    const parseErr = (data, status) => {
+    const timeoutMs = Number(opts.timeoutMs) || 35000;
+    const maxRetries = opts.maxRetries !== undefined ? Number(opts.maxRetries) : 2;
+    const baseDelayMs = Number(opts.baseDelayMs) || 500;
+    const makeHttpErr = (data, status) => {
       const msg = (data && (data.detail || (data.error && data.error.message) || data.title)) || '';
-      return msg ? `HTTP ${status}: ${String(msg).slice(0, 140)}` : `HTTP ${status}`;
+      const err = new Error(msg ? `HTTP ${status}: ${String(msg).slice(0, 140)}` : `HTTP ${status}`);
+      err.status = status;
+      return err;
     };
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     if (def.id === 'nvidia') {
       if (typeof window !== 'undefined' && window.SofiaAndroid && typeof window.SofiaAndroid.httpPostJson === 'function') {
@@ -887,40 +972,76 @@ const App = () => {
             window.__onNativeHttpResult = (id, status, body, err) => {
               const entry = window.__nativeHttpPending && window.__nativeHttpPending[id];
               if (!entry) return;
+              if (entry.timer) clearTimeout(entry.timer);
               delete window.__nativeHttpPending[id];
               if (err) entry.reject(new Error(err));
               else entry.resolve({ status, body });
             };
           }
-          window.__nativeHttpPending[reqId] = { resolve, reject };
+          const timer = setTimeout(() => {
+            if (!window.__nativeHttpPending || !window.__nativeHttpPending[reqId]) return;
+            delete window.__nativeHttpPending[reqId];
+            const toErr = new Error('Request timed out contacting NVIDIA API.');
+            toErr.status = 504;
+            toErr.isTimeout = true;
+            reject(toErr);
+          }, Math.max(timeoutMs, 50000));
+          window.__nativeHttpPending[reqId] = { resolve, reject, timer };
           try {
             window.SofiaAndroid.httpPostJson(reqId, def.url, cleanKey, JSON.stringify(payload));
           } catch (e) {
+            clearTimeout(timer);
             delete window.__nativeHttpPending[reqId];
             reject(e);
           }
         });
         let data = null;
         try { data = res.body ? JSON.parse(res.body) : null; } catch (e) {}
-        if (res.status < 200 || res.status >= 300) throw new Error(parseErr(data, res.status));
+        if (res.status < 200 || res.status >= 300) {
+          const err = makeHttpErr(data, res.status);
+          recordProviderHealth(def.id, false, res.status, err.message);
+          throw err;
+        }
+        recordProviderHealth(def.id, true, res.status);
         return data || {};
       }
 
       const bUrl = (targetBackendUrl || '').replace(/\/+$/, '');
       const hasHttpBackend = /^https?:\/\//i.test(bUrl) && !/appassets\.androidplatform\.net/i.test(bUrl);
-      if (hasHttpBackend) {
-        const res = await fetch(`${bUrl}/providers/proxy`, {
-          method: 'POST',
-          headers: getAuthHeaders({ 'Content-Type': 'application/json' }, targetAuthToken),
-          body: JSON.stringify({ provider: def.id, api_key: cleanKey, payload }),
-        });
-        let data = null;
-        try { data = await res.json(); } catch (e) {}
-        if (!res.ok) throw new Error(parseErr(data, res.status));
-        return data || {};
+      if (!hasHttpBackend) {
+        throw new Error('NVIDIA blocks direct browser requests (CORS). Run python3 app.py (Backend mode) or use the updated Android APK.');
       }
-
-      throw new Error('NVIDIA blocks direct browser requests (CORS). Run python3 app.py (Backend mode) or use the updated Android APK.');
+      const attempts = Math.max(1, maxRetries + 1);
+      for (let attempt = 0; attempt < attempts; attempt++) {
+        try {
+          const res = await fetchWithTimeout(`${bUrl}/providers/proxy`, {
+            method: 'POST',
+            headers: getAuthHeaders({ 'Content-Type': 'application/json' }, targetAuthToken),
+            body: JSON.stringify({ provider: def.id, api_key: cleanKey, payload }),
+          }, timeoutMs);
+          let data = null;
+          try { data = await res.json(); } catch (e) {}
+          if (res.ok) {
+            recordProviderHealth(def.id, true, res.status);
+            return data || {};
+          }
+          if (RETRYABLE_HTTP_STATUSES.includes(res.status) && attempt < attempts - 1) {
+            await sleep(parseRetryAfterMs(res.headers, baseDelayMs * Math.pow(2, attempt) + Math.floor(Math.random() * 200)));
+            continue;
+          }
+          const err = makeHttpErr(data, res.status);
+          recordProviderHealth(def.id, false, res.status, err.message);
+          throw err;
+        } catch (err) {
+          const retryableNet = err && (err.name === 'AbortError' || err instanceof TypeError);
+          if (retryableNet && attempt < attempts - 1) {
+            await sleep(Math.min(4000, baseDelayMs * Math.pow(2, attempt) + Math.floor(Math.random() * 200)));
+            continue;
+          }
+          recordProviderHealth(def.id, false, err && err.status, err && err.message);
+          throw err;
+        }
+      }
     }
 
     const headers = { 'Content-Type': 'application/json' };
@@ -929,28 +1050,103 @@ const App = () => {
       headers['HTTP-Referer'] = window.location.origin || 'https://sofia.app';
       headers['X-Title'] = companionName || 'Sofia';
     }
-    const res = await fetch(def.url, { method: 'POST', headers, body: JSON.stringify(payload) });
-    let data = null;
-    try { data = await res.json(); } catch (e) {}
-    if (!res.ok) throw new Error(parseErr(data, res.status));
-    return data || {};
-  }, [getAuthHeaders, companionName]);
+    const attempts = Math.max(1, maxRetries + 1);
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      try {
+        const res = await fetchWithTimeout(def.url, { method: 'POST', headers, body: JSON.stringify(payload) }, timeoutMs);
+        let data = null;
+        try { data = await res.json(); } catch (e) {}
+        if (res.ok) {
+          recordProviderHealth(def.id, true, res.status);
+          return data || {};
+        }
+        if (RETRYABLE_HTTP_STATUSES.includes(res.status) && attempt < attempts - 1) {
+          await sleep(parseRetryAfterMs(res.headers, baseDelayMs * Math.pow(2, attempt) + Math.floor(Math.random() * 200)));
+          continue;
+        }
+        const err = makeHttpErr(data, res.status);
+        recordProviderHealth(def.id, false, res.status, err.message);
+        throw err;
+      } catch (err) {
+        const retryableNet = err && (err.name === 'AbortError' || err instanceof TypeError);
+        if (retryableNet && attempt < attempts - 1) {
+          await sleep(Math.min(4000, baseDelayMs * Math.pow(2, attempt) + Math.floor(Math.random() * 200)));
+          continue;
+        }
+        recordProviderHealth(def.id, false, err && err.status, err && err.message);
+        throw err;
+      }
+    }
+    throw new Error(`${def.name} request failed.`);
+  }, [getAuthHeaders, companionName, recordProviderHealth]);
+
+  const getDirectFailoverCandidates = useCallback((primaryCfg, hasImages) => {
+    const candidates = [];
+    const seen = new Set();
+    if (primaryCfg) seen.add(`${primaryCfg.id}::${primaryCfg.model}`);
+    const pushCfg = (pid, modelOverride = null) => {
+      const c = getActiveProviderConfig(pid);
+      if (!c) return;
+      const chosenModel = modelOverride || c.model;
+      const meta = (c.models || []).find((m) => m.id === chosenModel);
+      if (hasImages && !(meta && meta.vision)) return;
+      if (c.requiresKey && !c.apiKey) return;
+      const key = `${pid}::${chosenModel}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      candidates.push(Object.assign({}, c, { model: chosenModel }));
+    };
+
+    if (primaryCfg && primaryCfg.id === 'nvidia' && hasImages) {
+      pushCfg('nvidia', 'nvidia/nemotron-3.5-super-vl-120b-a12b');
+    } else if (primaryCfg && primaryCfg.id === 'groq' && !hasImages) {
+      pushCfg('groq', 'openai/gpt-oss-20b');
+      pushCfg('groq', 'allam-2-7b');
+    }
+
+    if (hasImages) {
+      ['nvidia', 'openrouter', 'opencode_zen'].forEach((pid) => {
+        const def = FREE_PROVIDERS[pid];
+        const vModel = def && (def.models || []).find((m) => m.vision);
+        if (vModel) pushCfg(pid, vModel.id);
+      });
+    } else {
+      ['groq', 'nvidia', 'openrouter', 'opencode_zen'].forEach((pid) => {
+        if (!primaryCfg || pid !== primaryCfg.id) pushCfg(pid);
+      });
+      if (!primaryCfg || primaryCfg.id !== 'pollinations') {
+        pushCfg('pollinations', 'openai-fast');
+      }
+    }
+
+    const healthy = candidates.filter((c) => !isProviderCoolingDown(c.id));
+    return healthy.length > 0 ? healthy : candidates;
+  }, [getActiveProviderConfig, isProviderCoolingDown]);
 
   const callDirectCloudProvider = useCallback(async (userText, historySnapshot, callOpts = {}) => {
     const forceNoThink = !!callOpts.isCall;
     const isVideoCall = !!callOpts.isVideoCall;
     const imageBase64 = callOpts.imageBase64 || null;
     const images = callOpts.images || null;
+    const hasImages = Boolean(imageBase64 || (images && images.length));
 
-    const cfg = getActiveProviderConfig();
-    if (cfg.requiresKey && !cfg.apiKey) throw new Error(`${cfg.name} API key not configured`);
+    const primaryCfg = getActiveProviderConfig();
+    const failovers = getDirectFailoverCandidates(primaryCfg, hasImages);
+    const primaryUsable = (!primaryCfg.requiresKey || Boolean(primaryCfg.apiKey)) && !(hasImages && primaryCfg.id === 'pollinations');
+    const ordered = [];
+    if (primaryUsable && !(isProviderCoolingDown(primaryCfg.id) && failovers.some((c) => !isProviderCoolingDown(c.id)))) {
+      ordered.push({ cfg: primaryCfg, failover: false });
+    }
+    failovers.forEach((c) => ordered.push({ cfg: c, failover: true }));
+    if (ordered.length === 0) {
+      throw new Error(primaryCfg.requiresKey && !primaryCfg.apiKey ? `${primaryCfg.name} API key not configured` : 'No compatible vision provider configured');
+    }
 
     const recentMsgs = historySnapshot
       .filter((m) => m.type === 'text' && m.text)
       .slice(-16)
       .map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text }));
     const anchors = recentMsgs.length < 6 ? getDirectFewShotMessages(currentGenderMode, currentMod) : [];
-    const isReasoningModel = /gpt-oss|qwen|reasoning|big-pickle|r1/i.test(cfg.model || '');
 
     const promptCtx = {
       companionName,
@@ -985,20 +1181,9 @@ const App = () => {
       return text;
     };
 
-    const runRequest = async (sysPrompt) => {
-      const payload = {
-        model: cfg.model,
-        messages: [{ role: 'system', content: sysPrompt }, ...anchors, ...recentMsgs, { role: 'user', content: buildUserMessage(userText) }],
-        temperature: effectiveThinking ? 0.7 : 0.85,
-        max_tokens: effectiveThinking ? 1200 : ((imageBase64 || images) ? Math.max(220, isReasoningModel ? 520 : 220) : (isReasoningModel ? 520 : 160)),
-      };
-      if (cfg.id === 'nvidia' && /nemotron-3|reasoning/i.test(cfg.model || '')) {
-        payload.chat_template_kwargs = { enable_thinking: effectiveThinking };
-      } else if (effectiveThinking && (cfg.id === 'openrouter' || cfg.id === 'opencode_zen')) {
-        payload.reasoning = { enabled: true };
-      }
-      const data = await postProviderRequest(cfg, cfg.apiKey, payload, backendUrl, authToken);
-      const msg = data?.choices?.[0]?.message || {};
+    const extractReply = (data) => {
+      const choices = data && Array.isArray(data.choices) ? data.choices : [];
+      const msg = (choices[0] && choices[0].message) || {};
       let content = (msg.content || '').trim();
       let reasoning = (msg.reasoning || msg.reasoning_content || '').trim();
       const inlineThink = content.match(/<think>([\s\S]*?)<\/think>/i);
@@ -1007,29 +1192,78 @@ const App = () => {
         content = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
       }
       content = content.replace(/<think>[\s\S]*$/gi, '').trim();
-      if (effectiveThinking && reasoning && content) return `[Thinking: ${reasoning}]\n\n${content}`;
-      return content;
+      return { content, reasoning };
     };
 
-    let rawReply = await runRequest(buildDirectSystemPrompt(promptCtx));
-    const evalUserText = callOpts.rawUserText !== undefined ? callOpts.rawUserText : userText;
-    const guard = enforceGirlfriendReplyClient(rawReply, evalUserText, currentGenderMode);
-    if (guard.needsRewrite) {
-      const genderHint = currentGenderMode === 'girlfriend'
-        ? "Use strictly FEMININE Hindi verbs (karti/rehti/rahi, NEVER karta/rehta/raha)."
-        : "Use strictly MASCULINE Hindi verbs (karta/rehta/raha, NEVER karti/rehti/rahi).";
-      rawReply = await runRequest(
-        buildDirectSystemPrompt({
-          ...promptCtx,
-          rewriteFeedback: `Your draft failed persona check ("${rawReply.slice(0, 120)}"). Rewrite in MAX 1-2 short WhatsApp sentences matching partner language, using 'tum'. ${genderHint} Zero anime/AI tone.`,
-        })
-      );
-      const guard2 = enforceGirlfriendReplyClient(rawReply, evalUserText, currentGenderMode);
-      if (!guard2.needsRewrite && guard2.clean) return guard2.clean;
-      return computeLocalResponse(evalUserText).response;
+    const runWithCfg = async (cfg, sysPrompt, allowRetry) => {
+      const isReasoningModel = /gpt-oss|qwen|reasoning|big-pickle|r1/i.test(cfg.model || '');
+      const payload = {
+        model: cfg.model,
+        messages: [{ role: 'system', content: sysPrompt }, ...anchors, ...recentMsgs, { role: 'user', content: buildUserMessage(userText) }],
+        temperature: effectiveThinking ? 0.7 : 0.85,
+        max_tokens: effectiveThinking ? 1200 : ((hasImages || isVideoCall) ? Math.max(220, isReasoningModel ? 520 : 220) : (isReasoningModel ? 520 : 160)),
+      };
+      if (cfg.id === 'nvidia' && /nemotron-3|reasoning/i.test(cfg.model || '')) {
+        payload.chat_template_kwargs = { enable_thinking: effectiveThinking };
+      } else if (effectiveThinking && (cfg.id === 'openrouter' || cfg.id === 'opencode_zen')) {
+        payload.reasoning = { enabled: true };
+      }
+      const reqOpts = { timeoutMs: forceNoThink ? 18000 : 35000, maxRetries: allowRetry ? (forceNoThink ? 1 : 2) : 0 };
+      const data = await postProviderRequest(cfg, cfg.apiKey, payload, backendUrl, authToken, reqOpts);
+      let parsed = extractReply(data);
+      // Reasoning-model empty-content recovery: retry once without thinking enabled.
+      if (!parsed.content && parsed.reasoning) {
+        const retryPayload = Object.assign({}, payload, { max_tokens: Math.max(payload.max_tokens || 200, 420) });
+        if (cfg.id === 'nvidia' && /nemotron-3|reasoning/i.test(cfg.model || '')) {
+          retryPayload.chat_template_kwargs = { enable_thinking: false };
+        } else {
+          delete retryPayload.reasoning;
+        }
+        const retryData = await postProviderRequest(cfg, cfg.apiKey, retryPayload, backendUrl, authToken, { timeoutMs: reqOpts.timeoutMs, maxRetries: 0 });
+        const retryParsed = extractReply(retryData);
+        if (retryParsed.content) parsed = { content: retryParsed.content, reasoning: '' };
+      }
+      if (effectiveThinking && parsed.reasoning && parsed.content) return `[Thinking: ${parsed.reasoning}]\n\n${parsed.content}`;
+      return parsed.content;
+    };
+
+    let lastErr = null;
+    for (let i = 0; i < ordered.length; i++) {
+      const candidate = ordered[i];
+      try {
+        let rawReply = await runWithCfg(candidate.cfg, buildDirectSystemPrompt(promptCtx), !candidate.failover);
+        if (!rawReply) {
+          recordProviderHealth(candidate.cfg.id, false, 200, 'empty reply');
+          lastErr = new Error(`${candidate.cfg.name} returned an empty reply.`);
+          continue;
+        }
+        const evalUserText = callOpts.rawUserText !== undefined ? callOpts.rawUserText : userText;
+        const guard = enforceGirlfriendReplyClient(rawReply, evalUserText, currentGenderMode);
+        if (guard.needsRewrite) {
+          const genderHint = currentGenderMode === 'girlfriend'
+            ? "Use strictly FEMININE Hindi verbs (karti/rehti/rahi, NEVER karta/rehta/raha)."
+            : "Use strictly MASCULINE Hindi verbs (karta/rehta/raha, NEVER karti/rehti/rahi).";
+          const rewritten = await runWithCfg(
+            candidate.cfg,
+            buildDirectSystemPrompt({
+              ...promptCtx,
+              rewriteFeedback: `Your draft failed persona check ("${rawReply.slice(0, 120)}"). Rewrite in MAX 1-2 short WhatsApp sentences matching partner language, using 'tum'. ${genderHint} Zero anime/AI tone.`,
+            }),
+            false
+          );
+          const guard2 = enforceGirlfriendReplyClient(rewritten || rawReply, evalUserText, currentGenderMode);
+          if (callOpts.onMeta) callOpts.onMeta({ provider: candidate.cfg.name, providerId: candidate.cfg.id, model: candidate.cfg.model, failover: candidate.failover });
+          if (!guard2.needsRewrite && guard2.clean) return guard2.clean;
+          return computeLocalResponse(evalUserText).response;
+        }
+        if (callOpts.onMeta) callOpts.onMeta({ provider: candidate.cfg.name, providerId: candidate.cfg.id, model: candidate.cfg.model, failover: candidate.failover });
+        return guard.clean;
+      } catch (err) {
+        lastErr = err;
+      }
     }
-    return guard.clean;
-  }, [getActiveProviderConfig, postProviderRequest, backendUrl, authToken, currentGenderMode, companionName, companionBio, currentMod, responseStyle, moodVal, localState.affection, memories, ferResult, userName, userBio, thinkingMode, computeLocalResponse]);
+    throw lastErr || new Error('All AI providers failed.');
+  }, [getActiveProviderConfig, getDirectFailoverCandidates, isProviderCoolingDown, recordProviderHealth, postProviderRequest, backendUrl, authToken, currentGenderMode, companionName, companionBio, currentMod, responseStyle, moodVal, localState.affection, memories, ferResult, userName, userBio, thinkingMode, computeLocalResponse]);
 
   const callTinyLocalAI = useCallback(async (userText, historySnapshot) => {
     if (!window.LocalTinyAI) throw new Error('Tiny AI engine not available');
@@ -1069,7 +1303,7 @@ const App = () => {
     if (mode === 'backend') {
       try {
         const cfg = getActiveProviderConfig();
-        const res = await fetch(`${backendUrl}/chat`, {
+        const res = await fetchWithTimeout(`${backendUrl}/chat`, {
           method: 'POST',
           headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
@@ -1086,7 +1320,7 @@ const App = () => {
             mood_state: (MOOD_STATES[moodVal] && MOOD_STATES[moodVal].label) || 'Cozy',
             user_name: userName || 'User',
           }),
-        });
+        }, 20000);
         if (res.ok) {
           const data = await res.json();
           await fetchBackendState(backendUrl);
@@ -1107,11 +1341,79 @@ const App = () => {
     return computeLocalResponse(spokenText).response;
   }, [mode, backendUrl, currentMod, currentGenderMode, apiProvider, responseStyle, moodVal, userName, getActiveProviderConfig, fetchBackendState, callTinyLocalAI, callDirectCloudProvider, messages, computeLocalResponse]);
 
+  const generateCallOpener = useCallback(async ({ direction = 'outgoing', reason = '' } = {}) => {
+    const instantFallback = pickCallOpener(delhiRoutine, currentGenderMode, currentMod, direction, reason);
+    const cue = direction === 'incoming'
+      ? `[You just called your partner (${reason || 'missing them'}). Say 1 super short natural Hinglish/English opening line to start talking immediately, under 14 words, zero emojis.]`
+      : `[Your partner just called you on voice call. Greet them warmly in 1 super short natural Hinglish/English line, under 14 words, zero emojis.]`;
+    if (mode === 'direct') {
+      try {
+        const live = await callDirectCloudProvider(cue, messages.slice(-6), { isCall: true, openerMode: true });
+        if (live && live.trim()) return live.trim();
+      } catch (e) {}
+    } else if (mode === 'backend') {
+      try {
+        const cfg = getActiveProviderConfig();
+        const res = await fetchWithTimeout(`${backendUrl}/chat`, {
+          method: 'POST',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            message: cue,
+            mod: currentMod,
+            gender_mode: currentGenderMode,
+            api_provider: apiProvider,
+            model: cfg.model,
+            thinking_mode: false,
+            is_voice_call: true,
+            response_style: responseStyle,
+            mood_state: (MOOD_STATES[moodVal] && MOOD_STATES[moodVal].label) || 'Cozy',
+            user_name: userName || 'User',
+          }),
+        }, 1700);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.response) return String(data.response).trim();
+        }
+      } catch (e) {}
+    }
+    return instantFallback;
+  }, [delhiRoutine, currentGenderMode, currentMod, mode, messages, callDirectCloudProvider, getActiveProviderConfig, backendUrl, getAuthHeaders, apiProvider, responseStyle, moodVal, userName]);
+
+  const appendCallLogMessage = useCallback(({ kind = 'Voice', status = 'completed', duration = 0, direction = 'outgoing', reason = '', ts = null }) => {
+    const fmt = `${String(Math.floor(duration / 60)).padStart(2, '0')}:${String(duration % 60).padStart(2, '0')}`;
+    const desc = (status === 'missed' || status === 'declined')
+      ? (reason || 'Tap to call back')
+      : fmt;
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `call-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        role: 'ai',
+        text: desc,
+        type: 'call_log',
+        callKind: kind,
+        callStatus: status,
+        callDirection: direction,
+        timestamp: ts ? new Date(ts) : new Date(),
+      },
+    ]);
+  }, []);
+
   const callSession = useCallSession({
     companionName,
     currentGenderMode,
     onGenerateCallReply: generateCallReply,
-    onCallTranscriptTurn: useCallback((heard, reply) => {
+    onGenerateCallOpener: generateCallOpener,
+    onCallTranscriptTurn: useCallback((heard, reply, meta = {}) => {
+      if (meta && meta.openerOnly) {
+        if (reply) {
+          setMessages((prev) => [
+            ...prev,
+            { id: `ca-${Date.now()}`, role: 'ai', text: reply, type: 'text', timestamp: new Date() },
+          ]);
+        }
+        return;
+      }
       setMessages((prev) => [
         ...prev,
         { id: `cu-${Date.now()}`, role: 'user', text: heard, type: 'text', timestamp: new Date() },
@@ -1121,11 +1423,19 @@ const App = () => {
         updateLocalMetrics(detectLocalIntent(heard));
       }
     }, [mode, updateLocalMetrics]),
+    onCallLogEvent: appendCallLogMessage,
     onCallSummary: useCallback((summaryText) => {
       showToast(summaryText);
     }, [showToast]),
     onErrorToast: showToast,
   });
+  const isCallActiveRef = useRef(false);
+  isCallActiveRef.current = Boolean(callSession.activeCall);
+  const startCallRef = useRef(null);
+  startCallRef.current = callSession.startCall;
+  const startIncomingCallRef = useRef(null);
+  startIncomingCallRef.current = callSession.startIncomingCall;
+  const callFromChatEnabledRef = useRef(true);
 
   const handleDownloadTinyModel = useCallback(async (modelEntryOrUrl) => {
     if (!window.LocalTinyAI) return;
@@ -1275,10 +1585,29 @@ const App = () => {
           : "I can't read this photo right now—connect a vision provider (NVIDIA, OpenRouter, or Groq) in Settings so I can see and answer properly."
       );
 
+      if (customType === 'text' && callFromChatEnabledRef.current && !isCallActiveRef.current && typeof isDirectCallRequest === 'function' && isDirectCallRequest(text)) {
+        const quickLine = currentGenderMode === 'boyfriend'
+          ? 'Lo call laga raha hoon! Pick up 📞'
+          : 'Lo call laga rahi hoon! Pick up 📞';
+        const callMsgId = `a-${Date.now() + 1}`;
+        setMessages((prev) => [
+          ...prev,
+          { id: callMsgId, role: 'ai', text: quickLine, type: 'text', timestamp: new Date() },
+        ]);
+        setIsTyping(false);
+        spokenTurnRef.current = false;
+        setTimeout(() => {
+          if (startCallRef.current && !isCallActiveRef.current) {
+            startCallRef.current('Voice', { reason: 'chat_request', shortRing: true });
+          }
+        }, 500);
+        return;
+      }
+
       if (mode === 'backend') {
         try {
           const cfg = getActiveProviderConfig();
-          const res = await fetch(`${backendUrl}/chat`, {
+          const res = await fetchWithTimeout(`${backendUrl}/chat`, {
             method: 'POST',
             headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
@@ -1296,7 +1625,7 @@ const App = () => {
               image_base64: imageBase64,
               images: images,
             }),
-          });
+          }, 45000);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           responseText = data.response;
@@ -1308,17 +1637,20 @@ const App = () => {
             setLastActiveModeLabel('Vision Needed');
           } else {
             try {
-              responseText = await callDirectCloudProvider(visionPromptText, historyBefore, directCallOpts);
-              setLastActiveModeLabel(`Direct · ${getActiveProviderConfig().name}`);
+              let usedMeta = null;
+              responseText = await callDirectCloudProvider(visionPromptText, historyBefore, Object.assign({}, directCallOpts, { onMeta: (m) => { usedMeta = m; } }));
+              setLastActiveModeLabel(usedMeta ? `Direct · ${usedMeta.provider}${usedMeta.failover ? ' (failover)' : ''}` : `Direct · ${getActiveProviderConfig().name}`);
               updateLocalMetrics(detectLocalIntent(text));
             } catch (directErr) {
+              const cls = classifyApiError(directErr, getActiveProviderConfig().name);
+              if (cls.kind === 'auth' || cls.kind === 'rate_limit') showToast(cls.message);
               if (hasImage) {
                 responseText = visionUnavailableReply();
                 setLastActiveModeLabel('Vision Needed');
               } else {
                 const local = computeLocalResponse(text);
                 responseText = local.response;
-                setLastActiveModeLabel('Offline');
+                setLastActiveModeLabel('Offline Fallback');
                 updateLocalMetrics(local.intent);
               }
             }
@@ -1346,10 +1678,13 @@ const App = () => {
           setLastActiveModeLabel('Vision Needed');
         } else {
           try {
-            responseText = await callDirectCloudProvider(visionPromptText, historyBefore, directCallOpts);
-            setLastActiveModeLabel(`Direct · ${getActiveProviderConfig().name}`);
+            let usedMeta = null;
+            responseText = await callDirectCloudProvider(visionPromptText, historyBefore, Object.assign({}, directCallOpts, { onMeta: (m) => { usedMeta = m; } }));
+            setLastActiveModeLabel(usedMeta ? `Direct · ${usedMeta.provider}${usedMeta.failover ? ' (failover)' : ''}` : `Direct · ${getActiveProviderConfig().name}`);
             updateLocalMetrics(detectLocalIntent(text));
           } catch (err) {
+            const cls = classifyApiError(err, getActiveProviderConfig().name);
+            if (cls.kind === 'auth' || cls.kind === 'rate_limit') showToast(cls.message);
             if (hasImage) {
               responseText = visionUnavailableReply();
               setLastActiveModeLabel('Vision Needed');
@@ -1416,6 +1751,7 @@ const App = () => {
     currentGenderMode,
     currentMod,
     delhiRoutine,
+    isCallActiveRef,
     onProactiveMessage: useCallback((msgText, meta = {}) => {
       const clean = (msgText || '').trim();
       if (!clean) return;
@@ -1438,8 +1774,29 @@ const App = () => {
         handleSendMessageRef.current(clean, 'text');
       }
     }, []),
+    onIncomingCall: useCallback((callMeta = {}) => {
+      if (startIncomingCallRef.current && !isCallActiveRef.current) {
+        startIncomingCallRef.current({
+          kind: 'Voice',
+          reason: callMeta.reason || 'Just wanted to talk',
+          autoAnswer: Boolean(callMeta.autoAnswer),
+          source: callMeta.source || 'auto',
+        });
+      }
+    }, []),
+    onMissedCallEvent: useCallback((ev = {}) => {
+      appendCallLogMessage({
+        kind: ev.kind || 'Voice',
+        status: 'missed',
+        duration: 0,
+        direction: 'incoming',
+        reason: ev.reason || 'Check-in call',
+        ts: ev.ts || null,
+      });
+    }, [appendCallLogMessage]),
     onErrorToast: showToast,
   });
+  callFromChatEnabledRef.current = Boolean(notifications.prefs && notifications.prefs.callFromChatEnabled);
   recordUserActivityRef.current = notifications.recordUserActivity;
   notifyIncomingRef.current = notifications.notifyIncoming;
 
@@ -1714,8 +2071,8 @@ const App = () => {
 
   const testProviderConnection = useCallback(async () => {
     setApiTestStatus({ loading: true, ok: null, msg: 'Testing connection...' });
+    const def = FREE_PROVIDERS[tempApiProvider];
     try {
-      const def = FREE_PROVIDERS[tempApiProvider];
       const modelMap = { pollinations: tempPollinationsModel, groq: tempGroqModel, openrouter: tempOpenrouterModel, opencode_zen: tempOpencodeZenModel, nvidia: tempNvidiaModel };
       const keyMap = { pollinations: '', groq: tempGroqKey, openrouter: tempOpenrouterKey, opencode_zen: tempOpencodeZenKey, nvidia: tempNvidiaKey };
       const key = (keyMap[def.id] || '').trim();
@@ -1727,11 +2084,12 @@ const App = () => {
       if (def.id === 'nvidia' && /nemotron-3|reasoning/i.test(modelMap[def.id] || '')) {
         testBody.chat_template_kwargs = { enable_thinking: false };
       }
+      const testOpts = { timeoutMs: 20000, maxRetries: 1 };
       if (tempMode === 'backend') {
-        const res = await fetch(`${tempBackendUrl}/health`);
+        const res = await fetchWithTimeout(`${tempBackendUrl}/health`, {}, 15000);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const h = await res.json();
-        const provRes = await fetch(`${tempBackendUrl}/providers`, { headers: getAuthHeaders({}, tempAuthToken) });
+        const provRes = await fetchWithTimeout(`${tempBackendUrl}/providers`, { headers: getAuthHeaders({}, tempAuthToken) }, 15000);
         if (provRes.status === 401 || provRes.status === 403) {
           throw new Error('Server requires valid APP_AUTH_TOKEN');
         }
@@ -1739,21 +2097,25 @@ const App = () => {
         if (def.requiresKey && !key && !serverHasKey) {
           setApiTestStatus({ loading: false, ok: true, msg: `Server OK, but enter ${def.name} API key or save it in .env.` });
         } else if (def.id === 'nvidia') {
-          const data = await postProviderRequest(def, key, testBody, tempBackendUrl, tempAuthToken);
+          const data = await postProviderRequest(def, key, testBody, tempBackendUrl, tempAuthToken, testOpts);
           const reply = (data?.choices?.[0]?.message?.content || data?.choices?.[0]?.message?.reasoning || 'OK').slice(0, 48);
+          recordProviderHealth(def.id, true, 200);
           setApiTestStatus({ loading: false, ok: true, msg: `${def.name} OK: "${reply}"` });
         } else {
+          recordProviderHealth(def.id, true, 200);
           setApiTestStatus({ loading: false, ok: true, msg: `Connected (${h.provider}, FER ${h.fer_ready ? 'ready' : 'off'})` });
         }
       } else {
-        const data = await postProviderRequest(def, key, testBody, tempBackendUrl, tempAuthToken);
+        const data = await postProviderRequest(def, key, testBody, tempBackendUrl, tempAuthToken, testOpts);
         const reply = (data?.choices?.[0]?.message?.content || data?.choices?.[0]?.message?.reasoning || 'OK').slice(0, 48);
+        recordProviderHealth(def.id, true, 200);
         setApiTestStatus({ loading: false, ok: true, msg: `${def.name} OK: "${reply}"` });
       }
     } catch (err) {
-      setApiTestStatus({ loading: false, ok: false, msg: `Error: ${err.message}` });
+      const cls = classifyApiError(err, def ? def.name : 'API');
+      setApiTestStatus({ loading: false, ok: false, msg: `Error: ${cls.message}` });
     }
-  }, [tempApiProvider, tempPollinationsModel, tempGroqModel, tempOpenrouterModel, tempOpencodeZenModel, tempNvidiaModel, tempGroqKey, tempOpenrouterKey, tempOpencodeZenKey, tempNvidiaKey, tempMode, tempBackendUrl, tempAuthToken, postProviderRequest, getAuthHeaders]);
+  }, [tempApiProvider, tempPollinationsModel, tempGroqModel, tempOpenrouterModel, tempOpencodeZenModel, tempNvidiaModel, tempGroqKey, tempOpenrouterKey, tempOpencodeZenKey, tempNvidiaKey, tempMode, tempBackendUrl, tempAuthToken, postProviderRequest, getAuthHeaders, recordProviderHealth]);
 
   const saveSettings = useCallback(async () => {
     setBackendUrl(tempBackendUrl);
@@ -2050,6 +2412,7 @@ const App = () => {
             onOpenFer={() => setShowFerModal(true)}
             onOpenGift={() => setShowGiftModal(true)}
             onStartCall={callSession.startCall}
+            onReceiveCall={() => callSession.startIncomingCall({ reason: 'Just wanted to hear your voice' })}
             onOpenWebRtc={() => setShowWebRtcModal(true)}
             onOpenSettings={() => setShowSettingsModal(true)}
           />
@@ -2086,6 +2449,7 @@ const App = () => {
                       companionName={companionName}
                       userName={userName}
                       onOpenLightbox={setActiveLightboxImage}
+                      onStartCall={callSession.startCall}
                     />
                   </React.Fragment>
                 );
@@ -2246,6 +2610,7 @@ const App = () => {
         onOpenTinyTts={() => { setShowSettingsModal(false); setShowTinyTtsModal(true); }}
         tinyTtsStatus={tinyTtsStatus}
         notifProps={notifications}
+        onTestIncomingCall={() => callSession.startIncomingCall({ reason: 'Test incoming call' })}
         onSave={saveSettings}
       />
 
@@ -2300,6 +2665,8 @@ const App = () => {
         companionAvatar={companionAvatar}
         companionName={companionName}
         callStatus={callSession.callStatus}
+        callDirection={callSession.callDirection}
+        callReason={callSession.callReason}
         callPhase={callSession.callPhase}
         callTime={callSession.callTime}
         isMuted={callSession.isMuted}
@@ -2319,6 +2686,8 @@ const App = () => {
         onToggleSpeaker={callSession.toggleSpeaker}
         onToggleVideo={callSession.toggleVideo}
         onSendCallText={callSession.sendCallUtterance}
+        onAnswerCall={callSession.answerIncomingCall}
+        onDeclineCall={callSession.declineIncomingCall}
         onEndCall={callSession.endCall}
       />
 

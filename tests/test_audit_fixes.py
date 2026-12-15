@@ -1,4 +1,6 @@
+import json
 import os
+import subprocess
 import tempfile
 import unittest
 
@@ -52,6 +54,7 @@ class AuditFixesTestCase(unittest.TestCase):
         self.app_mod.OPENCODE_ZEN_API_KEY = ""
         self.app_mod.NVIDIA_API_KEY = ""
         self.app_mod.NVIDIA_MODEL = self.app_mod.PROVIDER_CATALOG["nvidia"]["default_model"]
+        self.app_mod._provider_health.clear()
         self.client = TestClient(self.app_mod.app)
         res = self.client.post("/reset")
         self.assertEqual(res.status_code, 200)
@@ -956,6 +959,396 @@ class AuditFixesTestCase(unittest.TestCase):
             comp_src = f.read()
         self.assertIn("flex-1 min-w-0 relative flex items-end", comp_src)
         self.assertIn("flex-1 min-w-0 bg-transparent border-0 outline-none text-base sm:text-[15px]", comp_src)
+
+    def test_provider_catalog_has_quality_speed_tiers(self):
+        valid_q = {"high", "medium", "low"}
+        valid_s = {"fast", "normal", "slow"}
+        for pid, pmeta in self.app_mod.PROVIDER_CATALOG.items():
+            for m in pmeta["models"]:
+                self.assertIn(m.get("quality"), valid_q, f"Invalid quality for {pid}/{m['id']}")
+                self.assertIn(m.get("speed"), valid_s, f"Invalid speed for {pid}/{m['id']}")
+                self.assertIsInstance(m.get("vision"), bool, f"Missing vision bool for {pid}/{m['id']}")
+                self.assertIsInstance(m.get("reasoning"), bool, f"Missing reasoning bool for {pid}/{m['id']}")
+
+    def test_post_json_with_retry_handles_429_and_401(self):
+        import asyncio
+        from unittest.mock import patch
+
+        calls = {"n": 0}
+        seq = []
+
+        class FakeResp:
+            def __init__(self, status_code, headers=None, data=None):
+                self.status_code = status_code
+                self.headers = headers or {}
+                self._data = data or {}
+
+            def json(self):
+                return self._data
+
+        class FakeClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            async def post(self, url, headers=None, json=None):
+                calls["n"] += 1
+                return seq.pop(0)
+
+        with patch.object(self.app_mod.httpx, "AsyncClient", FakeClient):
+            seq[:] = [FakeResp(429, {"Retry-After": "0.2"}), FakeResp(200, {}, {"ok": True})]
+            res = asyncio.run(self.app_mod._post_json_with_retry("https://example.test", {}, {}, 5, max_retries=2, base_delay=0.2))
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(calls["n"], 2)
+
+            calls["n"] = 0
+            seq[:] = [FakeResp(401, {}, {"detail": "bad key"}), FakeResp(200, {}, {"ok": True})]
+            res_auth = asyncio.run(self.app_mod._post_json_with_retry("https://example.test", {}, {}, 5, max_retries=2, base_delay=0.2))
+            self.assertEqual(res_auth.status_code, 401)
+            self.assertEqual(calls["n"], 1)
+
+    def test_call_llm_retries_empty_reasoning_content(self):
+        import asyncio
+        from unittest.mock import patch
+
+        captured = []
+
+        class FakeResp:
+            def __init__(self, data):
+                self.status_code = 200
+                self.headers = {}
+                self._data = data
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return self._data
+
+        class FakeClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            async def post(self, url, headers=None, json=None):
+                captured.append(json)
+                if len(captured) == 1:
+                    return FakeResp({"choices": [{"message": {"content": "", "reasoning": "still thinking"}}]})
+                return FakeResp({"choices": [{"message": {"content": "Hey jaan, aa gayi!"}}]})
+
+        with patch.object(self.app_mod.httpx, "AsyncClient", FakeClient):
+            reply = asyncio.run(
+                self.app_mod._call_llm(
+                    "nvapi_fake",
+                    "https://integrate.api.nvidia.com/v1/chat/completions",
+                    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+                    "hi",
+                    self.app_mod.default_state(),
+                    [],
+                    thinking_mode=True,
+                    max_retries=0,
+                )
+            )
+        self.assertEqual(len(captured), 2)
+        self.assertEqual(captured[1]["chat_template_kwargs"], {"enable_thinking": False})
+        self.assertIn("Hey jaan, aa gayi!", reply)
+
+    def test_vision_failover_never_uses_blind_pollinations(self):
+        from unittest.mock import patch
+
+        calls = []
+
+        class FakeResp:
+            def __init__(self, status_code, data=None):
+                self.status_code = status_code
+                self.headers = {}
+                self._data = data or {}
+
+            def raise_for_status(self):
+                if self.status_code >= 400:
+                    raise self.app_mod.httpx.HTTPStatusError(
+                        f"HTTP {self.status_code}",
+                        request=self.app_mod.httpx.Request("POST", "https://example.test"),
+                        response=self.app_mod.httpx.Response(self.status_code),
+                    )
+
+            def json(self):
+                return self._data
+
+        class FakeClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+
+            async def post(self, url, headers=None, json=None):
+                calls.append({"url": url, "json": json})
+                if "integrate.api.nvidia.com" in url:
+                    return FakeResp(500, {"detail": "boom"})
+                if "openrouter.ai" in url:
+                    return FakeResp(200, {"choices": [{"message": {"content": "Cute coffee cup!"}}]})
+                return FakeResp(200, {"choices": [{"message": {"content": "blind fallback"}}]})
+
+        self.app_mod.NVIDIA_API_KEY = "nvapi_fake"
+        self.app_mod.OPENROUTER_API_KEY = "or_fake"
+        with patch.object(self.app_mod.httpx, "AsyncClient", FakeClient):
+            r_ok = self.client.post(
+                "/chat",
+                json={
+                    "message": "What is this?",
+                    "api_provider": "nvidia",
+                    "image_base64": "ZmFrZV9pbWc=",
+                },
+            )
+        self.assertEqual(r_ok.status_code, 200)
+        self.assertEqual(r_ok.json()["mode"], "openrouter (failover)")
+        self.assertFalse(any("pollinations.ai" in c["url"] for c in calls))
+
+        calls.clear()
+        self.app_mod.OPENROUTER_API_KEY = ""
+        with patch.object(self.app_mod.httpx, "AsyncClient", FakeClient):
+            r_none = self.client.post(
+                "/chat",
+                json={
+                    "message": "What is this?",
+                    "api_provider": "nvidia",
+                    "image_base64": "ZmFrZV9pbWc=",
+                },
+            )
+        self.assertEqual(r_none.status_code, 200)
+        self.assertFalse(any("pollinations.ai" in c["url"] for c in calls))
+
+    def test_provider_cooldown_exposed_in_providers_endpoint(self):
+        for _ in range(3):
+            self.app_mod._record_provider_result("groq", ok=False, status=503, error="unavailable")
+        snap = self.client.get("/providers").json()["health"]["groq"]
+        self.assertFalse(snap["ok"])
+        self.assertGreater(snap["cooldown_sec"], 0)
+        self.app_mod._record_provider_result("groq", ok=True, status=200)
+        snap_ok = self.client.get("/providers").json()["health"]["groq"]
+        self.assertTrue(snap_ok["ok"])
+        self.assertEqual(snap_ok["cooldown_sec"], 0)
+
+    def test_android_bridge_device_specs_and_retry_contract(self):
+        root_dir = self._orig_cwd
+        java_path = os.path.join(root_dir, "android", "src", "com", "sofia", "companion", "MainActivity.java")
+        with open(java_path, "r", encoding="utf-8") as f:
+            java_src = f.read()
+        java_src.encode("ascii")
+        for token in (
+            "public String getDeviceSpecs()",
+            "https://integrate.api.nvidia.com/v1/chat/completions",
+            "Retry-After",
+            "status == 429",
+            "status == 503",
+            "Timeout contacting NVIDIA API",
+        ):
+            self.assertIn(token, java_src, f"Missing {token} in MainActivity.java")
+
+    def test_local_ai_device_recommendations_and_tiers(self):
+        root_dir = self._orig_cwd
+        local_ai_path = os.path.join(root_dir, "local_ai.js")
+        js_code = (
+            "const fs=require('fs'),vm=require('vm');"
+            "const ctx={console,navigator:{userAgent:'Android 10'},SofiaAndroid:{getDeviceSpecs:()=>'{bad'},localStorage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}}};"
+            "ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);"
+            f"vm.runInContext(fs.readFileSync({json.dumps(local_ai_path)},'utf8'),ctx);"
+            "const A=ctx.LocalTinyAI;"
+            "const budget=A.recommendModels({deviceProfile:{ramGB:2,cores:2,wasmSimd:false}});"
+            "const flagship=A.recommendModels({deviceProfile:{ramGB:8,cores:8,wasmSimd:true},preferHinglish:true});"
+            "const fallback=A.detectDeviceProfile();"
+            "console.log(JSON.stringify({catalog:A.CATALOG.map(m=>({id:m.id,q:m.quality,s:m.speed,chat:m.chatCapable,mb:m.sizeMB})),budgetBest:budget.bestMatch,flagBest:flagship.bestMatch,fallbackSource:fallback.source}));"
+        )
+        out = json.loads(subprocess.check_output(["node", "-e", js_code], text=True))
+        for m in out["catalog"]:
+            self.assertIn(m["q"], ("high", "medium", "low"))
+            self.assertIn(m["s"], ("fast", "normal", "slow"))
+        self.assertTrue(out["budgetBest"]["chatCapable"])
+        self.assertLessEqual(out["budgetBest"]["sizeMB"], 100.0)
+        self.assertEqual(out["flagBest"]["quality"], "high")
+        self.assertTrue(out["flagBest"]["id"].startswith("qwen25-500m"))
+        self.assertEqual(out["fallbackSource"], "browser")
+
+    def test_local_tts_speed_tiers_and_android_specs(self):
+        root_dir = self._orig_cwd
+        local_tts_path = os.path.join(root_dir, "local_tts.js")
+        js_code = (
+            "const fs=require('fs'),vm=require('vm');"
+            "const ctx={console,navigator:{userAgent:'Android 12'},SofiaAndroid:{getDeviceSpecs:()=>JSON.stringify({source:'android',ramGB:2,availRamMB:450,cores:4,is64Bit:true,lowMemory:true,connected:true,metered:true,isWifi:false})},localStorage:{getItem:()=>null,setItem:()=>{},removeItem:()=>{}}};"
+            "ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);"
+            f"vm.runInContext(fs.readFileSync({json.dumps(local_tts_path)},'utf8'),ctx);"
+            "const T=ctx.LocalTinyTTS;"
+            "const dev=T.detectDeviceProfile();"
+            "console.log(JSON.stringify({dev,catalog:T.CATALOG.map(v=>({id:v.id,q:v.quality,s:v.speed}))}));"
+        )
+        out = json.loads(subprocess.check_output(["node", "-e", js_code], text=True))
+        self.assertEqual(out["dev"]["source"], "android")
+        self.assertEqual(out["dev"]["tier"], "budget")
+        self.assertEqual(out["dev"]["networkType"], "cellular")
+        for v in out["catalog"]:
+            self.assertIn(v["q"], ("high", "medium", "low"))
+            self.assertIn(v["s"], ("fast", "normal", "slow"))
+
+    def test_frontend_provider_catalog_matches_backend_tiers(self):
+        root_dir = self._orig_cwd
+        const_path = os.path.join(root_dir, "ui", "constants.jsx")
+        with open(const_path, "r", encoding="utf-8") as f:
+            const_src = f.read()
+        snippet = const_src.split("const FREE_PROVIDERS = {", 1)[1]
+        snippet = "const FREE_PROVIDERS = {" + snippet.split("// Canonical mod keys:", 1)[0]
+        js_code = (
+            snippet
+            + "\nconst nvRec = recommendCloudModel('nvidia', { ramGB: 2, cores: 2, tier: 'budget', saveData: true }, { needsVision: true });"
+            + "\nconst gqRec = recommendCloudModel('groq', { ramGB: 2, cores: 2, tier: 'budget' }, { isCall: true });"
+            + "\nconsole.log(JSON.stringify({ FREE_PROVIDERS, nvRec, gqRec }));"
+        )
+        out = json.loads(subprocess.check_output(["node", "-e", js_code], text=True))
+        fe = out["FREE_PROVIDERS"]
+        for pid, pmeta in self.app_mod.PROVIDER_CATALOG.items():
+            self.assertIn(pid, fe)
+            fe_map = {m["id"]: m for m in fe[pid]["models"]}
+            for bm in pmeta["models"]:
+                self.assertIn(bm["id"], fe_map, f"Missing {pid}/{bm['id']} in ui/constants.jsx")
+                fm = fe_map[bm["id"]]
+                self.assertEqual(fm["quality"], bm["quality"])
+                self.assertEqual(fm["speed"], bm["speed"])
+                self.assertEqual(fm["vision"], bm["vision"])
+                self.assertEqual(fm["reasoning"], bm["reasoning"])
+        self.assertTrue(out["nvRec"]["model"]["vision"])
+        self.assertEqual(out["gqRec"]["model"]["speed"], "fast")
+
+    def test_client_stability_and_rating_badges_in_ui(self):
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "script.js"), "r", encoding="utf-8") as f:
+            js_bundle = f.read()
+        for token in (
+            "classifyApiError",
+            "AbortController",
+            "providerHealthRef",
+            "getDirectFailoverCandidates",
+            "ModelRatingBadges",
+            "Use Recommended",
+            "recommendModels",
+            "recommendCloudModel",
+            "Quality:",
+            "Speed:",
+        ):
+            self.assertIn(token, js_bundle, f"Missing {token} in built script.js")
+
+    def test_version_3_1_1_consistent(self):
+        root_dir = self._orig_cwd
+        import brain
+
+        self.assertEqual(brain.VERSION, "3.1.1")
+        self.assertEqual(self.client.get("/version").json()["version"], "3.1.1")
+        with open(os.path.join(root_dir, "package.json"), "r", encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["version"], "3.1.1")
+        with open(os.path.join(root_dir, "android", "AndroidManifest.xml"), "r", encoding="utf-8") as f:
+            manifest = f.read()
+        self.assertIn('android:versionName="3.1.1"', manifest)
+        self.assertIn('android:versionCode="32"', manifest)
+
+    def test_direct_call_request_intent_and_negation(self):
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "ui", "notifications.jsx"), "r", encoding="utf-8") as f:
+            notif_src = f.read()
+        snippet = "function isDirectCallRequest(" + notif_src.split("function isDirectCallRequest(", 1)[1].split("const useSofiaNotifications =", 1)[0]
+        js_code = (
+            snippet
+            + "\nconst yes = ['call me', 'mujhe call karo', 'voice call lagao', 'ring me', 'ek call karo', 'call pe baat karein'];"
+            + "\nconst no = [\"don't call me\", 'call mat karo', 'missed call tha', 'hello', 'good morning', 'call baad me'];"
+            + "\nconsole.log(JSON.stringify({ yes: yes.map(isDirectCallRequest), no: no.map(isDirectCallRequest) }));"
+        )
+        out = json.loads(subprocess.check_output(["node", "-e", js_code], text=True))
+        self.assertTrue(all(out["yes"]), f"Expected all true: {out['yes']}")
+        self.assertFalse(any(out["no"]), f"Expected all false: {out['no']}")
+
+    def test_call_opener_picker_respects_gender_and_ist_phase(self):
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "ui", "notifications.jsx"), "r", encoding="utf-8") as f:
+            notif_src = f.read()
+        clock_fn = "function _getIstClockInfo(" + notif_src.split("function _getIstClockInfo(", 1)[1].split("let _notifAudioCtx", 1)[0]
+        openers_fn = "const CALL_OPENERS_GF =" + notif_src.split("const CALL_OPENERS_GF =", 1)[1].split("function isDirectCallRequest(", 1)[0]
+        js_code = (
+            clock_fn
+            + "\n"
+            + openers_fn
+            + "\nconsole.log(JSON.stringify({"
+            + "gfMorning: pickCallOpener({ phase: 'early_morning' }, 'girlfriend', 'pyaari', 'incoming', ''),"
+            + "bfSleepy: pickCallOpener({ phase: 'sleepy' }, 'boyfriend', 'pyaari', 'incoming', ''),"
+            + "gfChatOut: pickCallOpener({ phase: 'evening' }, 'girlfriend', 'pyaari', 'outgoing', 'chat_request'),"
+            + "nakhre: pickCallOpener({ phase: 'afternoon' }, 'girlfriend', 'nakhrewali', 'incoming', '')"
+            + "}));"
+        )
+        out = json.loads(subprocess.check_output(["node", "-e", js_code], text=True))
+        self.assertTrue(any(w in out["gfMorning"].lower() for w in ("morning", "subah")), out["gfMorning"])
+        self.assertIn("neend", out["bfSleepy"].lower())
+        self.assertIn("call laga diya", out["gfChatOut"].lower())
+        self.assertIn("achha ji", out["nakhre"].lower())
+
+    def test_incoming_call_ui_and_hooks_safety(self):
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "ui", "modals.jsx"), "r", encoding="utf-8") as f:
+            modals_src = f.read()
+        call_modal = modals_src.split("const CallOverlayModal =", 1)[1].split("\n};\n", 1)[0]
+        after_return = call_modal.split("if (!activeCall) return null;", 1)[1]
+        for hook in ("useState(", "useEffect(", "useRef(", "useCallback(", "useMemo(", "useFocusTrap("):
+            self.assertNotIn(hook, after_return, f"Hook {hook} found after early return in CallOverlayModal")
+        for token in ("Incoming ${activeCall} Call", "Decline call", "Answer call", "Test Incoming Call"):
+            self.assertIn(token, modals_src, f"Missing {token} in ui/modals.jsx")
+
+        with open(os.path.join(root_dir, "ui", "components.jsx"), "r", encoding="utf-8") as f:
+            comp_src = f.read()
+        for token in ("msg.type === 'call_log'", "Call back", "Receive call from {companionName}"):
+            self.assertIn(token, comp_src, f"Missing {token} in ui/components.jsx")
+
+    def test_android_incoming_call_bridge_and_ascii(self):
+        root_dir = self._orig_cwd
+        with open(os.path.join(root_dir, "android", "AndroidManifest.xml"), "r", encoding="utf-8") as f:
+            manifest = f.read()
+        for perm_or_action in (
+            "USE_FULL_SCREEN_INTENT",
+            "ACTION_PROACTIVE_CALL",
+            "ACTION_ANSWER_CALL",
+            "ACTION_DECLINE_CALL",
+            "ACTION_CALL_TIMEOUT",
+        ):
+            self.assertIn(perm_or_action, manifest)
+
+        for fname in ("MainActivity.java", "NotificationHelper.java", "SofiaNotificationReceiver.java"):
+            fpath = os.path.join(root_dir, "android", "src", "com", "sofia", "companion", fname)
+            with open(fpath, "r", encoding="utf-8") as f:
+                src = f.read()
+            src.encode("ascii")
+            self.assertNotIn("import android.app.NotificationChannel;", src)
+            self.assertNotIn("import android.os.VibrationEffect;", src)
+            self.assertNotIn("CallStyle", src)
+
+        with open(os.path.join(root_dir, "android", "src", "com", "sofia", "companion", "MainActivity.java"), "r", encoding="utf-8") as f:
+            main_java = f.read()
+        for token in (
+            "FLAG_SHOW_WHEN_LOCKED",
+            "showIncomingCallNotification",
+            "clearIncomingCallNotification",
+            "startRingVibrate",
+            "stopRingVibrate",
+            "EXTRA_CALL_ACTION",
+        ):
+            self.assertIn(token, main_java, f"Missing {token} in MainActivity.java")
 
 
 if __name__ == "__main__":

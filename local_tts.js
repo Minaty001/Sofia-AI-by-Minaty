@@ -31,6 +31,7 @@
       gender: 'girlfriend',
       tier: 'lite',
       quality: 'low',
+      speed: 'fast',
       sampleRate: 16000,
       sizeMB: 60.2,
       minRamGB: 1.5,
@@ -50,6 +51,7 @@
       gender: 'girlfriend',
       tier: 'balanced',
       quality: 'medium',
+      speed: 'normal',
       sampleRate: 22050,
       sizeMB: 60.6,
       minRamGB: 3,
@@ -69,6 +71,7 @@
       gender: 'girlfriend',
       tier: 'balanced',
       quality: 'medium',
+      speed: 'normal',
       sampleRate: 22050,
       sizeMB: 60.3,
       minRamGB: 3,
@@ -88,6 +91,7 @@
       gender: 'boyfriend',
       tier: 'balanced',
       quality: 'medium',
+      speed: 'normal',
       sampleRate: 22050,
       sizeMB: 60.3,
       minRamGB: 3,
@@ -107,6 +111,7 @@
       gender: 'girlfriend',
       tier: 'quality',
       quality: 'medium',
+      speed: 'normal',
       sampleRate: 22050,
       sizeMB: 60.3,
       minRamGB: 4,
@@ -126,6 +131,7 @@
       gender: 'girlfriend',
       tier: 'studio',
       quality: 'high',
+      speed: 'slow',
       sampleRate: 22050,
       sizeMB: 108.6,
       minRamGB: 6,
@@ -155,6 +161,19 @@
     }
   }
 
+  function _readAndroidSpecs() {
+    try {
+      if (typeof global !== 'undefined' && global.SofiaAndroid && typeof global.SofiaAndroid.getDeviceSpecs === 'function') {
+        const raw = global.SofiaAndroid.getDeviceSpecs();
+        if (typeof raw === 'string' && raw.trim()) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
   function detectDeviceProfile(overrides = null) {
     if (overrides && typeof overrides === 'object' && overrides.tier) {
       return overrides;
@@ -163,28 +182,72 @@
     const ua = String(nav.userAgent || '');
     const isAndroid = /Android/i.test(ua);
     const isMobile = isAndroid || /Mobile|iPhone|iPad/i.test(ua);
-    const cores = Math.max(1, Number(nav.hardwareConcurrency) || (isMobile ? 4 : 4));
-    const ramGB = Number(nav.deviceMemory) || (isMobile ? 3 : 4);
-    const wasmSimd = overrides && typeof overrides.wasmSimd === 'boolean'
+    const nativeSpecs = _readAndroidSpecs();
+    const conn = nav.connection || nav.mozConnection || nav.webkitConnection || null;
+
+    const cores = Math.max(
+      1,
+      Number((overrides && overrides.cores) || (nativeSpecs && nativeSpecs.cores) || nav.hardwareConcurrency) || 4
+    );
+    const ramGB = Number(
+      (overrides && overrides.ramGB) ||
+      (nativeSpecs && nativeSpecs.ramGB) ||
+      nav.deviceMemory ||
+      (isMobile ? 3 : 4)
+    );
+    const availRamGB = (overrides && typeof overrides.availRamGB === 'number')
+      ? overrides.availRamGB
+      : (nativeSpecs && typeof nativeSpecs.availRamMB === 'number')
+        ? +(nativeSpecs.availRamMB / 1024).toFixed(2)
+        : null;
+    const wasmSimd = (overrides && typeof overrides.wasmSimd === 'boolean')
       ? overrides.wasmSimd
       : _supportsWasmSimd();
-    const finalRam = overrides && overrides.ramGB ? overrides.ramGB : ramGB;
-    const finalCores = overrides && overrides.cores ? overrides.cores : cores;
+    const lowMemory = Boolean(
+      (overrides && overrides.lowMemory) ||
+      (nativeSpecs && nativeSpecs.lowMemory) ||
+      (availRamGB !== null && availRamGB < 0.7)
+    );
+    const is64Bit = (nativeSpecs && typeof nativeSpecs.is64Bit === 'boolean')
+      ? nativeSpecs.is64Bit
+      : /x86_64|win64|wow64|arm64|aarch64/i.test(ua);
+    const connected = (nativeSpecs && typeof nativeSpecs.connected === 'boolean')
+      ? nativeSpecs.connected
+      : (typeof nav.onLine === 'boolean' ? nav.onLine : true);
+    const saveData = Boolean(
+      (overrides && overrides.saveData) ||
+      (conn && conn.saveData)
+    );
+    let networkType = (overrides && overrides.networkType) || 'unknown';
+    if (networkType === 'unknown') {
+      if (!connected) networkType = 'offline';
+      else if (nativeSpecs && nativeSpecs.isWifi) networkType = 'wifi';
+      else if (nativeSpecs && nativeSpecs.metered) networkType = 'cellular';
+      else if (conn && conn.type === 'wifi') networkType = 'wifi';
+      else if (conn && (conn.type === 'cellular' || /2g|3g|4g/i.test(String(conn.effectiveType || '')))) networkType = 'cellular';
+    }
 
     let tier = 'balanced';
-    if (finalRam <= 2 || finalCores <= 2 || !wasmSimd) {
+    if (ramGB <= 2.5 || cores <= 2 || !wasmSimd || lowMemory) {
       tier = 'budget';
-    } else if (finalRam >= 6 && finalCores >= 6 && wasmSimd) {
+    } else if (ramGB >= 5.5 && cores >= 6 && wasmSimd && !lowMemory) {
       tier = 'flagship';
     }
 
     return {
-      ramGB: finalRam,
-      cores: finalCores,
+      ramGB,
+      availRamGB,
+      cores,
       wasmSimd,
-      isAndroid,
-      isMobile,
+      isAndroid: isAndroid || Boolean(nativeSpecs),
+      isMobile: isMobile || Boolean(nativeSpecs),
+      is64Bit,
+      lowMemory,
+      networkType,
+      saveData,
+      connected,
       tier,
+      source: nativeSpecs ? 'android' : 'browser',
       engineWasmMB: wasmSimd ? ENGINE_ASSETS.ortWasmSimdSizeMB : ENGINE_ASSETS.ortWasmPlainSizeMB,
     };
   }
@@ -207,6 +270,13 @@
       }
       if (v.prefersSimd && !dev.wasmSimd) {
         score -= 20;
+      }
+      if ((dev.saveData || dev.networkType === 'cellular') && v.sizeMB > 90) {
+        score -= 12;
+        reasons.push('large download on metered data');
+      }
+      if (dev.lowMemory && v.tier === 'studio') {
+        score -= 25;
       }
       if (dev.tier === 'budget' && v.tier === 'lite') {
         score += 32;

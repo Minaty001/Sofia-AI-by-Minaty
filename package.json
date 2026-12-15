@@ -1,6 +1,6 @@
 {
   "name": "girlfriend-bot",
-  "version": "2.2.0",
+  "version": "3.1.1",
   "description": "Sofia — Termux & Backend-less Android 7.0+ Edition",
   "scripts": {
     "test": "python3 -m py_compile brain.py brain_learner.py app.py emotion/*.py memory/*.py harness/*.py && python3 -m unittest discover -s tests -p \"test_*.py\" -v && node --check script.js local_ai.js fer_inference.js local_tts.js",

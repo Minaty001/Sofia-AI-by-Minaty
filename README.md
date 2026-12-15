@@ -18,7 +18,7 @@ Grab the signed, backend-less APK from the latest release — no build tools nee
 |---|---|
 | **Latest published release** | [v2.2.0](https://github.com/Minaty001/girlfriend/releases/latest) |
 | **Direct download (v2.2.0)** | [Sofia-AI-Android12plus.apk](https://github.com/Minaty001/girlfriend/releases/download/v2.2.0/Sofia-AI-Android12plus.apk) (~2.6 MB, Android 12+) |
-| **Latest source (`main`)** | Builds `dist/Sofia-AI-Android7plus.apk` (`com.sofia.companion`, `v3.1.0`, Android 7.0+ / minSdk 24, v2+v3 signed) — see [Build APK](#3-build-backend-less-android-70-apk) |
+| **Latest source (`main`)** | Builds `dist/Sofia-AI-Android7plus.apk` (`com.sofia.companion`, `v3.1.1`, Android 7.0+ / minSdk 24, v2+v3 signed) — see [Build APK](#3-build-backend-less-android-70-apk) |
 
 Install by opening the downloaded `.apk` and allowing installs from your browser/file manager when prompted.
 

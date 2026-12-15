@@ -39,14 +39,23 @@ import java.util.TimeZone;
 public final class NotificationHelper {
     public static final String CHANNEL_ID = "sofia_messages";
     public static final String CHANNEL_NAME = "Sofia Messages";
+    public static final String CALL_CHANNEL_ID = "sofia_calls";
+    public static final String CALL_CHANNEL_NAME = "Sofia Calls";
     public static final String GROUP_KEY = "sofia_chat";
     public static final int NOTIF_ID = 1001;
+    public static final int CALL_NOTIF_ID = 1002;
 
     public static final String ACTION_PROACTIVE_MSG = "com.sofia.companion.ACTION_PROACTIVE_MSG";
     public static final String ACTION_REPLY = "com.sofia.companion.ACTION_REPLY";
     public static final String ACTION_MARK_READ = "com.sofia.companion.ACTION_MARK_READ";
+    public static final String ACTION_PROACTIVE_CALL = "com.sofia.companion.ACTION_PROACTIVE_CALL";
+    public static final String ACTION_ANSWER_CALL = "com.sofia.companion.ACTION_ANSWER_CALL";
+    public static final String ACTION_DECLINE_CALL = "com.sofia.companion.ACTION_DECLINE_CALL";
+    public static final String ACTION_CALL_TIMEOUT = "com.sofia.companion.ACTION_CALL_TIMEOUT";
     public static final String KEY_TEXT_REPLY = "key_text_reply";
     public static final String EXTRA_COMPANION_NAME = "companion_name";
+    public static final String EXTRA_CALL_REASON = "sofia_call_reason";
+    public static final String EXTRA_CALL_ACTION = "sofia_call_action";
 
     private static final String PREFS_NAME = "sofia_notif";
     private static final String KEY_PREFS_JSON = "prefs_json";
@@ -59,7 +68,9 @@ public final class NotificationHelper {
     private static final int IMPORTANCE_HIGH = 4;
     private static final int ACCENT_COLOR = 0xFF008069;
     private static final long[] VIBRATE_PATTERN = new long[]{0L, 120L, 80L, 120L};
+    private static final long[] CALL_VIBRATE_PATTERN = new long[]{0L, 500L, 350L, 500L};
     private static final long MIN_DELAY_MS = 60000L;
+    private static final long CALL_RING_TIMEOUT_MS = 30000L;
 
     // API 31+ PendingIntent.FLAG_MUTABLE and API 23+ PendingIntent.FLAG_IMMUTABLE
     private static final int FLAG_MUTABLE_COMPAT = 0x02000000;
@@ -69,6 +80,10 @@ public final class NotificationHelper {
     private static final int CONTENT_REQ_CODE = 4202;
     private static final int REPLY_REQ_CODE = 4203;
     private static final int MARK_READ_REQ_CODE = 4204;
+    private static final int CALL_ALARM_REQ_CODE = 4211;
+    private static final int ANSWER_REQ_CODE = 4212;
+    private static final int DECLINE_REQ_CODE = 4213;
+    private static final int CALL_TIMEOUT_REQ_CODE = 4214;
 
     private static final TimeZone IST_TZ = TimeZone.getTimeZone("Asia/Kolkata");
     private static final Object QUEUE_LOCK = new Object();
@@ -88,6 +103,9 @@ public final class NotificationHelper {
             out.put("intervalMin", 30);
             out.put("sound", true);
             out.put("quietHours", true);
+            out.put("autoCallEnabled", false);
+            out.put("callIntervalMin", 60);
+            out.put("morningCallEnabled", false);
             out.put("companionName", "Sofia");
             out.put("gender", "girlfriend");
             out.put("mod", "pyaari");
@@ -99,6 +117,9 @@ public final class NotificationHelper {
                 if (saved.has("intervalMin")) out.put("intervalMin", saved.optInt("intervalMin", 30));
                 if (saved.has("sound")) out.put("sound", saved.optBoolean("sound", true));
                 if (saved.has("quietHours")) out.put("quietHours", saved.optBoolean("quietHours", true));
+                if (saved.has("autoCallEnabled")) out.put("autoCallEnabled", saved.optBoolean("autoCallEnabled", false));
+                if (saved.has("callIntervalMin")) out.put("callIntervalMin", saved.optInt("callIntervalMin", 60));
+                if (saved.has("morningCallEnabled")) out.put("morningCallEnabled", saved.optBoolean("morningCallEnabled", false));
                 String name = saved.optString("companionName", "").trim();
                 if (!name.isEmpty()) out.put("companionName", name);
                 String gender = saved.optString("gender", "").trim();
@@ -385,6 +406,9 @@ public final class NotificationHelper {
                 if (incoming.has("intervalMin")) merged.put("intervalMin", incoming.optInt("intervalMin", 30));
                 if (incoming.has("sound")) merged.put("sound", incoming.optBoolean("sound", true));
                 if (incoming.has("quietHours")) merged.put("quietHours", incoming.optBoolean("quietHours", true));
+                if (incoming.has("autoCallEnabled")) merged.put("autoCallEnabled", incoming.optBoolean("autoCallEnabled", false));
+                if (incoming.has("callIntervalMin")) merged.put("callIntervalMin", incoming.optInt("callIntervalMin", 60));
+                if (incoming.has("morningCallEnabled")) merged.put("morningCallEnabled", incoming.optBoolean("morningCallEnabled", false));
                 if (incoming.has("companionName")) {
                     String name = incoming.optString("companionName", "").trim();
                     if (!name.isEmpty()) merged.put("companionName", name);
@@ -401,6 +425,7 @@ public final class NotificationHelper {
             } catch (Exception ignored) {}
         }
         scheduleNextProactive(app);
+        scheduleNextProactiveCall(app);
     }
 
     public static String drainPendingEvents(Context ctx) {
@@ -830,5 +855,276 @@ public final class NotificationHelper {
         try {
             target.getClass().getMethod(method, int.class).invoke(target, value);
         } catch (Exception ignored) {}
+    }
+
+    public static void ensureCallChannel(Context ctx) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        Context app = ctx.getApplicationContext();
+        NotificationManager nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        try {
+            Class<?> channelClass = Class.forName("android.app.NotificationChannel");
+            Constructor<?> ctor = channelClass.getConstructor(String.class, CharSequence.class, int.class);
+            Object channel = ctor.newInstance(CALL_CHANNEL_ID, CALL_CHANNEL_NAME, IMPORTANCE_HIGH);
+            channelClass.getMethod("setDescription", String.class)
+                .invoke(channel, "Incoming voice calls from Sofia");
+            channelClass.getMethod("enableVibration", boolean.class)
+                .invoke(channel, true);
+            channelClass.getMethod("setVibrationPattern", long[].class)
+                .invoke(channel, (Object) CALL_VIBRATE_PATTERN);
+            Uri ringUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            if (ringUri != null) {
+                AudioAttributes attrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+                channelClass.getMethod("setSound", Uri.class, AudioAttributes.class)
+                    .invoke(channel, ringUri, attrs);
+            }
+            nm.getClass().getMethod("createNotificationChannel", channelClass).invoke(nm, channel);
+        } catch (Exception ignored) {}
+    }
+
+    private static Notification.Builder createCallBuilder(Context app) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                Constructor<Notification.Builder> ctor =
+                    Notification.Builder.class.getConstructor(Context.class, String.class);
+                return ctor.newInstance(app, CALL_CHANNEL_ID);
+            } catch (Exception ignored) {}
+        }
+        return new Notification.Builder(app);
+    }
+
+    public static void scheduleNextProactiveCall(Context ctx) {
+        scheduleNextProactiveCall(ctx, false);
+    }
+
+    public static void scheduleNextProactiveCall(Context ctx, boolean forceMorning) {
+        Context app = ctx.getApplicationContext();
+        AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+
+        Intent intent = new Intent(app, SofiaNotificationReceiver.class);
+        intent.setAction(ACTION_PROACTIVE_CALL);
+        intent.setPackage(app.getPackageName());
+        PendingIntent pi = PendingIntent.getBroadcast(
+            app,
+            CALL_ALARM_REQ_CODE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE_COMPAT
+        );
+        try {
+            am.cancel(pi);
+        } catch (RuntimeException ignored) {}
+
+        JSONObject p = getPrefs(app);
+        boolean enabled = p.optBoolean("enabled", true);
+        boolean autoCall = p.optBoolean("autoCallEnabled", false);
+        int callIntervalMin = p.optInt("callIntervalMin", 60);
+        boolean morningCall = p.optBoolean("morningCallEnabled", false);
+        boolean quietHours = p.optBoolean("quietHours", true);
+        if (!enabled || (!autoCall && !morningCall)) return;
+
+        long now = System.currentTimeMillis();
+        Calendar cal = Calendar.getInstance(IST_TZ);
+        long targetMs;
+        if (forceMorning || (!autoCall || callIntervalMin <= 0)) {
+            if (!morningCall) return;
+            cal.setTimeInMillis(now);
+            cal.set(Calendar.HOUR_OF_DAY, 8);
+            cal.set(Calendar.MINUTE, 0);
+            cal.set(Calendar.SECOND, 0);
+            cal.set(Calendar.MILLISECOND, 0);
+            if (cal.getTimeInMillis() < now + MIN_DELAY_MS) {
+                cal.add(Calendar.DAY_OF_YEAR, 1);
+            }
+            targetMs = cal.getTimeInMillis();
+        } else {
+            long delayMs = Math.max(MIN_DELAY_MS, callIntervalMin * 60000L);
+            targetMs = now + delayMs;
+            if (quietHours) {
+                cal.setTimeInMillis(targetMs);
+                int h = cal.get(Calendar.HOUR_OF_DAY);
+                if (h >= 1 && h <= 4) {
+                    cal.set(Calendar.HOUR_OF_DAY, 8);
+                    cal.set(Calendar.MINUTE, 0);
+                    cal.set(Calendar.SECOND, 0);
+                    cal.set(Calendar.MILLISECOND, 0);
+                    targetMs = cal.getTimeInMillis();
+                }
+            }
+        }
+        if (targetMs < now + MIN_DELAY_MS) {
+            targetMs = now + MIN_DELAY_MS;
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= 23) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetMs, pi);
+            } else {
+                am.set(AlarmManager.RTC_WAKEUP, targetMs, pi);
+            }
+        } catch (SecurityException ignored) {
+        } catch (RuntimeException ignored) {}
+    }
+
+    private static PendingIntent buildCallTimeoutPi(Context app, String sender, String reason) {
+        Intent timeoutIntent = new Intent(app, SofiaNotificationReceiver.class);
+        timeoutIntent.setAction(ACTION_CALL_TIMEOUT);
+        timeoutIntent.setPackage(app.getPackageName());
+        timeoutIntent.putExtra(EXTRA_COMPANION_NAME, sender);
+        timeoutIntent.putExtra(EXTRA_CALL_REASON, reason);
+        return PendingIntent.getBroadcast(
+            app,
+            CALL_TIMEOUT_REQ_CODE,
+            timeoutIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE_COMPAT
+        );
+    }
+
+    public static void showIncomingCallNotification(Context ctx, String sender, String reason) {
+        Context app = ctx.getApplicationContext();
+        NotificationManager nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || !hasNotificationPermission(app)) return;
+        ensureCallChannel(app);
+
+        String resolvedSender = (sender == null || sender.trim().isEmpty())
+            ? getPrefs(app).optString("companionName", "Sofia")
+            : sender.trim();
+        String resolvedReason = (reason == null || reason.trim().isEmpty())
+            ? "Incoming voice call"
+            : reason.trim();
+
+        Intent answerIntent = new Intent(app, MainActivity.class);
+        answerIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        answerIntent.putExtra(EXTRA_CALL_ACTION, "answer");
+        answerIntent.putExtra(EXTRA_CALL_REASON, resolvedReason);
+        PendingIntent answerPi = PendingIntent.getActivity(
+            app,
+            ANSWER_REQ_CODE,
+            answerIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE_COMPAT
+        );
+
+        Intent declineIntent = new Intent(app, SofiaNotificationReceiver.class);
+        declineIntent.setAction(ACTION_DECLINE_CALL);
+        declineIntent.setPackage(app.getPackageName());
+        declineIntent.putExtra(EXTRA_COMPANION_NAME, resolvedSender);
+        declineIntent.putExtra(EXTRA_CALL_REASON, resolvedReason);
+        PendingIntent declinePi = PendingIntent.getBroadcast(
+            app,
+            DECLINE_REQ_CODE,
+            declineIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE_COMPAT
+        );
+
+        Notification.Builder builder = createCallBuilder(app);
+        builder.setSmallIcon(R.drawable.ic_launcher)
+            .setColor(ACCENT_COLOR)
+            .setContentTitle(resolvedSender + " is calling...")
+            .setContentText(resolvedReason)
+            .setCategory(Notification.CATEGORY_CALL)
+            .setPriority(Notification.PRIORITY_MAX)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setContentIntent(answerPi)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Decline", declinePi)
+            .addAction(android.R.drawable.ic_menu_call, "Answer", answerPi);
+
+        Bitmap avatar = decodeCircularAvatar(app);
+        if (avatar != null) {
+            builder.setLargeIcon(avatar);
+        }
+
+        // Android 7.0-7.1 (API 24-25): configure sound & vibrate directly on Builder (no channels).
+        if (Build.VERSION.SDK_INT < 26) {
+            Uri ringUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            if (ringUri != null) {
+                builder.setSound(ringUri);
+            }
+            builder.setVibrate(CALL_VIBRATE_PATTERN);
+        } else {
+            try {
+                builder.getClass().getMethod("setTimeoutAfter", long.class).invoke(builder, CALL_RING_TIMEOUT_MS);
+            } catch (Exception ignored) {}
+        }
+
+        // Full-screen incoming call intent: works on API 24+, gated by canUseFullScreenIntent on API 34+.
+        boolean allowFullScreen = true;
+        if (Build.VERSION.SDK_INT >= 34) {
+            try {
+                Object res = nm.getClass().getMethod("canUseFullScreenIntent").invoke(nm);
+                allowFullScreen = Boolean.TRUE.equals(res);
+            } catch (Exception ignored) {
+                allowFullScreen = false;
+            }
+        }
+        if (allowFullScreen) {
+            builder.setFullScreenIntent(answerPi, true);
+        }
+
+        // Schedule 30s backup timeout for Android 7.x (where setTimeoutAfter is unavailable) and cleanup.
+        AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+        if (am != null) {
+            try {
+                PendingIntent timeoutPi = buildCallTimeoutPi(app, resolvedSender, resolvedReason);
+                long at = System.currentTimeMillis() + CALL_RING_TIMEOUT_MS;
+                if (Build.VERSION.SDK_INT >= 23) {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, timeoutPi);
+                } else {
+                    am.set(AlarmManager.RTC_WAKEUP, at, timeoutPi);
+                }
+            } catch (Exception ignored) {}
+        }
+
+        try {
+            nm.notify(CALL_NOTIF_ID, builder.build());
+        } catch (SecurityException ignored) {
+        } catch (RuntimeException ignored) {}
+    }
+
+    public static void clearIncomingCallNotification(Context ctx) {
+        Context app = ctx.getApplicationContext();
+        NotificationManager nm = (NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) {
+            try {
+                nm.cancel(CALL_NOTIF_ID);
+            } catch (RuntimeException ignored) {}
+        }
+        AlarmManager am = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+        if (am != null) {
+            try {
+                am.cancel(buildCallTimeoutPi(app, "", ""));
+            } catch (Exception ignored) {}
+        }
+    }
+
+    public static void enqueueIncomingCallAnswer(Context ctx, String sender, String reason) {
+        Context app = ctx.getApplicationContext();
+        String resolvedSender = (sender == null || sender.trim().isEmpty())
+            ? getPrefs(app).optString("companionName", "Sofia")
+            : sender.trim();
+        String resolvedReason = (reason == null || reason.trim().isEmpty())
+            ? "Wanted to talk to you"
+            : reason.trim();
+        synchronized (QUEUE_LOCK) {
+            appendPendingEventLocked(app, "incoming_call_answer", resolvedSender, resolvedReason, System.currentTimeMillis());
+        }
+        clearIncomingCallNotification(app);
+    }
+
+    public static void handleDeclineCall(Context ctx, String sender, String reason) {
+        Context app = ctx.getApplicationContext();
+        clearIncomingCallNotification(app);
+        String resolvedSender = (sender == null || sender.trim().isEmpty())
+            ? getPrefs(app).optString("companionName", "Sofia")
+            : sender.trim();
+        String resolvedReason = (reason == null || reason.trim().isEmpty())
+            ? "Check-in call"
+            : reason.trim();
+        synchronized (QUEUE_LOCK) {
+            appendPendingEventLocked(app, "incoming_call_missed", resolvedSender, resolvedReason, System.currentTimeMillis());
+        }
     }
 }
