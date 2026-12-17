@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://sofia:sofia@db:5432/sofia
+      - REDIS_URL=redis://redis:6379/0
+      - APP_AUTH_TOKEN=dev-token-change-in-production
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:8080,capacitor://localhost
+      - DATA_DIR=/var/data
+      - LOG_LEVEL=DEBUG
+      - SECRET_KEY=dev-secret-change-in-production
+      - JWT_ALGORITHM=RS256
+      - JWT_PRIVATE_KEY=file:///app/keys/private.pem
+      - JWT_PUBLIC_KEY=file:///app/keys/public.pem
+      - GEOIP_API_KEY=${GEOIP_API_KEY:-}
+      - PROXY_DETECTION_API_KEY=${PROXY_DETECTION_API_KEY:-}
+      - KNOWN_APK_HASHES=${KNOWN_APK_HASHES:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - NVIDIA_API_KEY=${NVIDIA_API_KEY:-}
+      - OPENCODE_ZEN_API_KEY=${OPENCODE_ZEN_API_KEY:-}
+      - THREAT_DETECTION_ENABLED=true
+    volumes:
+      - ./data:/var/data
+      - ./keys:/app/keys:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head && python -m uvicorn app:app --host 0.0.0.0 --port 8000 --reload"
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=sofia
+      - POSTGRES_PASSWORD=sofia
+      - POSTGRES_DB=sofia
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sofia -d sofia"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Optional: Adminer for database management
+  adminer:
+    image: adminer:4
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:
+  redis_data:

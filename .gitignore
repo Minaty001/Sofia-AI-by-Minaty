@@ -1,4 +1,4 @@
-# Python
+# ─── Python ─────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
 *$py.class
@@ -7,41 +7,84 @@ venv/
 .venv/
 env/
 *.egg-info/
-dist/
-build/
+.dist/
 
-# IDE
+# ─── Virtual environments ───────────────────────────────────────────
+venv/
+env/
+.venv/
+
+# ─── Environment variables (secrets) ────────────────────────────────
+.env
+.env.local
+.env.production
+.env.development
+
+# ─── IDE ────────────────────────────────────────────────────────────
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
 
-# OS
+# ─── OS ─────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
 
-# Runtime
+# ─── Logs ───────────────────────────────────────────────────────────
 *.log
-.env
-sofia.pid
-
-# Node
-node_modules/
-package-lock.json
-
-# Runtime data & caches
-.cache/
-*.apk
-*.idsig
-android/build/
-android/assets/
-android/*.jks
-chat_history.json
-memories_index.json
+logs/
+sofia.log
 harness/harness_log.jsonl
+
+# ─── Runtime data & caches (client edition) ─────────────────────────
+.cache/
+.pytest_cache/
+.chat_history.json
+memories_index.json
+state.json
 user_profile.json
 companion_profile.json
 brain_learner.json
-state.json
 uploads/
+data/
+
+# ─── Node ───────────────────────────────────────────────────────────
+node_modules/
+package-lock.json
+
+# ─── Android ────────────────────────────────────────────────────────
+android/build/
+android/assets/
+android/*.jks
+
+# ─── Build outputs ──────────────────────────────────────────────────
+dist/
+*.apk
+*.idsig
+
+# ─── Docker ─────────────────────────────────────────────────────────
+.docker/
+.render/
+
+# ─── Backend (datacenter edition) ───────────────────────────────────
+datacenter/migrations/versions/__pycache__/
+.coverage
+htmlcov/
+.coverage.*
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.backend/
+
+# ─── Keys & certs ───────────────────────────────────────────────────
+keys/
+*.pem
+*.key
+
+# ─── Jupyter ────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+
+# ─── Misc ───────────────────────────────────────────────────────────
+*.pkl
+*.npz

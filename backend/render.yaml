@@ -1,0 +1,99 @@
+services:
+  - type: web
+    name: sofia-datacenter-api
+    runtime: python
+    region: singapore
+    plan: starter
+    buildCommand: |
+      pip install --upgrade pip
+      pip install -r requirements.txt
+      python -m compileall .
+    startCommand: |
+      gunicorn app:app \
+        --bind 0.0.0.0:$PORT \
+        --workers 4 \
+        --worker-class uvicorn.workers.UvicornWorker \
+        --timeout 120 \
+        --keep-alive 5 \
+        --max-requests 1000 \
+        --max-requests-jitter 100 \
+        --preload
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sofia-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: sofia-redis
+          property: connectionString
+      - key: APP_AUTH_TOKEN
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: "https://sofia-app.com,https://app.sofia-app.com,capacitor://localhost,http://localhost:3000"
+      - key: DATA_DIR
+        value: "/var/data"
+      - key: LOG_LEVEL
+        value: "INFO"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_ALGORITHM
+        value: "RS256"
+      - key: JWT_PRIVATE_KEY
+        sync: false
+      - key: JWT_PUBLIC_KEY
+        sync: false
+      - key: GEOIP_API_KEY
+        sync: false
+      - key: PROXY_DETECTION_API_KEY
+        sync: false
+      - key: KNOWN_APK_HASHES
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: OPENCODE_ZEN_API_KEY
+        sync: false
+      - key: THREAT_DETECTION_ENABLED
+        value: "true"
+
+  - type: pserv
+    name: sofia-db
+    region: singapore
+    plan: starter
+    ipAllowList: []
+    postgresMajorVersion: 16
+    databaseName: sofia
+    user: sofia_admin
+
+  - type: redis
+    name: sofia-redis
+    region: singapore
+    plan: starter
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru
+
+  - type: static
+    name: sofia-assets
+    region: singapore
+    buildCommand: |
+      mkdir -p build/assets
+      cp -r assets/mascots build/assets/ 2>/dev/null || true
+      cp -r assets/models build/assets/ 2>/dev/null || true
+      cp models/fer_weights.json build/ 2>/dev/null || true
+    staticPublishPath: ./build
+    routes:
+      - type: rewrite
+        source: /assets/*
+        destination: /assets/*
+      - type: rewrite
+        source: /models/fer_weights.json
+        destination: /models/fer_weights.json

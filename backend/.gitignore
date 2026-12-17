@@ -1,0 +1,73 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+.env
+.env.local
+.env.production
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+sofia.log
+
+# Data files (runtime generated)
+data/
+*.json
+!package.json
+!*.json.example
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Migrations (keep versions, ignore __pycache__)
+datacenter/migrations/versions/__pycache__/
+
+# Keys
+keys/
+*.pem
+*.key
+
+# Coverage
+.coverage
+htmlcov/
+.coverage.*
+
+# Test
+.pytest_cache/
+.coverage
+
+# Type checking
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# Docker
+.docker/
+
+# Render
+.render/
+
+# Jupyter
+.ipynb_checkpoints/
