@@ -454,8 +454,7 @@ class AuditFixesTestCase(unittest.TestCase):
             cm_src = f.read()
         self.assertIn("captureVideoFrame", cm_src)
         self.assertIn("scale-x-[-1]", cm_src)
-        self.assertIn("fallbackToVoice", cm_src)
-        self.assertIn("activeCallRef.current = 'Voice'", cm_src)
+        self.assertIn("notifyCamOff", cm_src)
 
     def test_video_call_and_image_forwarding_to_llm(self):
         from unittest.mock import patch

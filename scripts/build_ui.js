@@ -21,6 +21,7 @@ const FILES = [
   'ui/notifications.jsx',
   'ui/webrtcCall.jsx',
   'ui/components.jsx',
+  'ui/videoCompanion.jsx',
   'ui/modals.jsx',
   'script.jsx',
 ];

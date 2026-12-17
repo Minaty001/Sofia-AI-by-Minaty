@@ -88,6 +88,7 @@ services:
       mkdir -p build/assets
       cp -r assets/mascots build/assets/ 2>/dev/null || true
       cp -r assets/models build/assets/ 2>/dev/null || true
+      cp -r assets/videocall build/assets/ 2>/dev/null || true
       cp models/fer_weights.json build/ 2>/dev/null || true
     staticPublishPath: ./build
     routes:

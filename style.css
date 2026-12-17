@@ -681,8 +681,47 @@ a:focus-visible,
 }
 .puppet-feet-walk { animation: puppet-feet-walk 0.44s ease-in-out infinite; }
 
+/* ─── Video Call Companion Gesture Keyframes ────────────────────────── */
+@keyframes vc-wave-motion {
+  0%, 100% { transform: rotate(0deg) translateY(0px); }
+  25% { transform: rotate(-2.2deg) translateY(-4px); }
+  75% { transform: rotate(2.2deg) translateY(-2px); }
+}
+@keyframes vc-kiss-motion {
+  0%, 100% { transform: scale(1) translateY(0px); }
+  45% { transform: scale(1.035) translateY(-6px); }
+}
+@keyframes vc-cheer-motion {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-9px) scale(1.02); }
+}
+@keyframes vc-shy-motion {
+  0%, 100% { transform: rotate(-1.5deg) translateX(-2px); }
+  50% { transform: rotate(1.8deg) translateX(2px); }
+}
+@keyframes vc-think-motion {
+  0%, 100% { transform: rotate(2.2deg) translateY(0px); }
+  50% { transform: rotate(3.4deg) translateY(-2px); }
+}
+@keyframes vc-nod-motion {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(4px); }
+}
+.vc-gesture-wave { animation: vc-wave-motion 1.1s ease-in-out infinite; }
+.vc-gesture-kiss { animation: vc-kiss-motion 1.3s ease-in-out infinite; }
+.vc-gesture-cheer { animation: vc-cheer-motion 0.75s ease-in-out infinite; }
+.vc-gesture-shy { animation: vc-shy-motion 1.8s ease-in-out infinite; }
+.vc-gesture-think { animation: vc-think-motion 2.2s ease-in-out infinite; }
+.vc-gesture-nod { animation: vc-nod-motion 1.6s ease-in-out infinite; }
+
 /* Respect Reduced Motion Preference */
 @media (prefers-reduced-motion: reduce) {
+  .vc-gesture-wave,
+  .vc-gesture-kiss,
+  .vc-gesture-cheer,
+  .vc-gesture-shy,
+  .vc-gesture-think,
+  .vc-gesture-nod,
   .ring-pulse,
   .typing-dot,
   .waveform-bar-active,
@@ -719,6 +758,12 @@ a:focus-visible,
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ── Chat Row Virtualization & Scroll Performance ──────────────────── */
+.wa-msg-row {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 68px;
 }
 
 /* Android 7.0+ (older WebView) safe viewport height */

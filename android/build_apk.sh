@@ -91,6 +91,10 @@ if [ -d "$ROOT_DIR/assets/models" ] && [ -n "$(ls -A "$ROOT_DIR/assets/models" 2
   mkdir -p "$WWW_DIR/assets/models"
   cp -R "$ROOT_DIR/assets/models/"* "$WWW_DIR/assets/models/"
 fi
+if [ -d "$ROOT_DIR/assets/videocall" ] && [ -n "$(ls -A "$ROOT_DIR/assets/videocall" 2>/dev/null)" ]; then
+  mkdir -p "$WWW_DIR/assets/videocall"
+  cp -R "$ROOT_DIR/assets/videocall/"* "$WWW_DIR/assets/videocall/"
+fi
 cp "$ROOT_DIR/vendor/"*.js "$WWW_DIR/vendor/"
 cp "$ROOT_DIR/vendor/three/"* "$WWW_DIR/vendor/three/"
 cp "$ROOT_DIR/vendor/wllama/"* "$WWW_DIR/vendor/wllama/"

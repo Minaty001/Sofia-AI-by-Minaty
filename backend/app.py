@@ -785,6 +785,24 @@ async def read_mascot_asset(char_id: str, filename: str):
     raise HTTPException(status_code=404, detail="Mascot asset not found")
 
 
+@app.get("/assets/videocall/manifest.json", response_class=FileResponse)
+async def read_videocall_manifest():
+    path = _resolve_static("assets", "videocall", "manifest.json")
+    if os.path.exists(path):
+        return FileResponse(path, media_type="application/json")
+    raise HTTPException(status_code=404, detail="Video call manifest not found")
+
+
+@app.get("/assets/videocall/{char_id}/{filename}", response_class=FileResponse)
+async def read_videocall_asset(char_id: str, filename: str):
+    if not re.fullmatch(r"[a-z0-9_]{1,32}", char_id) or not re.fullmatch(r"[a-z0-9_]{1,32}\.webp", filename):
+        raise HTTPException(status_code=404, detail="Video call asset not found")
+    path = _resolve_static("assets", "videocall", char_id, filename)
+    if os.path.exists(path):
+        return FileResponse(path, media_type="image/webp")
+    raise HTTPException(status_code=404, detail="Video call asset not found")
+
+
 _MODEL_ASSET_TYPES = {
     ".glb": "model/gltf-binary",
     ".gltf": "model/gltf+json",

@@ -478,6 +478,9 @@ const useCallSession = ({
     speechGenRef.current += 1;
     speechQueueRef.current = [];
     stopBargeInMonitor();
+    if (typeof window !== 'undefined') {
+      window.__SofiaSpeechBus = { active: false, source: 'none', getLevel: () => 0, getViseme: () => 0 };
+    }
     if (ttsSafetyTimerRef.current) {
       clearTimeout(ttsSafetyTimerRef.current);
       ttsSafetyTimerRef.current = null;
@@ -700,13 +703,47 @@ const useCallSession = ({
         startSafetyTimer();
         const pitch = currentGenderMode === 'boyfriend' ? 0.94 : 1.1;
         const lang = speechLangRef.current || 'en-IN';
+        const activateFallbackBus = (spokenStr) => {
+          const startedAt = performance.now();
+          let activeWordIdx = 0;
+          const clean = String(spokenStr || '');
+          const estMs = Math.max(1200, clean.split(/\s+/).length * 380);
+          if (typeof window !== 'undefined') {
+            window.__SofiaSpeechBus = {
+              active: true,
+              source: 'fallback_tts',
+              text: clean,
+              onBoundary: (charIdx) => { activeWordIdx = Number(charIdx) || 0; },
+              getLevel: () => {
+                const dt = performance.now() - startedAt;
+                if (dt > estMs + 1500) return 0;
+                const s = dt / 1000;
+                const syllable = 0.5 + 0.5 * Math.sin(s * 18.5) * Math.cos(s * 7.2);
+                const cadencePause = Math.sin(s * 2.8) > -0.78 ? 1 : 0.12;
+                return Math.max(0.05, Math.min(1, syllable * cadencePause));
+              },
+              getViseme: () => {
+                const dt = performance.now() - startedAt;
+                const pos = (activeWordIdx + Math.floor(dt / 120)) % Math.max(1, clean.length);
+                const ch = clean.charAt(pos).toLowerCase();
+                if (ch === 'o' || ch === 'u' || ch === 'w') return 2;
+                if (ch === 'e' || ch === 'i' || ch === 'y') return 3;
+                return 1;
+              },
+            };
+          }
+        };
+
         if (window.SofiaAndroid && typeof window.SofiaAndroid.speakNative === 'function') {
           window.__onNativeTtsDone = onChunkDone;
           try {
             const started = window.SofiaAndroid.speakNative.length >= 3
               ? window.SofiaAndroid.speakNative(chunk, pitch, lang)
               : window.SofiaAndroid.speakNative(chunk);
-            if (started) return;
+            if (started) {
+              activateFallbackBus(chunk);
+              return;
+            }
           } catch (e) {}
         }
 
@@ -716,13 +753,21 @@ const useCallSession = ({
             utter.lang = lang;
             utter.pitch = pitch;
             utter.rate = 1.02;
+            utter.onstart = () => activateFallbackBus(chunk);
+            utter.onboundary = (ev) => {
+              if (window.__SofiaSpeechBus && typeof window.__SofiaSpeechBus.onBoundary === 'function') {
+                window.__SofiaSpeechBus.onBoundary(ev.charIndex || 0);
+              }
+            };
             utter.onend = onChunkDone;
             utter.onerror = onChunkDone;
+            activateFallbackBus(chunk);
             window.speechSynthesis.speak(utter);
             return;
           } catch (e) {}
         }
 
+        activateFallbackBus(chunk);
         if (ttsSafetyTimerRef.current) clearTimeout(ttsSafetyTimerRef.current);
         ttsSafetyTimerRef.current = setTimeout(onChunkDone, 1400);
       };
@@ -1099,12 +1144,10 @@ const useCallSession = ({
     setSpeechAvailable(true);
     setSpeechStatusMsg('');
 
-    const fallbackToVoice = () => {
+    const notifyCamOff = () => {
       if (callSessionIdRef.current !== sessionId || activeCallRef.current !== 'Video') return;
-      activeCallRef.current = 'Voice';
-      setActiveCall('Voice');
       if (onErrorToast) {
-        onErrorToast('Camera unavailable or permission denied. Continuing as voice call.');
+        onErrorToast('Your camera is off — showing live companion video.');
       }
     };
 
@@ -1119,7 +1162,7 @@ const useCallSession = ({
     if (kind === 'Video') {
       if (micAlreadyOk) {
         startCallVideo().then((ok) => {
-          if (!ok) fallbackToVoice();
+          if (!ok) notifyCamOff();
         });
       } else {
         const prevHandler = window.__onNativeAudioPermission;
@@ -1127,7 +1170,7 @@ const useCallSession = ({
           if (typeof prevHandler === 'function') prevHandler(granted);
           if (callSessionIdRef.current === sessionId && activeCallRef.current === 'Video') {
             startCallVideo().then((ok) => {
-              if (!ok) fallbackToVoice();
+              if (!ok) notifyCamOff();
             });
           }
         };
