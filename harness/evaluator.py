@@ -115,9 +115,22 @@ _WARMTH_MARKERS = re.compile(
     re.I,
 )
 
-_SAD_USER_RE = re.compile(r"\b(sad|lonely|depress\w*|cry|crying|udaas|dukh|tanha|stressed|tension|hurt|broken|exhausted)\b", re.I)
+_SAD_USER_RE = re.compile(
+    r"\b("
+    r"sad|lonely|alone|depress\w*|cry|crying|udaas|"
+    r"dukh|tanha|stressed|tension|hurt|broken|exhausted|"
+    r"akela|akeli|akelapan|"
+    r"mann nahi|acha nahi lag|achha nahi lag|"
+    r"kuch acha nahi|kuch achha nahi|"
+    r"kisi se baat karni|"
+    r"emotional support|"
+    r"samajhne wala|samajhne wali|"
+    r"mann udaas|dil nahi lag"
+    r")\b",
+    re.I,
+)
 _EMPATHY_REPLY_RE = re.compile(r"\b(here|saath|sun rahi|sun raha|listening|hug|batao|kya hua|talk to me|theek|thik|mat ho|mat raho|paas|aao|breathe|got you|stress|tension mat|chinta mat|main hoon|yahin hoon|idhar aa)\b|[🫂❤️💕🥺]", re.I)
-_HINGLISH_USER_RE = re.compile(r"\b(hai|ho|hoon|hu|kya|kyu|kyun|kaise|kaisi|kar|raha|rahi|rahe|yaar|arre|oye|tum|aap|aapne|apne|baare|batao|nahi|nhi|khana|chai|neend|udaas|bahut|bhookh)\b", re.I)
+_HINGLISH_USER_RE = re.compile(r"\b(hai|ho|hoon|hu|kya|kyu|kyun|kaise|kaisi|kar|raha|rahi|rahe|yaar|arre|oye|tum|aap|aapne|apne|baare|batao|nahi|nhi|khana|chai|neend|udaas|bahut|bhookh|akela|akeli|akelapan|mann|acha|achha|dil)\b", re.I)
 
 
 def _match_case(src: str, target: str) -> str:
@@ -389,8 +402,8 @@ def _girlfriend_fallback_for(user_msg: str, state: dict) -> str:
 
     if _SAD_USER_RE.search(t):
         if gender == "boyfriend":
-            return f"Arre kya hua {pet}? Low mat feel karo—batao mujhe, main hoon na saath 🫂❤️" if is_hi else f"Hey {pet}, come here—tell me what happened, you're not carrying this alone 🫂❤️"
-        return f"Arre kya hua {pet}? Idhar aao mere paas, sab batao—main sun rahi hoon 🫂💕" if is_hi else f"Hey {pet}, come here… tell me what happened, I'm right here with you 🫂💕"
+            return f"Yaar, kya hua {pet}? Lag raha hai aaj kuch heavy hai. Main sun raha hoon—aaram se batao 🫂❤️" if is_hi else f"Hey {pet}, what's been feeling heavy? I'm here to listen whenever you're ready 🫂❤️"
+        return f"Yaar, kya hua {pet}? Lag raha hai aaj kuch heavy hai. Main sun rahi hoon—aaram se batao 🫂💕" if is_hi else f"Hey {pet}, what's been feeling heavy? I'm here to listen whenever you're ready 🫂💕"
 
     if re.search(r"\b(about yourself|apne baare|aapne baare|who are you|tell me about you\b)\b", t, re.I):
         if gender == "boyfriend":

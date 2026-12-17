@@ -6,6 +6,8 @@ import unittest
 from brain import Brain, default_state
 from conversation_intent import is_information_request
 from harness.evaluator import (
+    _SAD_USER_RE,
+    _girlfriend_fallback_for,
     enforce_girlfriend_reply,
     evaluate_reply,
 )
@@ -59,6 +61,23 @@ class SofiaPersonalityTests(unittest.TestCase):
         self.assertIn("SUBTLE", prompt)
         self.assertIn("BALANCED", prompt)
         self.assertIn("Do not automatically use babe", prompt)
+        self.assertIn("CORE CONVERSATION INTELLIGENCE", prompt)
+        self.assertIn("Answer factual and technical questions accurately", prompt)
+
+    def test_hinglish_emotional_messages_are_detected_and_get_supportive_fallback(self):
+        for message in (
+            "Main akela reh gaya hoon.",
+            "Mujhe kuch achha nahi lag raha.",
+            "Mujhe kisi se baat karni hai.",
+        ):
+            with self.subTest(message=message):
+                self.assertRegex(message, _SAD_USER_RE)
+                fallback = _girlfriend_fallback_for(
+                    message,
+                    {"gender_mode": "girlfriend", "mod": "pyaari"},
+                )
+                self.assertIn("sun rahi hoon", fallback)
+                self.assertNotIn("shant ho jao", fallback.lower())
 
     def test_factual_few_shot_does_not_dodge_question(self):
         examples = build_girlfriend_few_shot(

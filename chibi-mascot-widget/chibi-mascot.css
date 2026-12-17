@@ -1,12 +1,240 @@
-/* Floating Anime Chibi Mascot — Standalone Stylesheet */
+/* Floating Anime Chibi Mascot — Standalone Stylesheet
+   Drop-in companion widget. Works without Tailwind; all layout, colors,
+   motion reduction, and accessibility defaults are self-contained. */
+
+/* ── Root stage ── */
 .chibi-widget-stage {
   position: fixed;
   z-index: 9999;
   user-select: none;
   -webkit-user-select: none;
   touch-action: none;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  cursor: grab;
+  left: 0;
+  top: 0;
+  width: 96px;
+  height: 96px;
+  transform: translate3d(0, 0, 0);
 }
+
+/* Dragging state applied by script */
+.chibi-widget-stage.is-dragging {
+  cursor: grabbing;
+}
+
+/* Respect reduced motion preference globally */
+@media (prefers-reduced-motion: reduce) {
+  .chibi-widget-stage,
+  .chibi-widget-stage * {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+  .chibi-anim-walk,
+  .chibi-anim-jump,
+  .chibi-anim-sleep,
+  .chibi-laser-beam {
+    animation: none !important;
+  }
+}
+
+/* ── Speech / thought quote bubble ── */
+.chibi-quote-bubble {
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 0.4rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #111B21;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  line-height: 1.25;
+}
+
+/* ── Quick Action Dock launcher button ── */
+.chibi-launcher {
+  position: absolute;
+  top: -2.5%;
+  right: -2.5%;
+  width: 2rem;
+  height: 2rem;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.10);
+  background: rgba(255, 255, 255, 0.95);
+  color: #008069;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+.chibi-launcher:hover,
+.chibi-launcher:focus-visible {
+  opacity: 1;
+  outline: 2px solid #008069;
+  outline-offset: 2px;
+}
+.chibi-launcher:active {
+  transform: scale(0.95);
+}
+
+/* ── High-contrast collapsible action dock ── */
+.mascot-dock {
+  position: absolute;
+  z-index: 35;
+  width: 16rem;
+  padding: 0.625rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+.mascot-dock.dock-top {
+  bottom: 100%;
+  margin-bottom: 0.5rem;
+}
+.mascot-dock.dock-bottom {
+  top: 100%;
+  margin-top: 0.5rem;
+}
+.mascot-dock.dock-right {
+  right: 0;
+}
+.mascot-dock.dock-left {
+  left: 0;
+}
+
+.mascot-dock header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+.mascot-dock .dock-name {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #111B21;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mascot-dock .dock-sub {
+  font-size: 0.6875rem;
+  color: #54656F;
+}
+.mascot-dock .dock-close {
+  width: 1.5rem;
+  height: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #54656F;
+  cursor: pointer;
+}
+.mascot-dock .dock-close:hover,
+.mascot-dock .dock-close:focus-visible {
+  background: rgba(0, 0, 0, 0.05);
+  outline: 2px solid #008069;
+  outline-offset: 2px;
+}
+
+.mascot-dock .dock-section {
+  display: grid;
+  gap: 0.375rem;
+}
+.mascot-dock .dock-section.primary {
+  grid-template-columns: 1fr 1fr;
+}
+.mascot-dock .dock-section.actions {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.mascot-dock button.dock-btn {
+  min-height: 2.75rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 12px;
+  border: none;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: #111B21;
+  background: #F0F2F5;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  flex-direction: column;
+  transition: background 0.1s ease, transform 0.1s ease;
+}
+.mascot-dock button.dock-btn:hover {
+  background: #E2E6EA;
+}
+.mascot-dock button.dock-btn:active {
+  transform: scale(0.96);
+}
+.mascot-dock button.dock-btn.active {
+  background: #008069;
+  color: #ffffff;
+}
+.mascot-dock button.dock-btn:focus-visible {
+  outline: 2px solid #008069;
+  outline-offset: 2px;
+}
+
+.mascot-dock .icon {
+  width: 1.375rem;
+  height: 1.375rem;
+  display: block;
+}
+
+/* ── Ground shadow ── */
+.chibi-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -1.5%;
+  width: 58%;
+  height: 13%;
+  background: rgba(15, 23, 42, 0.28);
+  border-radius: 50%;
+  filter: blur(4px);
+  transform: translateX(-50%) scale(1);
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ── Live FX: toy laser beam ── */
+.chibi-laser-wrap {
+  position: absolute;
+  pointer-events: none;
+  z-index: 15;
+  height: 18px;
+  transform: translateY(-50%);
+}
+.chibi-laser-beam {
+  width: 100%;
+  height: 0.9375rem;
+  margin-top: 0.375rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #FFFFFF, #FB7185);
+}
+
+/* ── Animation keyframes ── */
 @keyframes chibi-walk-bob {
   0%, 100% { transform: translateY(0) rotate(-1.5deg); }
   25% { transform: translateY(-5px) rotate(1deg); }
@@ -25,7 +253,36 @@
   0%, 100% { opacity: 0.95; }
   50% { opacity: 0.45; }
 }
+
 .chibi-anim-walk { animation: chibi-walk-bob 0.44s ease-in-out infinite; }
 .chibi-anim-jump { animation: chibi-jump-arc 0.85s ease-in-out infinite; }
 .chibi-anim-sleep { animation: chibi-sleep-bob 3.6s ease-in-out infinite; }
 .chibi-laser-beam { animation: chibi-laser-pulse 0.2s linear infinite; }
+
+/* ── Body / portrait container ── */
+.chibi-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ── Sprite-sheet portrait fallback ── */
+.chibi-portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
+}
+
+/* ── Reduce motion override for active animations only (non-media-query fallback) ── */
+.chibi-widget-stage[data-reduced-motion="true"],
+.chibi-widget-stage[data-reduced-motion="true"] .chibi-anim-walk,
+.chibi-widget-stage[data-reduced-motion="true"] .chibi-anim-jump,
+.chibi-widget-stage[data-reduced-motion="true"] .chibi-anim-sleep,
+.chibi-widget-stage[data-reduced-motion="true"] .chibi-laser-beam {
+  animation: none !important;
+}

@@ -37,7 +37,7 @@ from brain import (
 )
 from brain_learner import SleepConsolidator
 from emotion import EmotionEngine, FEREmotionClassifier, FER_TO_COMPANION
-from memory import VectorMemory, LightweightMemory
+from memory import VectorMemory, LightweightMemory, StructuredMemory
 from harness import evaluate_reply, enforce_girlfriend_reply, log_harness_event
 from harness.prompts import build_girlfriend_few_shot
 from conversation_intent import is_information_request
@@ -524,6 +524,7 @@ fer_classifier = FEREmotionClassifier()
 sleep_consolidator = SleepConsolidator(path=DATA_DIR + "brain_learner.json")
 
 _memory_instance = None
+_structured_memory_instance = None
 
 
 def get_vector_memory():
@@ -537,6 +538,36 @@ def get_vector_memory():
         except ImportError:
             _memory_instance = LightweightMemory(path=LIGHTWEIGHT_MEM_FILE)
     return _memory_instance
+
+
+def get_structured_memory():
+    """Lazy-init the three-layer structured memory store."""
+    global _structured_memory_instance
+    if _structured_memory_instance is None:
+        _structured_memory_instance = StructuredMemory(path=DATA_DIR + "structured_memories.json")
+    return _structured_memory_instance
+
+
+_STRUCTURED_TOPIC_KEYWORDS = {
+    "food": ["food", "eat", "eaten", "hungry", "lunch", "dinner", "breakfast", "momos", "pizza", "burger", "coffee", "chai", "snack", "hunger", "bhookh", "khana", "khaana"],
+    "work": ["work", "office", "job", "meeting", "deadline", "boss", "colleague", "project", "task", "career", "promotion", "salary", "shift", "overtime", "kaam", "office"],
+    "travel": ["travel", "trip", "vacation", "flight", "train", "hotel", "goa", "manali", "drive", "uber", "ola", "metro", "traffic", "reach", "pahunch", "journey"],
+    "health": ["sick", "fever", "headache", "tired", "exhausted", "medicine", "doctor", "hospital", "health", "pain", "bukhar", "dawa", "tabiyat", "rest"],
+    "family": ["mom", "dad", "mummy", "papa", "mother", "father", "sister", "brother", "family", "shaadi", "marriage", "rishta", "relative", "cousin"],
+    "relationship": ["love", "miss", "fight", "argument", "sorry", "apology", "makeup", "jealous", "trust", "commitment", "future", "marriage", "pyaar", "mohabbat"],
+    "entertainment": ["movie", "series", "netflix", "reel", "meme", "game", "music", "song", "concert", "party", "fun", "chill", "hangout"],
+    "money": ["money", "salary", "expensive", "cheap", "budget", "save", "spend", "shopping", "paisa", "kharcha", "emi", "loan"],
+    "sleep": ["sleep", "tired", "nap", "insomnia", "late", "night", "morning", "wake", "alarm", "neend", "so jao"],
+}
+
+
+def _extract_category_for_structured(text: str) -> str:
+    """Auto-detect category for structured memory records."""
+    text_lower = (text or "").lower()
+    for category, keywords in _STRUCTURED_TOPIC_KEYWORDS.items():
+        if any(kw in text_lower for kw in keywords):
+            return category
+    return "other"
 
 
 # ─── Request / Response Models ──────────────────────────────────
@@ -1292,6 +1323,19 @@ async def _process_chat_inner(req: ChatRequest, text: str):
             except Exception:
                 pass
 
+        # Structured memory context: long-term preferences + recent episodic events
+        sm = get_structured_memory()
+        if sm.is_learning_enabled():
+            structured_parts = []
+            lt = sm.get_memories(layer="long_term", limit=8)
+            for m in lt:
+                structured_parts.append(f"- {m['fact']} (confidence {m['confidence']})")
+            ep = sm.get_memories(layer="episodic", limit=5)
+            for m in ep:
+                structured_parts.append(f"- {m['fact']} ({m['emotion_tag']}, {m['created_at'][:10]})")
+            if structured_parts:
+                memory_context += "\nSTRUCTURED MEMORY:\n" + "\n".join(structured_parts)
+
         history_text = text or "[Shared an image]"
         prompt_history = list(chat_history) + [{
             "role": "user",
@@ -1590,6 +1634,68 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                 )
             except Exception:
                 pass
+
+        # Structured memory: save typed, confidence-scoped records (never auto-promote
+        # emotional-support statements to long-term facts).
+        try:
+            sm = get_structured_memory()
+            if sm.is_learning_enabled() and text:
+                from harness.evaluator import _SAD_USER_RE
+                is_emotional_support = bool(_SAD_USER_RE.search(text))
+                is_info_request = is_information_request(text)
+                is_preference = bool(
+                    re.search(r"\b(?:i|we|i'm|i am|mujhe|mjhe)\s+(?:really\s+)?(?:love|like|enjoy|adore|am\s+(?:into|fond\s+of)|pasand\s+hai)\s+", text or "", re.I)
+                    or re.search(r"\b(?:i|we|i'm|i am|mujhe|mjhe)\s+(?:really\s+)?(?:hate|dislike|detest|can'?t\s+stand|don'?t\s+like)\s+", text or "", re.I)
+                )
+
+                if is_emotional_support:
+                    sm.add_memory(
+                        text,
+                        type="emotional_support",
+                        category="emotional_support",
+                        confidence=0.5,
+                        source="explicit_conversation",
+                        layer=None,  # auto-derived -> short_term or episodic (never long_term)
+                        importance=0.5,
+                        emotion_tag=(deep_emotion or {}).get("primary", "neutral") if deep_emotion else "neutral",
+                        valence=state.get("valence", 0.15),
+                    )
+                elif is_preference:
+                    sm.add_memory(
+                        text,
+                        type="user_preference",
+                        category=_extract_category_for_structured(text),
+                        confidence=0.7,
+                        source="explicit_conversation",
+                        layer="long_term",
+                        importance=0.7,
+                        emotion_tag=(deep_emotion or {}).get("primary", "neutral") if deep_emotion else "neutral",
+                        valence=state.get("valence", 0.15),
+                    )
+                elif is_info_request:
+                    sm.add_memory(
+                        text,
+                        type="conversation_fact",
+                        category=_extract_category_for_structured(text),
+                        confidence=0.7,
+                        source="explicit_conversation",
+                        layer="long_term",
+                        importance=0.5,
+                        emotion_tag=(deep_emotion or {}).get("primary", "neutral") if deep_emotion else "neutral",
+                        valence=state.get("valence", 0.15),
+                    )
+                else:
+                    sm.add_memory(
+                        text,
+                        type="conversation_fact",
+                        category="other",
+                        confidence=0.4,
+                        source="observed_behavior",
+                        layer="short_term",
+                        importance=0.3,
+                    )
+        except Exception:
+            pass
 
         if new_achievements:
             logger.info("Unlocked achievements: %s", new_achievements)
@@ -2021,6 +2127,169 @@ async def upload_avatar(file: UploadFile = File(...)):
         companion_profile["avatar"] = f"/uploads/avatar{ext}"
         save_companion_profile(companion_profile)
     return {"avatar_url": companion_profile["avatar"]}
+
+
+# ─── Structured Memory Controls ───────────────────────────────────
+
+class MemoryRecordRequest(BaseModel):
+    fact: str
+    type: Optional[str] = "conversation_fact"
+    category: Optional[str] = None
+    confidence: Optional[float] = 0.5
+    source: Optional[str] = "observed_behavior"
+    layer: Optional[str] = None
+    importance: Optional[float] = 0.5
+    emotion_tag: Optional[str] = "neutral"
+    valence: Optional[float] = 0.0
+
+
+class MemoryUpdateRequest(BaseModel):
+    fact: Optional[str] = None
+    type: Optional[str] = None
+    category: Optional[str] = None
+    confidence: Optional[float] = None
+    importance: Optional[float] = None
+    emotion_tag: Optional[str] = None
+    valence: Optional[float] = None
+
+
+class MemoryMoveRequest(BaseModel):
+    layer: str
+
+
+@app.get("/memory", dependencies=[Depends(_require_local_or_token)])
+async def list_memories(
+    layer: Optional[str] = None,
+    type: Optional[str] = None,
+    category: Optional[str] = None,
+    limit: Optional[int] = 50,
+):
+    """List structured memories with optional layer/type/category filters."""
+    sm = get_structured_memory()
+    return {
+        "memories": sm.get_memories(layer=layer, type=type, category=category, limit=limit),
+        "count": sm.count(),
+        "learning_enabled": sm.is_learning_enabled(),
+    }
+
+
+# Static memory routes must be registered BEFORE /memory/{memory_id} so FastAPI
+# matches them correctly (route order matters).
+@app.get("/memory/layers", dependencies=[Depends(_require_local_or_token)])
+async def memory_layers():
+    """Return per-layer counts and type/category breakdowns."""
+    sm = get_structured_memory()
+    return sm.layer_summary()
+
+
+@app.post("/memory/learning/disable", dependencies=[Depends(_require_local_or_token)])
+async def disable_memory_learning():
+    """Disable automatic memory learning."""
+    sm = get_structured_memory()
+    sm.set_learning_enabled(False)
+    return {"status": "disabled", "learning_enabled": False}
+
+
+@app.post("/memory/learning/enable", dependencies=[Depends(_require_local_or_token)])
+async def enable_memory_learning():
+    """Enable automatic memory learning."""
+    sm = get_structured_memory()
+    sm.set_learning_enabled(True)
+    return {"status": "enabled", "learning_enabled": True}
+
+
+@app.get("/memory/learning/status", dependencies=[Depends(_require_local_or_token)])
+async def memory_learning_status():
+    """Check whether automatic memory learning is enabled."""
+    sm = get_structured_memory()
+    return {"learning_enabled": sm.is_learning_enabled()}
+
+
+@app.post("/memory/clear", dependencies=[Depends(_require_local_or_token)])
+async def clear_all_memories(layer: Optional[str] = None):
+    """Clear all structured memories, or a single layer if specified."""
+    sm = get_structured_memory()
+    if layer:
+        removed = sm.clear_layer(layer)
+    else:
+        removed = sm.clear_all()
+    return {"status": "cleared", "layer": layer or "all", "removed": removed}
+
+
+@app.get("/memory/{memory_id}", dependencies=[Depends(_require_local_or_token)])
+async def get_memory_endpoint(memory_id: str):
+    """Get a single structured memory record by id."""
+    sm = get_structured_memory()
+    rec = sm.get_memory(memory_id)
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Memory not found")
+    return rec
+
+
+@app.post("/memory", dependencies=[Depends(_require_local_or_token)])
+async def add_memory_endpoint(req: MemoryRecordRequest):
+    """Add a structured memory record."""
+    sm = get_structured_memory()
+    mem_id = sm.add_memory(
+        req.fact,
+        type=req.type,
+        category=req.category,
+        confidence=req.confidence,
+        source=req.source,
+        layer=req.layer,
+        importance=req.importance,
+        emotion_tag=req.emotion_tag,
+        valence=req.valence,
+    )
+    if mem_id is None:
+        return {"status": "skipped", "reason": "learning disabled or below persistence threshold"}
+    return {"status": "added", "id": mem_id}
+
+
+@app.put("/memory/{memory_id}", dependencies=[Depends(_require_local_or_token)])
+async def update_memory_endpoint(memory_id: str, req: MemoryUpdateRequest):
+    """Edit an existing structured memory record."""
+    sm = get_structured_memory()
+    ok = sm.update_memory(
+        memory_id,
+        fact=req.fact,
+        type=req.type,
+        category=req.category,
+        confidence=req.confidence,
+        importance=req.importance,
+        emotion_tag=req.emotion_tag,
+        valence=req.valence,
+    )
+    if not ok:
+        raise HTTPException(status_code=404, detail="Memory not found")
+    return {"status": "updated", "id": memory_id}
+
+
+@app.delete("/memory/{memory_id}", dependencies=[Depends(_require_local_or_token)])
+async def delete_memory_endpoint(memory_id: str):
+    """Delete a structured memory record."""
+    sm = get_structured_memory()
+    if not sm.delete_memory(memory_id):
+        raise HTTPException(status_code=404, detail="Memory not found")
+    return {"status": "deleted", "id": memory_id}
+
+
+@app.post("/memory/forget/{memory_id}", dependencies=[Depends(_require_local_or_token)])
+async def forget_memory_endpoint(memory_id: str):
+    """Forget an individual detail (right-to-forget for a single memory)."""
+    sm = get_structured_memory()
+    if not sm.forget_memory(memory_id):
+        raise HTTPException(status_code=404, detail="Memory not found")
+    return {"status": "forgotten", "id": memory_id}
+
+
+@app.post("/memory/move/{memory_id}", dependencies=[Depends(_require_local_or_token)])
+async def move_memory_endpoint(memory_id: str, req: MemoryMoveRequest):
+    """Move a memory record between layers (short_term, long_term, episodic)."""
+    sm = get_structured_memory()
+    if not sm.move_memory(memory_id, req.layer):
+        raise HTTPException(status_code=400, detail="Could not move memory (invalid id or layer)")
+    return {"status": "moved", "id": memory_id, "layer": req.layer}
 
 
 # ─── Shared LLM Integration ─────────────────────────────────────
