@@ -1730,15 +1730,38 @@ const ChatComposer = memo(({
     el.style.height = `${Math.min(128, Math.max(38, el.scrollHeight))}px`;
   }, [inputValue, textareaRef]);
 
+  const restoreComposerFocus = () => {
+    const field = textareaRef && textareaRef.current;
+    if (!field) return;
+    const restore = () => {
+      if (!textareaRef.current) return;
+      try { textareaRef.current.focus({ preventScroll: true }); }
+      catch (e) { textareaRef.current.focus(); }
+      const end = textareaRef.current.value.length;
+      try { textareaRef.current.setSelectionRange(end, end); } catch (e) {}
+    };
+    // Android WebView may dismiss the IME after the click/Enter event even
+    // when the textarea is synchronously refocused. Restore after React's
+    // state commit and once more after the IME blur cycle has settled.
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(restore));
+      setTimeout(restore, 70);
+    } else {
+      setTimeout(restore, 70);
+    }
+  };
+
   const submitComposer = () => {
     if (pendingImage) {
       const img = pendingImage;
       setPendingImage(null);
       onSend(inputValue.trim(), 'image', img);
+      restoreComposerFocus();
       return;
     }
     if (!inputValue.trim()) return;
     onSend();
+    restoreComposerFocus();
   };
 
   return (
@@ -1822,6 +1845,8 @@ const ChatComposer = memo(({
 
           <textarea
             ref={textareaRef}
+            autoComplete="off"
+            enterKeyHint="send"
             rows="1"
             placeholder={pendingImage ? 'Add a caption or ask...' : `Message ${companionName}`}
             aria-label={`Message ${companionName}`}
@@ -1867,6 +1892,8 @@ const ChatComposer = memo(({
         {canSend ? (
           <button
             type="button"
+            onPointerDown={(e) => { if (e.pointerType === 'mouse') e.preventDefault(); }}
+            onMouseDown={(e) => e.preventDefault()}
             onClick={submitComposer}
             aria-label="Send message"
             className="w-12 h-12 sm:w-11 sm:h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center shrink-0 shadow-sm btn-press bg-[#008069] hover:bg-[#017561] text-white dark:bg-[#00A884] dark:hover:bg-[#06CF9C] dark:text-[#111B21]"
@@ -1918,8 +1945,9 @@ const Mascot3DStage = memo(({
     }
     const ctrl = window.Mascot3DEngine.mount(hostRef.current, {
       modelUrl,
+      fullBody: true,
+      targetFps: 30,
       action,
-      facing,
       size: width,
       height,
       laserColor,
@@ -2344,12 +2372,13 @@ const ChibiMascot = memo(({
 
       if (now < manualLockUntilRef.current) return;
 
-      const autonomousPool = ['walk', 'smile', 'read_book', 'cute_work', 'laser_toy', 'flying_kiss', 'jump'];
-      const next = autonomousPool[Math.floor(Math.random() * autonomousPool.length)];
+      const autonomousPool = ['smile', 'walk', 'read_book', 'cute_work', 'flying_kiss'];
+      const choices = autonomousPool.filter((id) => id !== actionRef.current);
+      const next = choices[Math.floor(Math.random() * choices.length)] || 'smile';
       setCurrentAction(next);
       if (next === 'laser_toy') showBubble('Pew pew~!');
       else if (next === 'cute_work' && character.choreLabel) showBubble(character.choreLabel);
-    }, 5600);
+    }, 8200);
     return () => clearInterval(interval);
   }, [enabled, docHidden, reducedMotion, boredomMs, character, delhiRoutine?.isSleeping, delhiRoutine?.isSleepy, showBubble]);
 
@@ -2747,24 +2776,30 @@ const ChibiMascot = memo(({
       {/* Character Visual Stage */}
       <div
         ref={bodyRef}
-        className={`w-full h-full ${
-          isDragging
-            ? 'chibi-anim-dragged'
-            : isSleepingNow && !reducedMotion
-              ? 'mascot-sleep-bob'
-              : is3DModel || reducedMotion
-                ? ''
-                : `chibi-anim-${currentAction}`
-        }`}
+        className="w-full h-full"
         style={{
           transform: is3DModel
             ? `translate3d(0, ${Math.round(posRef.current.jumpY)}px, 0)`
             : `perspective(700px) translate3d(0, ${Math.round(posRef.current.jumpY)}px, 0) scaleX(${facing}) rotateY(${facing === 1 ? -4 : 4}deg)`,
           transformOrigin: 'center bottom',
-          transition: hovered && !isDragging ? 'filter 180ms ease' : undefined,
-          filter: hovered ? 'brightness(1.06)' : isSleepingNow ? 'brightness(0.86) saturate(0.92)' : undefined,
         }}
       >
+        <div
+          className={`w-full h-full ${
+            isDragging
+              ? 'chibi-anim-dragged'
+              : isSleepingNow && !reducedMotion
+                ? 'mascot-sleep-bob'
+                : is3DModel || reducedMotion
+                  ? ''
+                  : `chibi-anim-${currentAction}`
+          }`}
+          style={{
+            transformOrigin: 'center bottom',
+            transition: hovered && !isDragging ? 'filter 180ms ease' : undefined,
+            filter: hovered ? 'brightness(1.06)' : isSleepingNow ? 'brightness(0.86) saturate(0.92)' : undefined,
+          }}
+        >
         {is3DModel ? (
           <Mascot3DStage
             modelUrl={activeModelUrl}
@@ -2792,7 +2827,7 @@ const ChibiMascot = memo(({
           >
             {/* 2.5D Puppet Bone Rig: feathered Head, Torso, and Feet slices */}
             <div
-              className={`puppet-slice puppet-feet ${currentAction === 'walk' && !reducedMotion ? 'puppet-feet-walk' : ''}`}
+              className={`puppet-slice puppet-feet puppet-feet-${currentAction} ${currentAction === 'walk' && !reducedMotion ? 'puppet-feet-walk' : ''}`}
               style={{
                 backgroundImage: `url(${character.spriteSheet})`,
                 backgroundSize: '400% 200%',
@@ -2800,7 +2835,7 @@ const ChibiMascot = memo(({
               }}
             />
             <div
-              className="puppet-slice puppet-torso"
+              className={`puppet-slice puppet-torso puppet-torso-${currentAction}`}
               style={{
                 backgroundImage: `url(${character.spriteSheet})`,
                 backgroundSize: '400% 200%',
@@ -2870,6 +2905,7 @@ const ChibiMascot = memo(({
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* Sparkle Burst on Tap */}

@@ -224,6 +224,10 @@
     var facing = (opts && opts.facing) || 1;
     var laserColor = (opts && opts.laserColor) || '#38BDF8';
     var videoCallMode = !!(opts && opts.videoCallMode);
+    var fullBody = !opts || opts.fullBody !== false;
+    var targetFps = Math.max(15, Math.min(30, Number(opts && opts.targetFps) || 30));
+    var frameInterval = 1000 / targetFps;
+    var lastRenderedAt = 0;
     var currentOutfit = (opts && opts.outfitId) || 'casual';
     var lipLevel = 0;
     var lipViseme = 0;
@@ -239,18 +243,35 @@
     var frameCount = 0;
 
     var scene = new THREE.Scene();
-    var camera = new THREE.PerspectiveCamera(videoCallMode ? 28 : 30, width / Math.max(1, height), 0.1, 20);
-    if (videoCallMode) {
-      camera.position.set(0, 1.24, 1.48);
-      camera.lookAt(0, 1.20, 0);
-    } else {
-      camera.position.set(0, 0.88, 3.65);
-      camera.lookAt(0, 0.78, 0);
+    var camera = new THREE.PerspectiveCamera(fullBody ? 34 : (videoCallMode ? 28 : 30), width / Math.max(1, height), 0.1, 30);
+    var cameraFitHeight = 1.58;
+    var cameraFitWidth = 0.9;
+    var cameraLookY = 0.79;
+    var cameraBaseX = 0;
+    var cameraBaseY = 0.80;
+    var cameraBaseZ = 3.65;
+    function fitFullBodyCamera() {
+      if (!fullBody) return;
+      var halfV = THREE.Math.degToRad(camera.fov * 0.5);
+      var halfH = Math.atan(Math.tan(halfV) * camera.aspect);
+      var distV = (cameraFitHeight * 0.5) / Math.max(0.01, Math.tan(halfV));
+      var distH = (cameraFitWidth * 0.5) / Math.max(0.01, Math.tan(halfH));
+      var fitDistance = Math.max(distV, distH) * 1.18;
+      cameraBaseX = 0;
+      cameraBaseY = cameraLookY + cameraFitHeight * 0.015;
+      cameraBaseZ = Math.max(2.0, fitDistance);
+      camera.position.set(cameraBaseX, cameraBaseY, cameraBaseZ);
+      camera.lookAt(0, cameraLookY, 0);
+      camera.near = 0.05;
+      camera.far = Math.max(30, fitDistance + cameraFitHeight * 4);
+      camera.updateProjectionMatrix();
     }
+    camera.position.set(0, 0.80, 3.65);
+    camera.lookAt(0, 0.80, 0);
 
     var renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'default' });
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: 'low-power', precision: 'mediump' });
     } catch (e) {
       if (opts && opts.onError) opts.onError(e);
       return {
@@ -268,7 +289,7 @@
       };
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
     if (THREE.sRGBEncoding !== undefined) {
       renderer.outputEncoding = THREE.sRGBEncoding;
@@ -320,8 +341,12 @@
     var currentYaw = 0;
     var gazeX = 0;
     var gazeY = 0;
+    var targetGazeX = 0;
+    var targetGazeY = 0;
     var clock = new THREE.Clock();
     var elapsed = 0;
+    var nextBlinkAt = 3.2 + Math.random() * 1.8;
+    var blinkStartedAt = -1;
     var mouthMesh = null;
     var eyeMeshes = [];
     var clothEntries = [];
@@ -530,6 +555,15 @@
         modelRoot.scale.setScalar(modelScale);
         modelRoot.position.set(-bCenter.x * modelScale, -box.min.y * modelScale, -bCenter.z * modelScale);
 
+        // Frame the complete standing character (head through feet), not a portrait crop.
+        // Fit both vertical and horizontal bounds so narrow Android screens do not clip hands/hair.
+        if (fullBody) {
+          cameraFitHeight = bSize.y * modelScale;
+          cameraFitWidth = bSize.x * modelScale;
+          cameraLookY = cameraFitHeight * 0.50;
+          fitFullBodyCamera();
+        }
+
         holder.add(modelRoot);
         holder.updateMatrixWorld(true);
 
@@ -612,8 +646,14 @@
       } else {
         targetYaw = facing === 1 ? 0.14 : -0.14;
       }
-      currentYaw = snap ? targetYaw : (currentYaw + (targetYaw - currentYaw) * Math.min(1, dt * 6.5));
+      currentYaw = snap ? targetYaw : (currentYaw + (targetYaw - currentYaw) * Math.min(1, dt * 5.2));
       holder.rotation.y = currentYaw;
+      var gazeEase = snap ? 1 : Math.min(1, dt * 4.8);
+      gazeX += (targetGazeX - gazeX) * gazeEase;
+      gazeY += (targetGazeY - gazeY) * gazeEase;
+      camera.position.x = cameraBaseX + gazeX * 0.045;
+      camera.position.y = cameraBaseY + gazeY * 0.025;
+      camera.lookAt(gazeX * 0.022, cameraLookY + gazeY * 0.022, 0);
       holder.updateMatrixWorld(true);
 
       bookProp.visible = action === 'read_book';
@@ -776,26 +816,54 @@
           broomProp.rotation.z = 0.22 + sweep * 0.24;
           holder.position.y = 0;
         } else if (action === 'wave') {
-          var wWave = Math.sin(t * 6.5);
+          var wWave = Math.sin(t * 3.2);
           applyBoneDeltaSafe('Hips', 0, 0.04, -0.03, a);
           applyBoneDeltaSafe('Spine', 0.02 + breathe * 0.02, 0, 0, a);
           applyBoneDeltaSafe('Chest', 0.03 + breathe * 0.025, 0, 0, a);
-          applyBoneDeltaSafe('Head', -0.02, gazeX * 0.2, 0.1 + wWave * 0.04, a);
+          applyBoneDeltaSafe('Head', -0.015, gazeX * 0.12, 0.035 + wWave * 0.018, a);
           applyBoneDeltaSafe('R_UpperArm', -0.22, 0.35, 0.55 + wWave * 0.12, a, 'YXZ');
-          applyBoneDeltaSafe('R_LowerArm', -0.4, 1.35 + wWave * 0.28, -0.35, a, 'YXZ');
-          applyBoneDeltaSafe('R_Hand', 0, 0, wWave * 0.22, a);
+          applyBoneDeltaSafe('R_LowerArm', -0.28, 1.25 + wWave * 0.16, -0.28, a, 'YXZ');
+          applyBoneDeltaSafe('R_Hand', 0, 0, wWave * 0.12, a);
           applyBoneDeltaSafe('L_UpperArm', -0.06, 0, -armDrop + breathe * 0.02, a, 'XYZ');
           applyBoneDeltaSafe('L_LowerArm', -0.22, 0, 0, a, 'XYZ');
           applyFingers('R', 0.05, a);
           applyFingers('L', 0.18, a);
           holder.position.y = 0;
+        } else if (action === 'talk') {
+          var speechAmount = Math.max(0, Math.min(1, lipLevel));
+          var speechBeat = Math.max(0, Math.sin(t * 2.4 + 0.35)) * speechAmount;
+          var speechSideBeat = Math.max(0, Math.sin(t * 1.55 - 0.5)) * speechAmount;
+          applyBoneDeltaSafe('Hips', 0.008, Math.sin(t * 0.7) * 0.012, 0, a);
+          applyBoneDeltaSafe('Spine', breathe * 0.014, 0, 0, a);
+          applyBoneDeltaSafe('Chest', breathe * 0.018, 0, 0, a);
+          applyBoneDeltaSafe('Neck', Math.sin(t * 1.8) * 0.012, 0, 0, a);
+          applyBoneDeltaSafe('Head', breathe * 0.012 + speechAmount * 0.018 + Math.sin(t * 2.1) * 0.012 * speechAmount, gazeX * 0.14, Math.sin(t * 0.85) * 0.018, a);
+          applyBoneDeltaSafe('L_UpperArm', -0.06 - speechSideBeat * 0.08, 0.02, -armDrop + 0.07, a, 'XYZ');
+          applyBoneDeltaSafe('R_UpperArm', -0.07 - speechBeat * 0.11, -speechBeat * 0.06, armDrop - 0.08 - speechBeat * 0.05, a, 'XYZ');
+          applyBoneDeltaSafe('L_LowerArm', -0.22 - speechSideBeat * 0.08, 0, 0, a, 'XYZ');
+          applyBoneDeltaSafe('R_LowerArm', -0.22 - speechBeat * 0.12, 0, 0, a, 'XYZ');
+          applyFingers('L', 0.18, a);
+          applyFingers('R', 0.14 + speechBeat * 0.12, a);
+          holder.position.y = 0;
+        } else if (action === 'listen') {
+          var listenNod = Math.sin(t * 1.25);
+          applyBoneDeltaSafe('Hips', 0, Math.sin(t * 0.55) * 0.01, 0, a);
+          applyBoneDeltaSafe('Spine', breathe * 0.018, 0, 0, a);
+          applyBoneDeltaSafe('Chest', breathe * 0.022, 0, 0, a);
+          applyBoneDeltaSafe('Neck', 0.018 + listenNod * 0.018, 0, 0, a);
+          applyBoneDeltaSafe('Head', 0.025 + listenNod * 0.028, gazeX * 0.14, gazeY * 0.04, a);
+          applyBoneDeltaSafe('L_UpperArm', -0.06, 0, -armDrop + 0.06, a, 'XYZ');
+          applyBoneDeltaSafe('R_UpperArm', -0.06, 0, armDrop - 0.06, a, 'XYZ');
+          applyBoneDeltaSafe('L_LowerArm', -0.22, 0, 0, a, 'XYZ');
+          applyBoneDeltaSafe('R_LowerArm', -0.22, 0, 0, a, 'XYZ');
+          holder.position.y = 0;
         } else if (action === 'nod') {
-          var nodAmt = Math.sin(t * 4.5);
+          var nodAmt = Math.sin(t * 2.2);
           applyBoneDeltaSafe('Hips', 0, 0, 0, a);
           applyBoneDeltaSafe('Spine', 0.04 + breathe * 0.02, 0, 0, a);
           applyBoneDeltaSafe('Chest', 0.05, 0, 0, a);
           applyBoneDeltaSafe('Neck', 0.06 + nodAmt * 0.05, 0, 0, a);
-          applyBoneDeltaSafe('Head', 0.08 + nodAmt * 0.12, gazeX * 0.18, 0.04, a);
+          applyBoneDeltaSafe('Head', 0.06 + nodAmt * 0.055, gazeX * 0.12, 0.025, a);
           applyBoneDeltaSafe('L_UpperArm', -0.06, 0, -armDrop + 0.05, a, 'XYZ');
           applyBoneDeltaSafe('R_UpperArm', -0.06, 0, armDrop - 0.05, a, 'XYZ');
           applyBoneDeltaSafe('L_LowerArm', -0.28, 0, 0, a, 'XYZ');
@@ -813,7 +881,7 @@
           applyFingers('R', 0.55, a);
           holder.position.y = 0;
         } else if (action === 'cheer') {
-          var cBounce = Math.abs(Math.sin(t * 5.2));
+          var cBounce = Math.abs(Math.sin(t * 3.1));
           applyBoneDeltaSafe('Hips', -0.03, 0, Math.sin(t * 2.6) * 0.05, a);
           applyBoneDeltaSafe('Spine', -0.04, 0, 0, a);
           applyBoneDeltaSafe('Head', -0.08, gazeX * 0.18, Math.sin(t * 2.6) * 0.08, a);
@@ -823,11 +891,11 @@
           applyBoneDeltaSafe('R_LowerArm', -0.25, 0, -0.25, a, 'XYZ');
           applyFingers('L', 0.04, a);
           applyFingers('R', 0.04, a);
-          holder.position.y = cBounce * 0.04;
+          holder.position.y = cBounce * 0.018;
         } else if (action === 'shy' || action === 'shy_blush') {
-          var shySway = Math.sin(t * 1.9);
-          applyBoneDeltaSafe('Hips', 0.02, shySway * 0.05, 0, a);
-          applyBoneDeltaSafe('Spine', 0.06, 0, shySway * 0.03, a);
+          var shySway = Math.sin(t * 1.1);
+          applyBoneDeltaSafe('Hips', 0.012, shySway * 0.025, 0, a);
+          applyBoneDeltaSafe('Spine', 0.04, 0, shySway * 0.018, a);
           applyBoneDeltaSafe('Head', 0.12, -0.14 + shySway * 0.06, 0.16, a);
           applyBoneDeltaSafe('L_UpperArm', -0.22, -0.75, -0.45, a, 'YXZ');
           applyBoneDeltaSafe('R_UpperArm', -0.22, 0.75, 0.45, a, 'YXZ');
@@ -838,12 +906,12 @@
           holder.position.y = 0;
         } else {
           // smile / idle: natural relaxed arms lowered from T-pose + gentle wave
-          var wave = Math.sin(t * 1.4);
-          applyBoneDeltaSafe('Hips', 0, wave * 0.04, Math.sin(t * 0.9) * 0.025, a);
-          applyBoneDeltaSafe('Spine', breathe * 0.025, 0, -Math.sin(t * 0.9) * 0.02, a);
-          applyBoneDeltaSafe('Chest', breathe * 0.03, 0, 0, a);
+          var wave = Math.sin(t * 0.85);
+          applyBoneDeltaSafe('Hips', 0, wave * 0.018, Math.sin(t * 0.7) * 0.012, a);
+          applyBoneDeltaSafe('Spine', breathe * 0.016, 0, -Math.sin(t * 0.7) * 0.01, a);
+          applyBoneDeltaSafe('Chest', breathe * 0.018, 0, 0, a);
           applyBoneDeltaSafe('Neck', breathe * 0.015, 0, 0, a);
-          applyBoneDeltaSafe('Head', breathe * 0.025 + gazeY * 0.16 + lipLevel * 0.04 * Math.sin(t * 9), gazeX * 0.25 + Math.sin(t * 0.8) * 0.08, Math.sin(t * 1.1) * 0.06, a);
+          applyBoneDeltaSafe('Head', breathe * 0.016 + gazeY * 0.12 + lipLevel * 0.018 * Math.sin(t * 5), gazeX * 0.16 + Math.sin(t * 0.55) * 0.035, Math.sin(t * 0.75) * 0.025, a);
           applyBoneDeltaSafe('L_UpperArm', -0.06, 0, -armDrop + breathe * 0.02, a, 'XYZ');
           applyBoneDeltaSafe('R_UpperArm', -0.06, 0, armDrop - breathe * 0.02, a, 'XYZ');
           applyBoneDeltaSafe('L_LowerArm', -0.22, 0, 0, a, 'XYZ');
@@ -861,6 +929,7 @@
         // Real-time 3D Lip-Sync on FaceMouth SkinnedMesh vertices (bind-pose safe)
         if (mouthMesh) {
           var mOpen = Math.max(0, Math.min(1, lipLevel));
+          if (lipViseme === 0) mOpen *= 0.18;
           var scaleY = 1 + mOpen * 1.65;
           var scaleX = lipViseme === 2 ? (1 - mOpen * 0.25) : (lipViseme === 3 ? (1 + mOpen * 0.22) : (1 + mOpen * 0.08));
           if (Math.abs(scaleX - mouthMesh.lastSx) > 0.015 || Math.abs(scaleY - mouthMesh.lastSy) > 0.015) {
@@ -880,9 +949,28 @@
 
         // Real-time 3D Eye Blink & Expression (bind-pose safe)
         if (eyeMeshes.length > 0) {
-          var blinkCycle = t % 3.8;
-          var isBlinking = blinkCycle > 3.64;
-          var eyeScaleY = isBlinking ? 0.12 : (expression === 'happy' ? 0.68 : expression === 'surprised' ? 1.18 : 1.0);
+          if (blinkStartedAt < 0 && t >= nextBlinkAt) blinkStartedAt = t;
+          var blinkAmt = 0;
+          if (blinkStartedAt >= 0) {
+            var blinkElapsed = t - blinkStartedAt;
+            if (blinkElapsed < 0.075) {
+              var blinkClose = blinkElapsed / 0.075;
+              blinkAmt = blinkClose * blinkClose * (3 - 2 * blinkClose);
+            } else if (blinkElapsed < 0.115) {
+              blinkAmt = 1;
+            } else if (blinkElapsed < 0.215) {
+              var blinkOpen = (blinkElapsed - 0.115) / 0.10;
+              blinkAmt = 1 - (blinkOpen * blinkOpen * (3 - 2 * blinkOpen));
+            } else {
+              blinkStartedAt = -1;
+              nextBlinkAt = t + (Math.random() < 0.16 ? 0.42 : 3.0 + Math.random() * 2.1);
+            }
+          }
+          var baseEyeScaleY = expression === 'happy' ? 0.74
+            : (expression === 'surprised' ? 1.12
+              : (expression === 'shy' || expression === 'love' ? 0.84
+                : (expression === 'thinking' ? 0.92 : 1.0)));
+          var eyeScaleY = baseEyeScaleY * (1 - blinkAmt * 0.90);
           for (var em = 0; em < eyeMeshes.length; em++) {
             var eEntry = eyeMeshes[em];
             if (Math.abs(eyeScaleY - eEntry.lastSy) > 0.02) {
@@ -920,11 +1008,15 @@
       }
     }
 
-    function animate() {
+    function animate(now) {
       rafId = 0;
       if (disposed || isHidden || reducedMotion) return;
-      var dt = Math.min(0.05, Math.max(0.001, clock.getDelta()));
-      renderFrame(dt, false);
+      var stamp = Number(now) || (Date.now ? Date.now() : 0);
+      if (!lastRenderedAt || stamp - lastRenderedAt >= frameInterval) {
+        var dt = Math.min(0.05, Math.max(0.001, clock.getDelta()));
+        renderFrame(dt, false);
+        lastRenderedAt = stamp;
+      }
       scheduleLoop();
     }
 
@@ -1005,8 +1097,8 @@
         if (reducedMotion) renderStaticOnce();
       },
       setGaze: function (gx, gy) {
-        gazeX = Math.max(-1, Math.min(1, gx || 0));
-        gazeY = Math.max(-1, Math.min(1, gy || 0));
+        targetGazeX = Math.max(-1, Math.min(1, Number(gx) || 0));
+        targetGazeY = Math.max(-1, Math.min(1, Number(gy) || 0));
         if (reducedMotion) renderStaticOnce();
       },
       setSleeping: function (sleepingFlag) {
@@ -1023,8 +1115,9 @@
         width = Math.max(48, w);
         height = Math.max(48, h);
         camera.aspect = width / Math.max(1, height);
-        camera.updateProjectionMatrix();
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        if (fullBody) fitFullBodyCamera();
+        else camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         renderer.setSize(width, height);
         if (reducedMotion) renderStaticOnce();
       },

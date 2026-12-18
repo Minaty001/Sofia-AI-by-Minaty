@@ -705,7 +705,7 @@ const useCallSession = ({
         const lang = speechLangRef.current || 'en-IN';
         const activateFallbackBus = (spokenStr) => {
           const startedAt = performance.now();
-          let activeWordIdx = 0;
+          let activeWordIdx = -1;
           const clean = String(spokenStr || '');
           const estMs = Math.max(1200, clean.split(/\s+/).length * 380);
           if (typeof window !== 'undefined') {
@@ -716,18 +716,25 @@ const useCallSession = ({
               onBoundary: (charIdx) => { activeWordIdx = Number(charIdx) || 0; },
               getLevel: () => {
                 const dt = performance.now() - startedAt;
-                if (dt > estMs + 1500) return 0;
-                const s = dt / 1000;
-                const syllable = 0.5 + 0.5 * Math.sin(s * 18.5) * Math.cos(s * 7.2);
-                const cadencePause = Math.sin(s * 2.8) > -0.78 ? 1 : 0.12;
-                return Math.max(0.05, Math.min(1, syllable * cadencePause));
+                if (dt > estMs + 1500 || !clean.length) return 0;
+                const estimatedIndex = Math.min(clean.length - 1, Math.floor((dt / estMs) * clean.length));
+                const pos = activeWordIdx >= 0 ? Math.min(clean.length - 1, activeWordIdx) : estimatedIndex;
+                const ch = clean.charAt(pos).toLowerCase();
+                if (/[\s.,!?;:]/.test(ch) || /[mbp]/.test(ch)) return 0;
+                const phase = (dt % 190) / 190;
+                const syllablePulse = Math.sin(Math.PI * phase);
+                const baseOpen = /[aeiou]/.test(ch) ? 0.38 : 0.16;
+                return Math.max(0, Math.min(0.86, baseOpen + syllablePulse * (/[aeiou]/.test(ch) ? 0.46 : 0.22)));
               },
               getViseme: () => {
+                if (!clean.length) return 0;
                 const dt = performance.now() - startedAt;
-                const pos = (activeWordIdx + Math.floor(dt / 120)) % Math.max(1, clean.length);
+                const estimatedIndex = Math.min(clean.length - 1, Math.floor((dt / estMs) * clean.length));
+                const pos = activeWordIdx >= 0 ? Math.min(clean.length - 1, activeWordIdx) : estimatedIndex;
                 const ch = clean.charAt(pos).toLowerCase();
-                if (ch === 'o' || ch === 'u' || ch === 'w') return 2;
-                if (ch === 'e' || ch === 'i' || ch === 'y') return 3;
+                if (/[\s.,!?;:]/.test(ch) || /[mbp]/.test(ch)) return 0;
+                if (/[ouw]/.test(ch)) return 2;
+                if (/[eiy]/.test(ch)) return 3;
                 return 1;
               },
             };
