@@ -1086,6 +1086,12 @@ const CallOverlayModal = ({
   activeCall,
   companionAvatar,
   companionName,
+  mascotCharacterId = 'sofia',
+  videoCallOutfitId = 'casual',
+  onChangeMascotCharacter = null,
+  onChangeVideoCallOutfit = null,
+  moodVal = 0,
+  ferResult = null,
   callStatus,
   callDirection = 'outgoing',
   callReason = '',
@@ -1113,19 +1119,21 @@ const CallOverlayModal = ({
   onEndCall,
 }) => {
   const [quickSay, setQuickSay] = useState('');
+  const [showQuickText, setShowQuickText] = useState(false);
   const callPanelRef = useRef(null);
   const dismissCall = callStatus === 'Incoming' && onDeclineCall ? () => onDeclineCall({ sendMissed: false }) : onEndCall;
   useFocusTrap(!!activeCall, callPanelRef, dismissCall);
   if (!activeCall) return null;
 
+  const isVideoMode = activeCall === 'Video';
   const isIncoming = callStatus === 'Incoming';
   const formatted = `${String(Math.floor(callTime / 60)).padStart(2, '0')}:${String(callTime % 60).padStart(2, '0')}`;
   const phaseLabel = isIncoming
-    ? (callReason || 'Incoming voice call')
+    ? (callReason || (isVideoMode ? 'Incoming video call' : 'Incoming voice call'))
     : callStatus !== 'Connected'
       ? callStatus
       : callPhase === 'speaking'
-      ? `${companionName} speaking · tap orb to interrupt`
+      ? `${companionName} speaking · tap to interrupt`
       : callPhase === 'thinking'
         ? `${companionName} thinking...`
         : callPhase === 'muted'
@@ -1164,20 +1172,42 @@ const CallOverlayModal = ({
       role="dialog"
       aria-modal="true"
       aria-label={`${companionName} ${activeCall} call`}
-      className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#0B141A] via-[#111B21] to-[#0B141A] text-[#E9EDEF] p-5 sm:p-6 animate-fade-in"
-      style={{
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#0B141A] via-[#111B21] to-[#0B141A] text-[#E9EDEF] ${isVideoMode ? 'p-0' : 'p-5 sm:p-6'} animate-fade-in`}
+      style={isVideoMode ? undefined : {
         paddingTop: 'calc(1.5rem + env(safe-area-inset-top, 0px))',
         paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))',
       }}
     >
+      {/* Full-Bleed Live Anime Companion Stage for Video Calls */}
+      {isVideoMode && (
+        <div className="absolute inset-0 z-0">
+          <VideoCallCompanionStage
+            characterId={mascotCharacterId}
+            outfitId={videoCallOutfitId}
+            onChangeCharacter={onChangeMascotCharacter}
+            onChangeOutfit={onChangeVideoCallOutfit}
+            callStatus={callStatus}
+            callPhase={callPhase}
+            companionLine={companionLine}
+            liveTranscript={liveTranscript}
+            moodVal={moodVal}
+            ferResult={ferResult}
+            onTapCharacter={callStatus === 'Connected' && callPhase === 'speaking' ? onTapOrb : null}
+          />
+        </div>
+      )}
+
       {/* Top Status Bar, Voice Language & Optional Front Camera PiP */}
-      <div className="w-full max-w-md flex items-start justify-between gap-2">
+      <div
+        className={`relative z-20 w-full flex items-start justify-between gap-2 ${isVideoMode ? 'px-4 pt-3' : 'max-w-md'}`}
+        style={isVideoMode ? { paddingTop: 'calc(0.75rem + env(safe-area-inset-top, 0px))' } : undefined}
+      >
         <div className="flex flex-wrap items-center gap-1.5 text-left">
-          <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-[#D9FDD3] font-semibold">
+          <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-[#D9FDD3] font-semibold">
             <span className={`w-2 h-2 rounded-full ${callStatus === 'Connected' ? 'bg-[#00A884]' : 'bg-amber-400 animate-pulse'}`} />
             <span>{isIncoming ? `Incoming ${activeCall} Call` : `${activeCall} Call · ${callStatus === 'Connected' ? formatted : 'Ringing'}`}</span>
           </span>
-          <div className="inline-flex rounded-full bg-white/10 p-0.5" role="group" aria-label="Speech language">
+          <div className="inline-flex rounded-full bg-black/45 backdrop-blur-md border border-white/10 p-0.5" role="group" aria-label="Speech language">
             {SPEECH_LANG_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
@@ -1196,81 +1226,90 @@ const CallOverlayModal = ({
         </div>
 
         {videoOn && (
-          <div className="w-24 h-32 rounded-2xl overflow-hidden border-2 border-white/25 bg-black shadow-lg shrink-0">
+          <div className="w-24 h-32 rounded-2xl overflow-hidden border-2 border-white/30 bg-black shadow-xl shrink-0">
             <video ref={callVideoRef} playsInline muted autoPlay className="w-full h-full object-cover scale-x-[-1]" />
           </div>
         )}
       </div>
 
-      {/* Interactive Center Portrait, Voice Wave & Live Captions */}
-      <div className="flex flex-col items-center max-w-md w-full text-center space-y-4 my-auto">
-        <button
-          type="button"
-          onClick={onTapOrb}
-          disabled={callStatus !== 'Connected' || callPhase === 'thinking'}
-          aria-label={callPhase === 'speaking' ? `Interrupt ${companionName} and speak` : 'Tap to speak or resume microphone'}
-          className="relative rounded-full focus-visible:ring-2 focus-visible:ring-emerald-400 btn-press"
-        >
-          <div className={`w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 transition-all ${orbRingClass}`}>
-            <img
-              src={companionAvatar || 'sofia_icon.png'}
-              alt={companionName}
-              onError={(e) => { e.currentTarget.src = 'sofia_icon.png'; }}
-              className="w-full h-full object-cover"
-            />
-          </div>
-          {(callStatus !== 'Connected' || callPhase === 'speaking' || callPhase === 'listening') && (
-            <div className="absolute inset-0 rounded-full ring-pulse" aria-hidden="true" />
-          )}
-        </button>
+      {/* Center Stage: Voice Orb (Voice Call) OR Floating Captions & Input (Video Call) */}
+      <div className={`relative z-20 flex flex-col items-center max-w-md w-full text-center ${isVideoMode ? 'mt-auto px-4 pb-2 space-y-2 pointer-events-none' : 'space-y-4 my-auto'}`}>
+        {!isVideoMode && (
+          <>
+            <button
+              type="button"
+              onClick={onTapOrb}
+              disabled={callStatus !== 'Connected' || callPhase === 'thinking'}
+              aria-label={callPhase === 'speaking' ? `Interrupt ${companionName} and speak` : 'Tap to speak or resume microphone'}
+              className="relative rounded-full focus-visible:ring-2 focus-visible:ring-emerald-400 btn-press"
+            >
+              <div className={`w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-4 transition-all ${orbRingClass}`}>
+                <img
+                  src={companionAvatar || 'sofia_icon.png'}
+                  alt={companionName}
+                  onError={(e) => { e.currentTarget.src = 'sofia_icon.png'; }}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              {(callStatus !== 'Connected' || callPhase === 'speaking' || callPhase === 'listening') && (
+                <div className="absolute inset-0 rounded-full ring-pulse" aria-hidden="true" />
+              )}
+            </button>
 
-        <div>
-          <h2 className="font-heading font-bold text-2xl">{companionName}</h2>
-          <p className={`text-xs mt-1 font-medium ${
-            callPhase === 'listening'
-              ? 'text-emerald-300'
-              : callPhase === 'permission_needed' || callPhase === 'unavailable' || callPhase === 'paused'
-                ? 'text-amber-300'
-                : 'text-plum-200'
-          }`}>
-            {phaseLabel}
-          </p>
-        </div>
+            <div>
+              <h2 className="font-heading font-bold text-2xl">{companionName}</h2>
+              <p className={`text-xs mt-1 font-medium ${
+                callPhase === 'listening'
+                  ? 'text-emerald-300'
+                  : callPhase === 'permission_needed' || callPhase === 'unavailable' || callPhase === 'paused'
+                    ? 'text-amber-300'
+                    : 'text-plum-200'
+              }`}>
+                {phaseLabel}
+              </p>
+            </div>
 
-        {/* Dynamic Voice Bars */}
-        <div className="flex items-end justify-center gap-1 h-7" aria-hidden="true">
-          {[35, 62, 85, 50, 92, 68, 40].map((base, idx) => {
-            const boost = callPhase === 'speaking'
-              ? base
-              : callPhase === 'listening'
-                ? Math.max(20, Math.min(100, base * 0.38 + micLevel * 0.72))
-                : 18;
-            return (
-              <span
-                key={idx}
-                className={`w-1.5 rounded-full transition-all duration-150 ${
-                  callPhase === 'speaking' ? 'bg-[#00A884] waveform-bar-active' : callPhase === 'listening' ? 'bg-[#53BDEB]' : 'bg-white/25'
-                }`}
-                style={{ height: `${boost}%`, animationDelay: `${idx * 0.08}s` }}
-              />
-            );
-          })}
-        </div>
+            {/* Dynamic Voice Bars */}
+            <div className="flex items-end justify-center gap-1 h-7" aria-hidden="true">
+              {[35, 62, 85, 50, 92, 68, 40].map((base, idx) => {
+                const boost = callPhase === 'speaking'
+                  ? base
+                  : callPhase === 'listening'
+                    ? Math.max(20, Math.min(100, base * 0.38 + micLevel * 0.72))
+                    : 18;
+                return (
+                  <span
+                    key={idx}
+                    className={`w-1.5 rounded-full transition-all duration-150 ${
+                      callPhase === 'speaking' ? 'bg-[#00A884] waveform-bar-active' : callPhase === 'listening' ? 'bg-[#53BDEB]' : 'bg-white/25'
+                    }`}
+                    style={{ height: `${boost}%`, animationDelay: `${idx * 0.08}s` }}
+                  />
+                );
+              })}
+            </div>
+          </>
+        )}
 
         {/* Live Captions & Actionable Voice Status */}
-        <div className="w-full space-y-2 min-h-[76px]">
+        <div className={`w-full space-y-1.5 ${isVideoMode ? '' : 'min-h-[76px]'}`}>
+          {isVideoMode && (
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/45 backdrop-blur-md text-[11px] font-medium text-emerald-300">
+              <span>{phaseLabel}</span>
+            </div>
+          )}
           {companionLine && (
-            <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-2.5 text-sm text-white/95 leading-snug">
+            <div className={`rounded-2xl px-4 py-2 text-sm text-white/95 leading-snug ${isVideoMode ? 'bg-black/60 backdrop-blur-md border border-white/15 shadow-lg' : 'bg-white/10 border border-white/15 py-2.5'}`}>
               {companionLine}
             </div>
           )}
           {liveTranscript && (
-            <p className="text-xs text-emerald-300/95 px-2 leading-snug">
+            <p className="text-xs text-emerald-300/95 px-2 leading-snug drop-shadow">
               You: "{liveTranscript}"
             </p>
           )}
           {speechStatusMsg && (
-            <p className="text-[11px] text-amber-200/90 bg-amber-500/15 border border-amber-400/25 rounded-xl px-3 py-1.5">
+            <p className="text-[11px] text-amber-200/90 bg-amber-500/20 backdrop-blur-md border border-amber-400/25 rounded-xl px-3 py-1.5">
               {speechStatusMsg}
             </p>
           )}
@@ -1278,9 +1317,9 @@ const CallOverlayModal = ({
 
         {/* Quick Spoken Line / Tap-to-Talk Backup Input */}
         {callStatus === 'Connected' && (
-          <div className="w-full space-y-2 pt-1">
+          <div className={`w-full space-y-1.5 pt-1 ${isVideoMode ? 'pointer-events-auto' : ''}`}>
             {!speechAvailable && (
-              <p className="text-[11px] text-white/60">Quick lines & text still trigger voice replies:</p>
+              <p className="text-[11px] text-white/70">Quick lines &amp; text still trigger voice replies:</p>
             )}
             <div className="flex flex-wrap justify-center gap-1.5">
               {['Hey babe', 'Miss me?', 'Kya chal raha hai?', 'Love you'].map((chip) => (
@@ -1292,37 +1331,57 @@ const CallOverlayModal = ({
                     const imageBase64 = isVideoCall && onCaptureVideoFrame ? onCaptureVideoFrame() : null;
                     onSendCallText(chip, { isVideoCall, imageBase64 });
                   }}
-                  className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-xs font-medium text-white/90 btn-press"
+                  className="px-3 py-1 rounded-full bg-black/45 hover:bg-black/65 backdrop-blur-md border border-white/15 text-xs font-medium text-white/95 btn-press"
                 >
                   {chip}
                 </button>
               ))}
+              {isVideoMode && speechAvailable && (
+                <button
+                  type="button"
+                  onClick={() => setShowQuickText((v) => !v)}
+                  aria-expanded={showQuickText}
+                  className={`px-3 py-1 rounded-full border backdrop-blur-md text-xs font-semibold btn-press ${
+                    showQuickText
+                      ? 'bg-[#00A884] text-[#0B141A] border-[#06CF9C]'
+                      : 'bg-black/45 text-white/90 border-white/20 hover:bg-black/65'
+                  }`}
+                >
+                  {showQuickText ? 'Hide Keyboard' : 'Type...'}
+                </button>
+              )}
             </div>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={quickSay}
-                onChange={(e) => setQuickSay(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleQuickSend(); }}
-                placeholder="Type to say during call..."
-                aria-label="Speak line during call"
-                className="flex-1 text-base sm:text-xs px-3.5 py-2.5 rounded-full bg-[#202C33] border border-white/15 text-[#E9EDEF] placeholder-[#98A8B2] outline-none focus:border-[#00A884]"
-              />
-              <button
-                type="button"
-                disabled={!quickSay.trim()}
-                onClick={handleQuickSend}
-                aria-label="Send spoken line"
-                className="touch-target rounded-full bg-[#00A884] hover:bg-[#06CF9C] text-[#0B141A] flex items-center justify-center disabled:opacity-40 btn-press"
-              >
-                <Icon name="send" className="w-4 h-4" />
-              </button>
-            </div>
+            {(!isVideoMode || !speechAvailable || showQuickText) && (
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={quickSay}
+                  onChange={(e) => setQuickSay(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleQuickSend(); }}
+                  placeholder="Type to say during call..."
+                  aria-label="Speak line during call"
+                  className="flex-1 text-base sm:text-xs px-3.5 py-2 rounded-full bg-[#202C33]/90 backdrop-blur-md border border-white/15 text-[#E9EDEF] placeholder-[#98A8B2] outline-none focus:border-[#00A884]"
+                />
+                <button
+                  type="button"
+                  disabled={!quickSay.trim()}
+                  onClick={handleQuickSend}
+                  aria-label="Send spoken line"
+                  className="touch-target rounded-full bg-[#00A884] hover:bg-[#06CF9C] text-[#0B141A] flex items-center justify-center disabled:opacity-40 btn-press"
+                >
+                  <Icon name="send" className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
 
       {/* Bottom Call Controls (Android 48dp+ Safe Spacing) */}
+      <div
+        className={`relative z-20 ${isVideoMode ? 'w-full flex justify-center pb-4 pt-2 bg-gradient-to-t from-black/75 via-black/35 to-transparent' : ''}`}
+        style={isVideoMode ? { paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' } : undefined}
+      >
       {isIncoming ? (
         <div className="flex items-center justify-center gap-6 pt-3">
           <button
@@ -1409,6 +1468,7 @@ const CallOverlayModal = ({
         </button>
       </div>
       )}
+      </div>
     </div>
   );
 };
@@ -1908,6 +1968,9 @@ const MascotGalleryModal = ({
   onClose,
   selectedId,
   onSelectCharacter,
+  videoCallOutfitId = 'casual',
+  onChangeVideoCallOutfit = null,
+  onStartVideoCall = null,
   customImages = {},
   onUploadImage,
   onClearImage,
@@ -2038,6 +2101,58 @@ const MascotGalleryModal = ({
           {uploadError}
         </p>
       )}
+
+      {/* Video Call Wardrobe & Quick Call Strip */}
+      {(() => {
+        const selCfg = (typeof VIDEOCALL_DEFAULT_MANIFEST !== 'undefined' && VIDEOCALL_DEFAULT_MANIFEST[selectedId]) || null;
+        const outfitList = selCfg && Array.isArray(selCfg.outfits) ? selCfg.outfits : ['casual', 'office_suit', 'formal_dress', 'nighty'];
+        const activeOutfit = outfitList.includes(videoCallOutfitId) ? videoCallOutfitId : outfitList[0];
+        const previewCardUrl = selCfg && !selCfg.is3D ? `assets/videocall/${selectedId}/${activeOutfit}.webp` : '';
+        return (
+          <div className="mb-2.5 flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-emerald-50/70 dark:bg-[#005C4B]/30 border border-emerald-200/80 dark:border-[#00A884]/30 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              {previewCardUrl && (
+                <img
+                  src={previewCardUrl}
+                  alt=""
+                  className="w-11 h-14 rounded-xl object-cover object-top bg-white/80 dark:bg-[#111B21] border border-black/10 dark:border-white/10 shrink-0"
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-bold text-[#111B21] dark:text-[#E9EDEF] truncate">
+                  Video Call Wardrobe
+                </div>
+                <div className="flex flex-wrap gap-1 mt-1">
+                  {VIDEOCALL_OUTFITS.filter((o) => outfitList.includes(o.id)).map((o) => (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => onChangeVideoCallOutfit?.(o.id)}
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border transition-colors ${
+                        activeOutfit === o.id
+                          ? 'bg-[#008069] dark:bg-[#00A884] text-white dark:text-[#0B141A] border-transparent'
+                          : 'bg-white/80 dark:bg-[#202C33] text-[#3B4A54] dark:text-[#D1D7DB] border-black/10 dark:border-white/10'
+                      }`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {onStartVideoCall && (
+              <button
+                type="button"
+                onClick={onStartVideoCall}
+                className="min-h-[40px] px-3 rounded-xl bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] dark:hover:bg-[#06CF9C] text-white dark:text-[#0B141A] text-xs font-bold flex items-center gap-1.5 shrink-0 btn-press"
+              >
+                <Icon name="video" className="w-3.5 h-3.5" />
+                <span>Call</span>
+              </button>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Series Filter Tabs */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-2 mb-3 shrink-0">

@@ -1,0 +1,538 @@
+{
+  "characters": {
+    "sofia": {
+      "casual": {
+        "url": "assets/videocall/sofia/casual.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.375,
+            0.286
+          ],
+          "rightEye": [
+            0.548,
+            0.272
+          ],
+          "eyeW": 0.068,
+          "eyeH": 0.048,
+          "mouth": [
+            0.478,
+            0.376
+          ],
+          "mouthW": 0.062,
+          "leftBlush": [
+            0.365,
+            0.334
+          ],
+          "rightBlush": [
+            0.578,
+            0.32
+          ],
+          "skinHex": "#fee4cd",
+          "shadowHex": "#e4c2af",
+          "lipHex": "#d97a7c"
+        }
+      },
+      "office_suit": {
+        "url": "assets/videocall/sofia/office_suit.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.375,
+            0.286
+          ],
+          "rightEye": [
+            0.548,
+            0.272
+          ],
+          "eyeW": 0.068,
+          "eyeH": 0.048,
+          "mouth": [
+            0.478,
+            0.376
+          ],
+          "mouthW": 0.062,
+          "leftBlush": [
+            0.365,
+            0.334
+          ],
+          "rightBlush": [
+            0.578,
+            0.32
+          ],
+          "skinHex": "#fde2cb",
+          "shadowHex": "#e3c0ad",
+          "lipHex": "#d97a7c"
+        }
+      },
+      "formal_dress": {
+        "url": "assets/videocall/sofia/formal_dress.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.375,
+            0.286
+          ],
+          "rightEye": [
+            0.548,
+            0.272
+          ],
+          "eyeW": 0.068,
+          "eyeH": 0.048,
+          "mouth": [
+            0.478,
+            0.376
+          ],
+          "mouthW": 0.062,
+          "leftBlush": [
+            0.365,
+            0.334
+          ],
+          "rightBlush": [
+            0.578,
+            0.32
+          ],
+          "skinHex": "#fee2cb",
+          "shadowHex": "#e4c0ad",
+          "lipHex": "#d97a7c"
+        }
+      },
+      "nighty": {
+        "url": "assets/videocall/sofia/nighty.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.375,
+            0.286
+          ],
+          "rightEye": [
+            0.548,
+            0.272
+          ],
+          "eyeW": 0.068,
+          "eyeH": 0.048,
+          "mouth": [
+            0.478,
+            0.376
+          ],
+          "mouthW": 0.062,
+          "leftBlush": [
+            0.365,
+            0.334
+          ],
+          "rightBlush": [
+            0.578,
+            0.32
+          ],
+          "skinHex": "#fee4cd",
+          "shadowHex": "#e4c2af",
+          "lipHex": "#d97a7c"
+        }
+      },
+      "swimsuit": {
+        "url": "assets/videocall/sofia/swimsuit.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.375,
+            0.286
+          ],
+          "rightEye": [
+            0.548,
+            0.272
+          ],
+          "eyeW": 0.068,
+          "eyeH": 0.048,
+          "mouth": [
+            0.478,
+            0.376
+          ],
+          "mouthW": 0.062,
+          "leftBlush": [
+            0.365,
+            0.334
+          ],
+          "rightBlush": [
+            0.578,
+            0.32
+          ],
+          "skinHex": "#fce3cb",
+          "shadowHex": "#e2c1ad",
+          "lipHex": "#d97a7c"
+        }
+      },
+      "sports_dress": {
+        "url": "assets/videocall/sofia/sports_dress.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.375,
+            0.286
+          ],
+          "rightEye": [
+            0.548,
+            0.272
+          ],
+          "eyeW": 0.068,
+          "eyeH": 0.048,
+          "mouth": [
+            0.478,
+            0.376
+          ],
+          "mouthW": 0.062,
+          "leftBlush": [
+            0.365,
+            0.334
+          ],
+          "rightBlush": [
+            0.578,
+            0.32
+          ],
+          "skinHex": "#fce3cb",
+          "shadowHex": "#e2c1ad",
+          "lipHex": "#d97a7c"
+        }
+      }
+    },
+    "yumiella": {
+      "casual": {
+        "url": "assets/videocall/yumiella/casual.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.415,
+            0.233
+          ],
+          "rightEye": [
+            0.573,
+            0.233
+          ],
+          "eyeW": 0.064,
+          "eyeH": 0.044,
+          "mouth": [
+            0.494,
+            0.308
+          ],
+          "mouthW": 0.056,
+          "leftBlush": [
+            0.398,
+            0.272
+          ],
+          "rightBlush": [
+            0.59,
+            0.272
+          ],
+          "skinHex": "#fbe7d3",
+          "shadowHex": "#e1c5b5",
+          "lipHex": "#d47d86"
+        }
+      },
+      "office_suit": {
+        "url": "assets/videocall/yumiella/office_suit.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.415,
+            0.233
+          ],
+          "rightEye": [
+            0.573,
+            0.233
+          ],
+          "eyeW": 0.064,
+          "eyeH": 0.044,
+          "mouth": [
+            0.494,
+            0.308
+          ],
+          "mouthW": 0.056,
+          "leftBlush": [
+            0.398,
+            0.272
+          ],
+          "rightBlush": [
+            0.59,
+            0.272
+          ],
+          "skinHex": "#fce9d6",
+          "shadowHex": "#e2c7b8",
+          "lipHex": "#d47d86"
+        }
+      },
+      "formal_dress": {
+        "url": "assets/videocall/yumiella/formal_dress.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.415,
+            0.233
+          ],
+          "rightEye": [
+            0.573,
+            0.233
+          ],
+          "eyeW": 0.064,
+          "eyeH": 0.044,
+          "mouth": [
+            0.494,
+            0.308
+          ],
+          "mouthW": 0.056,
+          "leftBlush": [
+            0.398,
+            0.272
+          ],
+          "rightBlush": [
+            0.59,
+            0.272
+          ],
+          "skinHex": "#fde7d5",
+          "shadowHex": "#e3c5b7",
+          "lipHex": "#d47d86"
+        }
+      },
+      "nighty": {
+        "url": "assets/videocall/yumiella/nighty.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.415,
+            0.233
+          ],
+          "rightEye": [
+            0.573,
+            0.233
+          ],
+          "eyeW": 0.064,
+          "eyeH": 0.044,
+          "mouth": [
+            0.494,
+            0.308
+          ],
+          "mouthW": 0.056,
+          "leftBlush": [
+            0.398,
+            0.272
+          ],
+          "rightBlush": [
+            0.59,
+            0.272
+          ],
+          "skinHex": "#fce8d7",
+          "shadowHex": "#e2c6b9",
+          "lipHex": "#d47d86"
+        }
+      }
+    },
+    "hanabi": {
+      "casual": {
+        "url": "assets/videocall/hanabi/casual.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.5,
+            0.228
+          ],
+          "rightEye": [
+            0.623,
+            0.236
+          ],
+          "eyeW": 0.052,
+          "eyeH": 0.032,
+          "mouth": [
+            0.548,
+            0.322
+          ],
+          "mouthW": 0.056,
+          "leftBlush": [
+            0.488,
+            0.276
+          ],
+          "rightBlush": [
+            0.622,
+            0.28
+          ],
+          "skinHex": "#ebac9a",
+          "shadowHex": "#d18a7c",
+          "lipHex": "#cc5a52"
+        }
+      },
+      "office_suit": {
+        "url": "assets/videocall/hanabi/office_suit.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.5,
+            0.228
+          ],
+          "rightEye": [
+            0.623,
+            0.236
+          ],
+          "eyeW": 0.052,
+          "eyeH": 0.032,
+          "mouth": [
+            0.548,
+            0.322
+          ],
+          "mouthW": 0.056,
+          "leftBlush": [
+            0.488,
+            0.276
+          ],
+          "rightBlush": [
+            0.622,
+            0.28
+          ],
+          "skinHex": "#e8ac99",
+          "shadowHex": "#ce8a7b",
+          "lipHex": "#cc5a52"
+        }
+      },
+      "formal_dress": {
+        "url": "assets/videocall/hanabi/formal_dress.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.5,
+            0.228
+          ],
+          "rightEye": [
+            0.623,
+            0.236
+          ],
+          "eyeW": 0.052,
+          "eyeH": 0.032,
+          "mouth": [
+            0.548,
+            0.322
+          ],
+          "mouthW": 0.056,
+          "leftBlush": [
+            0.488,
+            0.276
+          ],
+          "rightBlush": [
+            0.622,
+            0.28
+          ],
+          "skinHex": "#ebac9a",
+          "shadowHex": "#d18a7c",
+          "lipHex": "#cc5a52"
+        }
+      },
+      "nighty": {
+        "url": "assets/videocall/hanabi/nighty.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.5,
+            0.228
+          ],
+          "rightEye": [
+            0.623,
+            0.236
+          ],
+          "eyeW": 0.052,
+          "eyeH": 0.032,
+          "mouth": [
+            0.548,
+            0.322
+          ],
+          "mouthW": 0.056,
+          "leftBlush": [
+            0.488,
+            0.276
+          ],
+          "rightBlush": [
+            0.622,
+            0.28
+          ],
+          "skinHex": "#e8ad9a",
+          "shadowHex": "#ce8b7c",
+          "lipHex": "#cc5a52"
+        }
+      },
+      "swimsuit": {
+        "url": "assets/videocall/hanabi/swimsuit.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.5,
+            0.228
+          ],
+          "rightEye": [
+            0.623,
+            0.236
+          ],
+          "eyeW": 0.052,
+          "eyeH": 0.032,
+          "mouth": [
+            0.548,
+            0.322
+          ],
+          "mouthW": 0.056,
+          "leftBlush": [
+            0.488,
+            0.276
+          ],
+          "rightBlush": [
+            0.622,
+            0.28
+          ],
+          "skinHex": "#e8ad97",
+          "shadowHex": "#ce8b79",
+          "lipHex": "#cc5a52"
+        }
+      },
+      "sports_dress": {
+        "url": "assets/videocall/hanabi/sports_dress.webp",
+        "width": 480,
+        "height": 640,
+        "landmarks": {
+          "leftEye": [
+            0.5,
+            0.228
+          ],
+          "rightEye": [
+            0.623,
+            0.236
+          ],
+          "eyeW": 0.052,
+          "eyeH": 0.032,
+          "mouth": [
+            0.548,
+            0.322
+          ],
+          "mouthW": 0.056,
+          "leftBlush": [
+            0.488,
+            0.276
+          ],
+          "rightBlush": [
+            0.622,
+            0.28
+          ],
+          "skinHex": "#e9ae99",
+          "shadowHex": "#cf8c7b",
+          "lipHex": "#cc5a52"
+        }
+      }
+    }
+  }
+}

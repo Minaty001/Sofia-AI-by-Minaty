@@ -775,6 +775,35 @@
   }
 
   async function synthesizeToWavBlob(rawText) {
+    const res = await synthesizeToWavWithEnvelope(rawText);
+    return res.blob;
+  }
+
+  function _computeRmsEnvelope(pcm, sampleRate, fps = 30) {
+    const hop = Math.max(1, Math.floor(sampleRate / fps));
+    const count = Math.max(1, Math.ceil(pcm.length / hop));
+    const env = new Float32Array(count);
+    let peak = 0.001;
+    for (let i = 0; i < count; i++) {
+      const start = i * hop;
+      const end = Math.min(pcm.length, start + hop);
+      let sum = 0;
+      for (let j = start; j < end; j++) {
+        const v = pcm[j];
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / Math.max(1, end - start));
+      env[i] = rms;
+      if (rms > peak) peak = rms;
+    }
+    const norm = Math.max(0.06, peak * 0.85);
+    for (let i = 0; i < count; i++) {
+      env[i] = Math.min(1, env[i] / norm);
+    }
+    return env;
+  }
+
+  async function synthesizeToWavWithEnvelope(rawText) {
     if (!isLoaded()) {
       const ok = await ensureLoadedSavedVoice();
       if (!ok) throw new Error('No offline TTS voice loaded.');
@@ -809,11 +838,24 @@
 
     const out = await _ortSession.run(feeds);
     const pcm = out.output.data;
-    return new Blob([_pcmToWavBuffer(pcm, sampleRate)], { type: 'audio/wav' });
+    const env = _computeRmsEnvelope(pcm, sampleRate, 30);
+    return {
+      blob: new Blob([_pcmToWavBuffer(pcm, sampleRate)], { type: 'audio/wav' }),
+      env,
+      fps: 30,
+      text: clean,
+    };
+  }
+
+  function _clearSpeechBus() {
+    if (global.__SofiaSpeechBus && global.__SofiaSpeechBus.source === 'local_tts') {
+      global.__SofiaSpeechBus = { active: false, source: 'none', getLevel: () => 0, getViseme: () => 0 };
+    }
   }
 
   function stopSpeak() {
     _speakToken += 1;
+    _clearSpeechBus();
     if (_activeAudio) {
       try {
         _activeAudio.onended = null;
@@ -833,7 +875,7 @@
     stopSpeak();
     const myToken = _speakToken;
     try {
-      const wavBlob = await synthesizeToWavBlob(rawText);
+      const { blob: wavBlob, env, fps, text: cleanText } = await synthesizeToWavWithEnvelope(rawText);
       if (myToken !== _speakToken) return false;
       const url = URL.createObjectURL(wavBlob);
       if (myToken !== _speakToken) {
@@ -844,7 +886,30 @@
       _activeAudio = audio;
       _activeAudioUrl = url;
       audio.onplay = () => {
-        if (myToken === _speakToken && onStarted) onStarted();
+        if (myToken === _speakToken) {
+          global.__SofiaSpeechBus = {
+            active: true,
+            source: 'local_tts',
+            text: cleanText,
+            getLevel: () => {
+              if (!_activeAudio || _activeAudio.paused || _activeAudio.ended) return 0;
+              const idx = Math.min(env.length - 1, Math.max(0, Math.floor((_activeAudio.currentTime || 0) * fps)));
+              return env[idx] || 0;
+            },
+            getViseme: () => {
+              if (!_activeAudio || _activeAudio.paused || _activeAudio.ended) return 0;
+              const t = _activeAudio.currentTime || 0;
+              const idx = Math.min(env.length - 1, Math.max(0, Math.floor(t * fps)));
+              const lvl = env[idx] || 0;
+              if (lvl < 0.08) return 0;
+              const ch = cleanText.charAt(Math.floor(t * 11) % Math.max(1, cleanText.length)).toLowerCase();
+              if (ch === 'o' || ch === 'u' || ch === 'w') return 2;
+              if (ch === 'e' || ch === 'i' || ch === 'y') return 3;
+              return 1;
+            },
+          };
+          if (onStarted) onStarted();
+        }
       };
       audio.onended = () => {
         if (myToken !== _speakToken) return;

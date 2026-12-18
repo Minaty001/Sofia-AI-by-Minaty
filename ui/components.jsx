@@ -506,7 +506,7 @@ const ChatMessageBubble = memo(({ msg, isConsecutive, companionAvatar, companion
 
   return (
     <div
-      className={`flex w-fit max-w-[85%] sm:max-w-[70%] lg:max-w-[65%] animate-fade-in ${
+      className={`wa-msg-row flex w-fit max-w-[85%] sm:max-w-[70%] lg:max-w-[65%] animate-fade-in ${
         isAI ? 'self-start' : 'self-end ml-auto'
       } ${isConsecutive ? 'mt-0.5' : 'mt-2'}`}
     >
@@ -816,10 +816,12 @@ const TopAppBar = memo(({
         <button
           type="button"
           onClick={() => onStartCall('Video')}
-          className="touch-target flex items-center justify-center rounded-full text-[#3B4A54] dark:text-[#D1D7DB] hover:bg-black/5 dark:hover:bg-white/10 btn-press"
+          className="relative touch-target flex items-center justify-center rounded-full text-[#3B4A54] dark:text-[#D1D7DB] hover:bg-black/5 dark:hover:bg-white/10 btn-press"
           aria-label="Start video call"
+          title="Start live anime video call"
         >
           <Icon name="video" className="w-5 h-5" />
+          <span className="absolute top-2.5 right-2 w-2 h-2 rounded-full bg-[#00A884] ring-2 ring-[#F0F2F5] dark:ring-[#202C33]" aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -958,13 +960,17 @@ const SidebarPanel = memo(({
   customMascotImages,
   mascotAutoSavedAt = 0,
   customModelName = '',
+  videoCallOutfitId = 'casual',
+  onChangeVideoCallOutfit = null,
+  onStartVideoCall = null,
   onOpenMascotGallery,
   delhiRoutine = null,
   isDesktopSplit = false,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [memInput, setMemInput] = useState('');
-  const [showToolsExpanded, setShowToolsExpanded] = useState(true);
+  const [openSections, setOpenSections] = useState({ vibes: true, bond: false, memories: false, tools: true });
+  const toggleSection = (key) => setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
   const [isDesktop, setIsDesktop] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1024 : true));
 
   useEffect(() => {
@@ -1159,14 +1165,21 @@ const SidebarPanel = memo(({
         {/* Personality Mode Rows (WhatsApp Contact Thread Style) */}
         {filteredMods.length > 0 && (
           <div className="pt-2">
-            <div className="px-4 py-1 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => toggleSection('vibes')}
+              aria-expanded={!!q || openSections.vibes}
+              className="w-full px-4 py-1.5 flex items-center justify-between hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+            >
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#008069] dark:text-[#00A884]">
                 Vibes &amp; Personas
               </span>
-              <span className="text-[11px] text-[#54656F] dark:text-[#98A8B2]">
-                {filteredMods.length} modes
+              <span className="flex items-center gap-1.5 text-[11px] text-[#54656F] dark:text-[#98A8B2]">
+                <span>{filteredMods.length} modes</span>
+                <Icon name="chevronDown" className={`w-3.5 h-3.5 transition-transform ${(!!q || openSections.vibes) ? 'rotate-180' : ''}`} />
               </span>
-            </div>
+            </button>
+            {(!!q || openSections.vibes) && (
             <div role="group" aria-label="Personality modes">
               {filteredMods.map((m) => {
                 const isActive = currentMod === m.key;
@@ -1211,29 +1224,31 @@ const SidebarPanel = memo(({
                 );
               })}
             </div>
+            )}
           </div>
         )}
 
-        {/* Bond, Mood, Profile, Memories & Tools Section */}
-        <div className="p-3 space-y-3">
-          <button
-            type="button"
-            onClick={() => setShowToolsExpanded((v) => !v)}
-            aria-expanded={showToolsExpanded}
-            className="w-full min-h-[44px] px-3 rounded-xl flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#008069] dark:text-[#00A884] bg-[#F0F2F5] dark:bg-[#202C33] btn-press"
-          >
-            <span>Bond, Mood, Profile &amp; Tools</span>
-            <Icon
-              name="chevronDown"
-              className={`w-4 h-4 transition-transform ${showToolsExpanded ? 'rotate-180' : ''}`}
-            />
-          </button>
-
-          {showToolsExpanded && (
-            <div className="space-y-3">
-              {/* Bond & Profile Card */}
-              {toolMatches(['bond', 'affection', 'profile', 'bio', 'mood', 'girlfriend', 'boyfriend', 'level', 'streak']) && (
-                <div className="surface-card rounded-2xl p-3.5 space-y-3 bg-white dark:bg-[#202C33] border border-black/10 dark:border-white/10">
+        {/* Bond, Mood, Memories & Companion Tools Sections */}
+        <div className="p-3 space-y-2.5">
+          {/* Bond & Mood Accordion */}
+          {toolMatches(['bond', 'affection', 'profile', 'bio', 'mood', 'girlfriend', 'boyfriend', 'level', 'streak']) && (
+            <div className="surface-card rounded-2xl bg-white dark:bg-[#202C33] border border-black/10 dark:border-white/10 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => toggleSection('bond')}
+                aria-expanded={!!q || openSections.bond}
+                className="w-full min-h-[44px] px-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              >
+                <span className="font-heading font-semibold text-xs uppercase tracking-wider text-[#008069] dark:text-[#00A884]">
+                  Bond &amp; Mood
+                </span>
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#54656F] dark:text-[#98A8B2]">
+                  <span>Lv.{localState.level} · {MOOD_STATES[moodVal]?.label || 'Cozy'}</span>
+                  <Icon name="chevronDown" className={`w-4 h-4 transition-transform ${(!!q || openSections.bond) ? 'rotate-180' : ''}`} />
+                </span>
+              </button>
+              {(!!q || openSections.bond) && (
+                <div className="px-3.5 pb-3.5 pt-1 space-y-3 border-t border-black/5 dark:border-white/5">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-[#111B21] dark:text-[#E9EDEF]">
                       Lv.{localState.level} · {intimacyInfo.name}
@@ -1320,13 +1335,28 @@ const SidebarPanel = memo(({
                   </div>
                 </div>
               )}
+            </div>
+          )}
 
-              {/* Memories & Adaptive Brain Card */}
-              {toolMatches(['memory', 'memories', 'remember', 'brain', 'learn', 'milestones']) && (
-                <div className="surface-card rounded-2xl p-3.5 space-y-3 bg-white dark:bg-[#202C33] border border-black/10 dark:border-white/10">
-                  <span className="font-heading font-semibold text-sm text-[#111B21] dark:text-[#E9EDEF] block">
-                    Memories
-                  </span>
+          {/* Memories & Adaptive Brain Accordion */}
+          {toolMatches(['memory', 'memories', 'remember', 'brain', 'learn', 'milestones']) && (
+            <div className="surface-card rounded-2xl bg-white dark:bg-[#202C33] border border-black/10 dark:border-white/10 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => toggleSection('memories')}
+                aria-expanded={!!q || openSections.memories}
+                className="w-full min-h-[44px] px-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              >
+                <span className="font-heading font-semibold text-xs uppercase tracking-wider text-[#008069] dark:text-[#00A884]">
+                  Memories &amp; Brain
+                </span>
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#54656F] dark:text-[#98A8B2]">
+                  <span>{memories.length} notes</span>
+                  <Icon name="chevronDown" className={`w-4 h-4 transition-transform ${(!!q || openSections.memories) ? 'rotate-180' : ''}`} />
+                </span>
+              </button>
+              {(!!q || openSections.memories) && (
+                <div className="px-3.5 pb-3.5 pt-2 space-y-3 border-t border-black/5 dark:border-white/5">
                   <div className="flex gap-2">
                     <input
                       type="text"
@@ -1414,13 +1444,28 @@ const SidebarPanel = memo(({
                   )}
                 </div>
               )}
+            </div>
+          )}
 
-              {/* Tools & Preferences Card */}
-              {toolMatches(['tools', 'tts', 'voice', 'tiny', 'ai', 'gift', 'fer', 'mascot', 'chibi', 'gallery', 'theme', 'dark', 'light', 'reset', 'settings', 'tone']) && (
-                <div className="surface-card rounded-2xl p-3.5 space-y-2.5 bg-white dark:bg-[#202C33] border border-black/10 dark:border-white/10">
-                  <span className="font-heading font-semibold text-sm text-[#111B21] dark:text-[#E9EDEF] block">
-                    Tools &amp; Preferences
-                  </span>
+          {/* Companion, Video Wardrobe & Tools Accordion */}
+          {toolMatches(['tools', 'tts', 'voice', 'tiny', 'ai', 'gift', 'fer', 'mascot', 'chibi', 'gallery', 'theme', 'dark', 'light', 'reset', 'settings', 'tone', 'dress', 'video']) && (
+            <div className="surface-card rounded-2xl bg-white dark:bg-[#202C33] border border-black/10 dark:border-white/10 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => toggleSection('tools')}
+                aria-expanded={!!q || openSections.tools}
+                className="w-full min-h-[44px] px-3.5 flex items-center justify-between gap-2 text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              >
+                <span className="font-heading font-semibold text-xs uppercase tracking-wider text-[#008069] dark:text-[#00A884]">
+                  Companion &amp; Tools
+                </span>
+                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[#54656F] dark:text-[#98A8B2]">
+                  <span>{activeMascot.name.split(' ')[0]}</span>
+                  <Icon name="chevronDown" className={`w-4 h-4 transition-transform ${(!!q || openSections.tools) ? 'rotate-180' : ''}`} />
+                </span>
+              </button>
+              {(!!q || openSections.tools) && (
+                <div className="px-3.5 pb-3.5 pt-2 space-y-2.5 border-t border-black/5 dark:border-white/5">
 
                   <div className="flex items-center justify-between gap-3 py-1">
                     <div className="min-w-0">
@@ -1502,9 +1547,65 @@ const SidebarPanel = memo(({
                     </button>
                   )}
 
-                  {/* Floating 3D Chibi Mascot */}
+                  {/* Floating & Video Call Companion */}
                   <div className="rounded-xl bg-[#F0F2F5] dark:bg-[#111B21] border border-black/10 dark:border-white/10 p-3 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white dark:bg-[#202C33] border border-black/5 dark:border-white/10">
+                      <div
+                        className="w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden shrink-0"
+                        style={{ background: `linear-gradient(155deg, ${activeMascot.hairDark}, ${activeMascot.outfitMain})` }}
+                      >
+                        {previewSrc ? (
+                          <img src={previewSrc} alt="" className="w-full h-full object-contain" />
+                        ) : (
+                          <span className="text-xs font-extrabold text-white">
+                            {activeMascot.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-[#111B21] dark:text-[#E9EDEF] truncate">{activeMascot.name}</div>
+                        <div className="text-[11px] truncate text-[#54656F] dark:text-[#98A8B2]">{activeMascot.anime}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={onOpenMascotGallery}
+                        className="min-h-[40px] px-3 rounded-lg bg-[#008069] hover:bg-[#017561] text-white dark:bg-[#00A884] dark:text-[#111B21] text-xs font-bold shrink-0 btn-press"
+                      >
+                        Gallery ({ANIME_MASCOT_CHARACTERS.length})
+                      </button>
+                    </div>
+
+                    {onChangeVideoCallOutfit && (
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-[#111B21] dark:text-[#E9EDEF]">Video Call Dress</span>
+                          {onStartVideoCall && (
+                            <button
+                              type="button"
+                              onClick={onStartVideoCall}
+                              className="px-2.5 py-1 rounded-full bg-[#008069] hover:bg-[#017561] dark:bg-[#00A884] text-white dark:text-[#0B141A] text-[10px] font-bold btn-press"
+                            >
+                              Video Call
+                            </button>
+                          )}
+                        </div>
+                        <select
+                          aria-label="Video call dress"
+                          value={videoCallOutfitId}
+                          onChange={(e) => onChangeVideoCallOutfit(e.target.value)}
+                          className="w-full min-h-[40px] text-base sm:text-xs px-3 py-1.5 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#202C33] text-[#111B21] dark:text-[#E9EDEF]"
+                        >
+                          {VIDEOCALL_OUTFITS.filter((o) => {
+                            const cfg = typeof VIDEOCALL_DEFAULT_MANIFEST !== 'undefined' ? VIDEOCALL_DEFAULT_MANIFEST[mascotCharacterId] : null;
+                            return !cfg || !cfg.outfits || cfg.outfits.includes(o.id);
+                          }).map((o) => (
+                            <option key={o.id} value={o.id}>{o.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-black/10 dark:border-white/10">
                       <div className="min-w-0">
                         <span className="text-xs font-semibold text-[#111B21] dark:text-[#E9EDEF] block">Floating Companion</span>
                         <span className="text-[11px] text-[#54656F] dark:text-[#98A8B2] block truncate">
@@ -1529,32 +1630,6 @@ const SidebarPanel = memo(({
 
                     {mascotEnabled && (
                       <div className="space-y-2.5 pt-1">
-                        <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white dark:bg-[#202C33] border border-black/5 dark:border-white/10">
-                          <div
-                            className="w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden shrink-0"
-                            style={{ background: `linear-gradient(155deg, ${activeMascot.hairDark}, ${activeMascot.outfitMain})` }}
-                          >
-                            {previewSrc ? (
-                              <img src={previewSrc} alt="" className="w-full h-full object-contain" />
-                            ) : (
-                              <span className="text-xs font-extrabold text-white">
-                                {activeMascot.name.split(' ').map((w) => w[0]).slice(0, 2).join('')}
-                              </span>
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs font-bold text-[#111B21] dark:text-[#E9EDEF] truncate">{activeMascot.name}</div>
-                            <div className="text-[11px] truncate text-[#54656F] dark:text-[#98A8B2]">{activeMascot.anime}</div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={onOpenMascotGallery}
-                            className="min-h-[40px] px-3 rounded-lg bg-[#008069] hover:bg-[#017561] text-white dark:bg-[#00A884] dark:text-[#111B21] text-xs font-bold shrink-0 btn-press"
-                          >
-                            Gallery ({ANIME_MASCOT_CHARACTERS.length})
-                          </button>
-                        </div>
-
                         <select
                           aria-label="Mascot character"
                           value={mascotCharacterId}

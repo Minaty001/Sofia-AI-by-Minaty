@@ -92,6 +92,12 @@ const App = () => {
     const saved = initialMascotPrefs.characterId || localStorage.getItem('mascotCharacterId') || 'sofia';
     return ANIME_MASCOT_CHARACTERS.some((c) => c.id === saved) ? saved : 'sofia';
   });
+  const [videoCallOutfitId, setVideoCallOutfitId] = useState(() => localStorage.getItem('videoCallOutfitId') || 'casual');
+  const onChangeVideoCallOutfit = useCallback((nextOutfit) => {
+    const val = nextOutfit || 'casual';
+    setVideoCallOutfitId(val);
+    try { localStorage.setItem('videoCallOutfitId', val); } catch (e) {}
+  }, []);
   const [mascotSize, setMascotSize] = useState(() => {
     const saved = Number(initialMascotPrefs.size || localStorage.getItem('mascotSize'));
     return [72, 96, 120].includes(saved) ? saved : 96;
@@ -1338,8 +1344,13 @@ const App = () => {
   const generateCallReply = useCallback(async (spokenText, callOpts = {}) => {
     const isVideoCall = !!callOpts.isVideoCall;
     const imageBase64 = callOpts.imageBase64 || null;
+    const charObj = ANIME_MASCOT_CHARACTERS.find((c) => c.id === mascotCharacterId);
+    const outfitObj = typeof VIDEOCALL_OUTFITS !== 'undefined' ? VIDEOCALL_OUTFITS.find((o) => o.id === videoCallOutfitId) : null;
+    const visualTag = isVideoCall && charObj
+      ? ` (Video call persona: ${charObj.name}, wearing ${outfitObj ? outfitObj.label : videoCallOutfitId})`
+      : '';
     const callCue = isVideoCall
-      ? `[Video call: describe what you see briefly, then reply naturally in 1-2 short sentences] ${spokenText}`
+      ? `[Video call${visualTag}: react naturally in 1-2 short expressive spoken sentences] ${spokenText}`
       : `[Phone call: reply in 1 super short natural spoken sentence, under 15 words, zero emojis] ${spokenText}`;
     if (mode === 'backend') {
       try {
@@ -1380,7 +1391,7 @@ const App = () => {
       } catch (e) {}
     }
     return computeLocalResponse(spokenText).response;
-  }, [mode, backendUrl, currentMod, currentGenderMode, apiProvider, responseStyle, moodVal, userName, getActiveProviderConfig, fetchBackendState, callTinyLocalAI, callDirectCloudProvider, messages, computeLocalResponse]);
+  }, [mode, backendUrl, currentMod, currentGenderMode, apiProvider, responseStyle, moodVal, userName, mascotCharacterId, videoCallOutfitId, getActiveProviderConfig, fetchBackendState, callTinyLocalAI, callDirectCloudProvider, messages, computeLocalResponse]);
 
   const generateCallOpener = useCallback(async ({ direction = 'outgoing', reason = '' } = {}) => {
     const instantFallback = pickCallOpener(delhiRoutine, currentGenderMode, currentMod, direction, reason);
@@ -2461,6 +2472,9 @@ const App = () => {
           customMascotImages={customMascotImages}
           mascotAutoSavedAt={mascotAutoSavedAt}
           customModelName={customModelName}
+          videoCallOutfitId={videoCallOutfitId}
+          onChangeVideoCallOutfit={onChangeVideoCallOutfit}
+          onStartVideoCall={() => { setSidebarOpen(false); callSession.startCall('Video'); }}
           onOpenMascotGallery={() => { setSidebarOpen(false); setShowMascotGallery(true); }}
         />
 
@@ -2585,9 +2599,9 @@ const App = () => {
         </main>
       </div>
 
-      {/* Floating Realistic Companion - rendered at app root so it persists across all views */}
+      {/* Floating Realistic Companion - hidden automatically during active calls */}
       <ChibiMascot
-        enabled={mascotEnabled}
+        enabled={mascotEnabled && !callSession.activeCall}
         characterId={mascotCharacterId}
         size={mascotSize}
         boredomMs={mascotBoredomMs}
@@ -2733,6 +2747,12 @@ const App = () => {
         activeCall={callSession.activeCall}
         companionAvatar={companionAvatar}
         companionName={companionName}
+        mascotCharacterId={mascotCharacterId}
+        videoCallOutfitId={videoCallOutfitId}
+        onChangeMascotCharacter={onChangeMascotCharacter}
+        onChangeVideoCallOutfit={onChangeVideoCallOutfit}
+        moodVal={moodVal}
+        ferResult={ferResult}
         callStatus={callSession.callStatus}
         callDirection={callSession.callDirection}
         callReason={callSession.callReason}
@@ -2765,6 +2785,9 @@ const App = () => {
         onClose={() => setShowMascotGallery(false)}
         selectedId={mascotCharacterId}
         onSelectCharacter={onChangeMascotCharacter}
+        videoCallOutfitId={videoCallOutfitId}
+        onChangeVideoCallOutfit={onChangeVideoCallOutfit}
+        onStartVideoCall={() => { setShowMascotGallery(false); callSession.startCall('Video'); }}
         customImages={customMascotImages}
         onUploadImage={handleUploadMascotImage}
         onClearImage={handleClearMascotImage}
