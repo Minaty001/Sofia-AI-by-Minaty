@@ -21,6 +21,7 @@ import re
 from typing import Callable, Optional
 
 from brain import MODS, UserProfiler, atomic_write_json, resolve_mod_key
+from memory import StructuredMemory
 
 DATA_DIR = os.environ.get("DATA_DIR", "")
 if DATA_DIR and not DATA_DIR.endswith("/"):
@@ -429,6 +430,63 @@ class SleepConsolidator:
         cue_str = ", ".join(cues) if cues else "balanced natural vibe"
         return f"ADAPTIVE LEARNED STYLE (from idle reflection): {cue_str}.{note_str}".strip()
 
+    def _summarize_episodes(self, episodes: list, pending_indices: list) -> list[str]:
+        """Create concise summaries from newly consolidated episodes for conversation compression."""
+        if not pending_indices:
+            return []
+
+        # Group episodes by date (date from timestamp)
+        from collections import defaultdict
+        by_date = defaultdict(list)
+        for idx in pending_indices:
+            ep = episodes[idx]
+            ts = ep.get("ts", "")
+            date = ts[:10] if ts else "unknown"
+            by_date[date].append(ep)
+
+        summaries = []
+        for date, day_eps in by_date.items():
+            if len(day_eps) < 2:
+                continue  # Only summarize if there's a meaningful conversation chunk
+
+            # Build summary from key episodes
+            topics = set()
+            intents = []
+            valence_sum = 0.0
+            for ep in day_eps:
+                intent = ep.get("intent", "default")
+                intents.append(intent)
+                valence_sum += ep.get("valence", 0.0)
+                # Extract topic keywords from user message
+                u = (ep.get("user") or "").lower()
+                for cat, kws in {
+                    "food": ["food", "eat", "lunch", "dinner", "breakfast", "momos", "pizza", "burger", "coffee", "chai"],
+                    "work": ["work", "office", "job", "meeting", "deadline", "boss", "project", "task", "career"],
+                    "travel": ["travel", "trip", "flight", "train", "hotel", "goa", "manali", "drive", "traffic"],
+                    "health": ["sick", "fever", "headache", "tired", "exhausted", "medicine", "doctor", "hospital", "health"],
+                    "family": ["mom", "dad", "mummy", "papa", "mother", "father", "sister", "brother", "family"],
+                    "relationship": ["love", "miss", "fight", "argument", "sorry", "apology", "trust", "marriage", "pyaar"],
+                    "entertainment": ["movie", "series", "netflix", "reel", "game", "music", "song", "concert", "party"],
+                    "money": ["money", "salary", "expensive", "cheap", "budget", "save", "spend", "shopping", "paisa"],
+                    "sleep": ["sleep", "tired", "nap", "insomnia", "late", "night", "morning", "wake", "alarm", "neend"],
+                }.items():
+                    if any(kw in u for kw in kws):
+                        topics.add(cat)
+
+            avg_valence = valence_sum / len(day_eps)
+            mood = "positive" if avg_valence > 0.2 else "negative" if avg_valence < -0.2 else "neutral"
+
+            # Format intent distribution
+            from collections import Counter
+            intent_counts = Counter(intents)
+            top_intents = [f"{k}({v})" for k, v in intent_counts.most_common(3)]
+
+            topic_str = f" — topics: {', '.join(sorted(topics))}" if topics else ""
+            summary = f"{date}: {len(day_eps)} exchanges ({mood} mood, intents: {', '.join(top_intents)}){topic_str}"
+            summaries.append(summary)
+
+        return summaries
+
     def consolidate(
         self,
         *,
@@ -557,6 +615,26 @@ class SleepConsolidator:
         self.data["fer_bias"] = work_fer_bias
         self.data["belief_revisions"] = revisions[-30:]
         self.data["consolidated_notes"] = notes[-12:]
+
+        # Store conversation summaries in structured memory for context compression
+        summaries = self._summarize_episodes(episodes, pending_indices)
+        if summaries:
+            try:
+                sm = StructuredMemory(path=os.path.dirname(self.path) + "/structured_memories.json")
+                for s in summaries:
+                    sm.add_memory(
+                        fact=s,
+                        type="conversation_summary",
+                        category="other",
+                        confidence=0.85,
+                        source="sleep_consolidation",
+                        importance=0.7,
+                        emotion_tag="neutral",
+                        valence=0.0,
+                    )
+            except Exception:
+                pass  # Non-blocking; don't fail consolidation on summary storage issues
+
         self.data["history"] = hist[-self.MAX_HISTORY:]
         self.data["consolidated_count"] = int(self.data.get("consolidated_count", 0)) + len(pending_indices)
         self.data["last_consolidation_at"] = datetime.now().isoformat()

@@ -48,7 +48,7 @@ EPISODIC_IMPORTANCE_THRESHOLD = 0.5
 
 VALID_TYPES = frozenset({
     "user_preference", "emotional_support", "personal_detail",
-    "shared_event", "conversation_fact",
+    "shared_event", "conversation_fact", "conversation_summary",
 })
 VALID_CATEGORIES = frozenset({
     "emotional_support", "food", "work", "travel", "health",
@@ -95,6 +95,54 @@ def _extract_category(text: str) -> str:
         if any(kw in text_lower for kw in keywords):
             return category
     return "other"
+
+
+def _keyword_overlap_score(query: str, text: str, rec_category: str = None) -> float:
+    """Simple keyword overlap scoring for relevance ranking without embeddings.
+    
+    Uses both token overlap and substring matching for better recall.
+    """
+    q_tokens = set(_tokenize(query))
+    t_tokens = set(_tokenize(text))
+    
+    # Also check for direct substring matches (important for "user" -> "user" in fact)
+    query_lower = (query or "").lower()
+    text_lower = (text or "").lower()
+    
+    # Token overlap score
+    token_score = 0.0
+    if q_tokens and t_tokens:
+        overlap = len(q_tokens & t_tokens)
+        token_score = overlap / max(len(q_tokens), len(t_tokens))
+    
+    # Substring bonus: check if any query word (len > 2) appears in text
+    substring_bonus = 0.0
+    for qt in q_tokens:
+        if len(qt) > 2 and qt in text_lower:
+            substring_bonus += 0.15
+    
+    # Category/keyword bonus: check if query contains topic keywords that match text
+    category_bonus = 0.0
+    for category, keywords in _TOPIC_KEYWORDS.items():
+        for kw in keywords:
+            if kw in query_lower and kw in text_lower:
+                category_bonus += 0.2
+                break
+    
+    # Direct category match bonus
+    if rec_category and rec_category != "other":
+        # Check if query contains keywords from the record's category
+        cat_keywords = _TOPIC_KEYWORDS.get(rec_category, [])
+        for kw in cat_keywords:
+            if kw in query_lower:
+                category_bonus += 0.3
+                break
+        # Also check if the category name itself is in the query
+        if rec_category in query_lower:
+            category_bonus += 0.3
+    
+    total_score = token_score + substring_bonus + category_bonus
+    return min(total_score, 1.0)  # Cap at 1.0
 
 
 def _iso_now() -> str:
@@ -259,6 +307,8 @@ class StructuredMemory:
             return "episodic"
         if type == "conversation_fact" and confidence >= LONG_TERM_CONFIDENCE_THRESHOLD:
             return "long_term"
+        if type == "conversation_summary":
+            return "long_term"  # Summaries are always long-term
         return "short_term"
 
     def get_memories(
@@ -288,6 +338,64 @@ class StructuredMemory:
         results.sort(key=lambda r: r.get("created_at", ""), reverse=True)
         if limit is not None:
             results = results[:limit]
+        self._save()
+        return results
+
+    def search_memories(
+        self,
+        query: str,
+        *,
+        layer: str | None = None,
+        type: str | None = None,
+        category: str | None = None,
+        limit: int = 10,
+        min_score: float = 0.05,
+    ) -> list:
+        """Search memories by keyword relevance to a query.
+        
+        Args:
+            query: Search query string
+            layer: Optional layer filter
+            type: Optional type filter
+            category: Optional category filter
+            limit: Max results
+            min_score: Minimum relevance score (0-1)
+        
+        Returns:
+            List of memory records with added 'relevance_score' field, sorted by relevance
+        """
+        results = []
+        layers = [layer] if layer else list(VALID_LAYERS)
+        for l in layers:
+            if l not in VALID_LAYERS:
+                continue
+            for rec in self._data[l]:
+                if type and rec.get("type") != type:
+                    continue
+                if category and rec.get("category") != category:
+                    continue
+                # Score relevance using keyword overlap (pass category for better scoring)
+                rec_category = rec.get("category")
+                score = _keyword_overlap_score(query, rec.get("fact", ""), rec_category=rec_category)
+                if score >= min_score:
+                    rec_copy = dict(rec)
+                    rec_copy["relevance_score"] = round(score, 3)
+                    rec_copy["access_count"] = rec_copy.get("access_count", 0) + 1
+                    rec_copy["last_accessed"] = _iso_now()
+                    results.append(rec_copy)
+        # Sort by relevance (highest first), then by recency
+        results.sort(key=lambda r: (r.get("relevance_score", 0), r.get("created_at", "")), reverse=True)
+        if limit is not None:
+            results = results[:limit]
+        # Persist access stats
+        for rec in results:
+            layer_name = rec.get("layer")
+            if layer_name in VALID_LAYERS:
+                for i, existing in enumerate(self._data[layer_name]):
+                    if existing.get("id") == rec["id"]:
+                        self._data[layer_name][i]["access_count"] = rec["access_count"]
+                        self._data[layer_name][i]["last_accessed"] = rec["last_accessed"]
+                        break
         self._save()
         return results
 

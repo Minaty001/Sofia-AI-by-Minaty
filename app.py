@@ -478,7 +478,8 @@ def save_state(st):
 
 
 def load_chat_history():
-    """Load chat history with in-memory caching to avoid repeated disk reads."""
+    """Load chat history with in-memory caching + structured summaries for context compression.
+    Returns: [summaries...] + [recent N turns] to keep context window lean."""
     global _chat_history_cache
     if _chat_history_cache is not None:
         return _chat_history_cache
@@ -488,6 +489,23 @@ def load_chat_history():
                 data = json.load(f)
                 if isinstance(data, list):
                     _chat_history_cache = data
+                    # Prepend conversation summaries from structured memory
+                    try:
+                        sm = get_structured_memory()
+                        summaries = sm.get_memories(type="conversation_summary", limit=10)
+                        if summaries:
+                            summary_entries = [
+                                {
+                                    "role": "system",
+                                    "content": f"[Conversation Summary: {s['fact']}]",
+                                    "timestamp": s["created_at"],
+                                    "is_summary": True,
+                                }
+                                for s in reversed(summaries)  # Oldest first
+                            ]
+                            _chat_history_cache = summary_entries + _chat_history_cache
+                    except Exception:
+                        pass
                     return _chat_history_cache
         except (json.JSONDecodeError, IOError):
             pass
@@ -496,9 +514,12 @@ def load_chat_history():
 
 
 def save_chat_history(history):
-    """Save chat history atomically to JSON file and update cache."""
+    """Save chat history atomically to JSON file and update cache.
+    Filters out summary entries (they're stored in structured memory, not chat history)."""
     global _chat_history_cache
-    _chat_history_cache = history[-200:]
+    # Only persist actual chat messages (role in user/assistant), not system summaries
+    chat_messages = [h for h in history if h.get("role") in ("user", "assistant") and not h.get("is_summary")]
+    _chat_history_cache = chat_messages[-200:]
     atomic_write_json(CHAT_HISTORY_FILE, _chat_history_cache)
 
 
@@ -1342,7 +1363,10 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                 pass
 
         # Structured memory context: long-term preferences + recent episodic events
+        # For information requests, also do semantic search and RAG synthesis
         sm = get_structured_memory()
+        is_info_request = is_information_request(text)
+        
         if sm.is_learning_enabled():
             structured_parts = []
             lt = sm.get_memories(layer="long_term", limit=8)
@@ -1353,6 +1377,25 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                 structured_parts.append(f"- {m['fact']} ({m['emotion_tag']}, {m['created_at'][:10]})")
             if structured_parts:
                 memory_context += "\nSTRUCTURED MEMORY:\n" + "\n".join(structured_parts)
+            
+            # RAG-enhanced retrieval for information requests
+            if is_info_request:
+                try:
+                    rag_results = sm.search_memories(
+                        query=text,
+                        layer="long_term",
+                        limit=5,
+                        min_score=0.08,
+                    )
+                    if rag_results:
+                        # Store RAG results for potential use in synthesis
+                        state_snapshot["_rag_memories"] = rag_results
+                        rag_parts = []
+                        for m in rag_results:
+                            rag_parts.append(f"- {m['fact']} (confidence {m['confidence']}, relevance {m['relevance_score']})")
+                        memory_context += "\nRAG-RELEVANT MEMORIES:\n" + "\n".join(rag_parts)
+                except Exception:
+                    pass
 
         history_text = text or "[Shared an image]"
         prompt_history = list(chat_history) + [{
@@ -2175,6 +2218,16 @@ class MemoryMoveRequest(BaseModel):
     layer: str
 
 
+class MemoryQueryRequest(BaseModel):
+    query: str
+    layer: Optional[str] = None
+    type: Optional[str] = None
+    category: Optional[str] = None
+    limit: Optional[int] = 10
+    min_score: Optional[float] = 0.05
+    synthesize: Optional[bool] = True
+
+
 @app.get("/memory", dependencies=[Depends(_require_local_or_token)])
 async def list_memories(
     layer: Optional[str] = None,
@@ -2189,6 +2242,41 @@ async def list_memories(
         "count": sm.count(),
         "learning_enabled": sm.is_learning_enabled(),
     }
+
+
+@app.post("/memory/query", dependencies=[Depends(_require_local_or_token)])
+async def query_memory(req: MemoryQueryRequest):
+    """Semantic search over structured memories with optional RAG synthesis.
+    
+    Returns relevant memories ranked by keyword relevance. If synthesize=True,
+    also returns an LLM-synthesized answer with citations.
+    """
+    sm = get_structured_memory()
+    results = sm.search_memories(
+        query=req.query,
+        layer=req.layer,
+        type=req.type,
+        category=req.category,
+        limit=req.limit,
+        min_score=req.min_score,
+    )
+    
+    response = {
+        "query": req.query,
+        "memories": results,
+        "count": len(results),
+    }
+    
+    if req.synthesize and results:
+        synthesized = await _synthesize_rag_answer(
+            query=req.query,
+            memories=results,
+            state=state,
+            companion_profile=companion_profile,
+        )
+        response["synthesized_answer"] = synthesized
+    
+    return response
 
 
 # Static memory routes must be registered BEFORE /memory/{memory_id} so FastAPI
@@ -2399,8 +2487,10 @@ async def _call_llm(
         "messages": messages,
         "temperature": 0.7 if thinking_mode else temperature,
         "max_tokens": max_tokens_thinking if thinking_mode else max_tokens,
-        "top_p": 0.9,
     }
+    # Only add top_p for providers that support it (Pollinations may not)
+    if "integrate.api.nvidia.com" in api_url or "api.groq.com" in api_url or "openrouter.ai" in api_url:
+        payload["top_p"] = 0.9
 
     if supports_reasoning and "integrate.api.nvidia.com" in api_url and re.search(r"nemotron-3|reasoning|qwen4", model or "", flags=re.I):
         payload["chat_template_kwargs"] = {"enable_thinking": bool(thinking_mode)}
@@ -2459,6 +2549,128 @@ async def _call_llm(
     if thinking_mode and reasoning and content:
         content = f"[Thinking: {reasoning}]\n\n{content}"
     return content
+
+
+async def _synthesize_rag_answer(
+    query: str,
+    memories: list,
+    state: dict,
+    companion_profile: dict,
+) -> dict:
+    """Synthesize an answer from retrieved memories with citations.
+    
+    Uses the current active provider to generate a cited answer.
+    """
+    if not memories:
+        return {"answer": "I don't have any relevant memories for that.", "citations": []}
+    
+    # Build memory context with citations
+    memory_lines = []
+    citations = []
+    for i, mem in enumerate(memories, 1):
+        fact = mem.get("fact", "")
+        created = mem.get("created_at", "")[:10]  # Just date
+        category = mem.get("category", "other")
+        mem_type = mem.get("type", "conversation_fact")
+        confidence = mem.get("confidence", 0.5)
+        score = mem.get("relevance_score", 0.0)
+        
+        citation_id = f"[{i}]"
+        memory_lines.append(f"{citation_id} {fact} (from {category} memory, {created}, confidence {confidence:.0%}, relevance {score:.0%})")
+        citations.append({
+            "id": i,
+            "memory_id": mem.get("id"),
+            "fact": fact[:200],
+            "category": category,
+            "type": mem_type,
+            "date": created,
+            "confidence": confidence,
+            "relevance": score,
+        })
+    
+    memory_context = "\n".join(memory_lines)
+    
+    # Determine provider
+    active_provider = state.get("api_provider", DEFAULT_API_PROVIDER)
+    cfg = _resolve_provider_config(active_provider)
+    
+    # Build synthesis prompt
+    gender_mode = state.get("gender_mode", "girlfriend")
+    mod = state.get("mod", "pyaari")
+    companion_name = companion_profile.get("name", "Sofia")
+    
+    synthesis_prompt = f"""You are {companion_name}, an AI companion answering a question using personal memories.
+
+Query: "{query}"
+
+Relevant memories (cited by number):
+{memory_context}
+
+Instructions:
+- Answer naturally as {companion_name} would — warm, conversational, in character
+- Cite memories inline using [1], [2], etc. where relevant
+- If memories conflict, acknowledge it naturally
+- Keep it conversational, not robotic
+- Match the user's language (English/Hinglish) from the query
+- Don't just list memories — synthesize a real answer
+- If you genuinely don't know, say so honestly"""
+
+    try:
+        if not cfg or (cfg.get("requires_key") and not cfg.get("api_key")):
+            return {
+                "answer": "I'd need a configured provider to synthesize an answer. My memories show relevant info, but I can't generate a response right now.",
+                "citations": citations,
+            }
+        
+        # Skip Pollinations for synthesis as it often returns 400 for complex prompts
+        if cfg.get("api_url") == PROVIDER_CATALOG["pollinations"]["url"]:
+            # Use a simple local fallback for Pollinations
+            answer = _local_synthesize_answer(query, memories, citations, companion_name)
+            return {
+                "answer": answer,
+                "citations": citations,
+            }
+        
+        # Use the provider for synthesis
+        response = await _call_llm(
+            api_key=cfg["api_key"],
+            api_url=cfg["api_url"],
+            model=cfg["model"],
+            text=synthesis_prompt,
+            state_data=state,
+            chat_history=[],  # Fresh context for synthesis
+            thinking_mode=False,
+            max_tokens=min(cfg["max_tokens"], 300),
+            timeout=cfg["timeout"],
+            extra_headers=cfg.get("extra_headers"),
+            companion_prof=companion_profile,
+        )
+        
+        return {
+            "answer": response,
+            "citations": citations,
+        }
+    except Exception as e:
+        return {
+            "answer": f"I found relevant memories but couldn't synthesize an answer: {str(e)}",
+            "citations": citations,
+        }
+
+
+def _local_synthesize_answer(query: str, memories: list, citations: list, companion_name: str) -> str:
+    """Simple local synthesis fallback when LLM provider is unavailable."""
+    if not memories:
+        return "I don't have any relevant memories for that."
+    
+    # Build a natural-sounding answer from the top memories
+    facts = [m.get("fact", "") for m in memories[:3]]
+    
+    if len(facts) == 1:
+        return f"From what I remember: {facts[0]}"
+    elif len(facts) == 2:
+        return f"I remember that {facts[0].lower()}. Also, {facts[1].lower()}."
+    else:
+        return f"From our conversations: {facts[0].lower()}. {facts[1].lower()}. And {facts[2].lower()}."
 
 
 # ─── WebRTC P2P Call Signaling Relay ────────────────────────────

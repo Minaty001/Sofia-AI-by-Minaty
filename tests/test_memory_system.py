@@ -371,6 +371,128 @@ class MemoryAPITests(unittest.TestCase):
         finally:
             os.environ.pop("APP_AUTH_TOKEN", None)
 
+    def test_memory_query_endpoint(self):
+        """Test semantic search over structured memories via /memory/query."""
+        os.environ["APP_AUTH_TOKEN"] = "secret-token"
+        try:
+            # Add some memories
+            facts = [
+                ("User loves momos and chai", "food", "user_preference"),
+                ("User works at a tech startup in Bangalore", "work", "conversation_fact"),
+                ("User hates traffic on the metro", "travel", "user_preference"),
+                ("User's birthday is March 15th", "personal_detail", "personal_detail"),
+            ]
+            for fact, cat, typ in facts:
+                self.client.post(
+                    "/memory",
+                    json={
+                        "fact": fact,
+                        "type": typ,
+                        "category": cat,
+                        "confidence": 0.9,
+                        "source": "explicit_conversation",
+                        "layer": "long_term",
+                        "importance": 0.8,
+                    },
+                    headers=self._auth_headers(),
+                )
+            
+            # Query by keyword - should find momos
+            res = self.client.post(
+                "/memory/query",
+                json={"query": "What food does the user like?", "limit": 5},
+                headers=self._auth_headers(),
+            )
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            self.assertEqual(data["query"], "What food does the user like?")
+            self.assertGreaterEqual(data["count"], 1)
+            found_momos = any("momos" in m["fact"].lower() for m in data["memories"])
+            self.assertTrue(found_momos, "Should find momos memory")
+            
+            # Query by work keyword
+            res = self.client.post(
+                "/memory/query",
+                json={"query": "Where does the user work?", "limit": 5},
+                headers=self._auth_headers(),
+            )
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            self.assertGreaterEqual(data["count"], 1)
+            found_work = any("work" in m["fact"].lower() or "bangalore" in m["fact"].lower() for m in data["memories"])
+            self.assertTrue(found_work, "Should find work memory")
+            
+            # Query with type filter
+            res = self.client.post(
+                "/memory/query",
+                json={"query": "user preferences", "type": "user_preference", "limit": 5},
+                headers=self._auth_headers(),
+            )
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            for m in data["memories"]:
+                self.assertEqual(m["type"], "user_preference")
+            
+            # Query with category filter
+            res = self.client.post(
+                "/memory/query",
+                json={"query": "food preferences", "category": "food", "limit": 5},
+                headers=self._auth_headers(),
+            )
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            for m in data["memories"]:
+                self.assertEqual(m["category"], "food")
+            
+            # Query with min_score filter
+            res = self.client.post(
+                "/memory/query",
+                json={"query": "completely unrelated query xyz", "min_score": 0.5, "limit": 5},
+                headers=self._auth_headers(),
+            )
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            # High min_score should filter out low-relevance results
+            self.assertEqual(data["count"], 0)
+        finally:
+            os.environ.pop("APP_AUTH_TOKEN", None)
+
+    def test_memory_query_synthesis(self):
+        """Test RAG synthesis returns answer with citations."""
+        os.environ["APP_AUTH_TOKEN"] = "secret-token"
+        try:
+            # Add memories
+            self.client.post(
+                "/memory",
+                json={
+                    "fact": "User's favorite color is blue",
+                    "type": "user_preference",
+                    "category": "personal_detail",
+                    "confidence": 0.95,
+                    "source": "explicit_conversation",
+                    "layer": "long_term",
+                    "importance": 0.9,
+                },
+                headers=self._auth_headers(),
+            )
+            
+            # Query with synthesis
+            res = self.client.post(
+                "/memory/query",
+                json={"query": "What is the user's favorite color?", "synthesize": True, "limit": 3},
+                headers=self._auth_headers(),
+            )
+            self.assertEqual(res.status_code, 200)
+            data = res.json()
+            self.assertIn("synthesized_answer", data)
+            self.assertIn("answer", data["synthesized_answer"])
+            self.assertIn("citations", data["synthesized_answer"])
+            self.assertGreaterEqual(len(data["synthesized_answer"]["citations"]), 1)
+            # Answer should mention blue
+            self.assertIn("blue", data["synthesized_answer"]["answer"].lower())
+        finally:
+            os.environ.pop("APP_AUTH_TOKEN", None)
+
 
 if __name__ == "__main__":
     unittest.main()
