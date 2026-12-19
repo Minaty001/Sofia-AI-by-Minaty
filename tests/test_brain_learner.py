@@ -21,7 +21,7 @@ class BrainLearnerAndSleepConsolidationTest(unittest.TestCase):
 
         import app as app_mod
         import brain as brain_mod
-        from brain_learner import SleepConsolidator
+        from brain_learner import SleepConsolidator, NeuralTraitMLP, TRAIT_KEYS, extract_turn_features
 
         cls.app_mod = app_mod
         cls.brain_mod = brain_mod
@@ -181,6 +181,116 @@ class BrainLearnerAndSleepConsolidationTest(unittest.TestCase):
         with TestClient(self.app_mod.app) as lc:
             h = lc.get("/health")
             self.assertEqual(h.status_code, 200)
+
+    def test_conversation_summarization_compresses_context(self):
+        """Sleep consolidation creates summaries stored in structured memory; load_chat_history prepends them."""
+        from memory import StructuredMemory
+
+        # Create a sleep consolidator with multiple episodes across dates
+        with tempfile.TemporaryDirectory() as tmp:
+            sc = self.SleepConsolidator(path=os.path.join(tmp, "brain.json"))
+            p = self.brain_mod.UserProfiler(profile_path=os.path.join(tmp, "prof.json"))
+
+            # Record episodes spanning multiple dates
+            for i, (ts, intent, text) in enumerate([
+                ("2026-12-18T10:00:00", "praise", "Yaar aaj bahut maza aaya, haha!"),
+                ("2026-12-18T10:05:00", "joke", "Tum bade funny ho 😂"),
+                ("2026-12-19T09:00:00", "food", "Khana khaya momos the aaj"),
+                ("2026-12-19T09:10:00", "praise", "Bahut swadist the momos ❤️"),
+            ]):
+                ep = {
+                    "ts": ts,
+                    "user": text,
+                    "reply": "Haha nice!",
+                    "intent": intent,
+                    "valence": 0.6 if intent == "praise" else 0.4,
+                    "arousal": 0.5,
+                    "is_hinglish": True,
+                    "is_question": False,
+                    "mod": "pyaari",
+                    "gender": "girlfriend",
+                    "feedback": 0.65,
+                    "face_emotion": None,
+                    "consolidated": False,
+                }
+                sc.data["episodes"].append(ep)
+            sc.save()
+
+            # Consolidate - should generate summaries
+            result = sc.consolidate(user_profile=p, abort_check=lambda: False)
+            self.assertEqual(result["status"], "consolidated")
+            self.assertEqual(sc.pending_count(), 0)
+
+            # Verify summaries were stored in structured memory
+            sm = StructuredMemory(path=os.path.join(tmp, "structured_memories.json"))
+            summaries = sm.get_memories(type="conversation_summary", limit=10)
+            self.assertGreaterEqual(len(summaries), 1)  # At least one date with 2+ episodes
+            for s in summaries:
+                self.assertEqual(s["type"], "conversation_summary")
+                self.assertEqual(s["layer"], "long_term")
+                self.assertIn("exchanges", s["fact"])
+                self.assertIn("mood", s["fact"])
+
+            # Verify load_chat_history prepends summaries
+            # Need to initialize the structured memory instance used by get_structured_memory()
+            self.app_mod.sleep_consolidator = sc
+            # Reset the structured memory instance to use our temp file
+            self.app_mod._structured_memory_instance = StructuredMemory(path=os.path.join(tmp, "structured_memories.json"))
+            # Clear cache and reload
+            self.app_mod._chat_history_cache = None
+            history = self.app_mod.load_chat_history()
+            # Find summary entries
+            summary_entries = [h for h in history if h.get("is_summary")]
+            self.assertGreaterEqual(len(summary_entries), 1)
+            for se in summary_entries:
+                self.assertEqual(se["role"], "system")
+                self.assertTrue(se["content"].startswith("[Conversation Summary:"))
+
+    def test_conversation_summary_not_saved_to_chat_history_file(self):
+        """Summaries are in memory cache but NOT persisted to chat_history.json."""
+        with tempfile.TemporaryDirectory() as tmp:
+            sc = self.SleepConsolidator(path=os.path.join(tmp, "brain.json"))
+            p = self.brain_mod.UserProfiler(profile_path=os.path.join(tmp, "prof.json"))
+
+            # Add episodes
+            for i in range(3):
+                ep = {
+                    "ts": f"2026-12-18T{10+i}:00:00",
+                    "user": f"Message {i}",
+                    "reply": f"Reply {i}",
+                    "intent": "praise",
+                    "valence": 0.5,
+                    "arousal": 0.3,
+                    "is_hinglish": False,
+                    "is_question": False,
+                    "mod": "pyaari",
+                    "gender": "girlfriend",
+                    "feedback": 0.5,
+                    "face_emotion": None,
+                    "consolidated": False,
+                }
+                sc.data["episodes"].append(ep)
+            sc.save()
+
+            sc.consolidate(user_profile=p, abort_check=lambda: False)
+
+            # Check the structured memory file has summaries
+            import json
+            with open(os.path.join(tmp, "structured_memories.json"), "r") as f:
+                sm_data = json.load(f)
+            long_term = sm_data.get("long_term", [])
+            conv_summaries = [r for r in long_term if r.get("type") == "conversation_summary"]
+            self.assertGreaterEqual(len(conv_summaries), 1)
+
+            # Check chat history file is NOT polluted with summaries
+            # Initialize a fresh chat history file and verify it doesn't get summary entries
+            self.app_mod.CHAT_HISTORY_FILE = os.path.join(tmp, "chat_history.json")
+            self.app_mod._chat_history_cache = None
+            history = self.app_mod.load_chat_history()
+            # No summary entries in the actual history loaded from file
+            for entry in history:
+                self.assertNotIn("is_summary", entry)
+                self.assertIn(entry.get("role"), ("user", "assistant"))
 
 
 if __name__ == "__main__":
