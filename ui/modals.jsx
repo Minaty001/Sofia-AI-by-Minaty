@@ -1088,6 +1088,7 @@ const CallOverlayModal = ({
   companionName,
   mascotCharacterId = 'sofia',
   videoCallOutfitId = 'casual',
+  customModelUrl = '',
   onChangeMascotCharacter = null,
   onChangeVideoCallOutfit = null,
   moodVal = 0,
@@ -1184,6 +1185,7 @@ const CallOverlayModal = ({
           <VideoCallCompanionStage
             characterId={mascotCharacterId}
             outfitId={videoCallOutfitId}
+            customModelUrl={customModelUrl}
             onChangeCharacter={onChangeMascotCharacter}
             onChangeOutfit={onChangeVideoCallOutfit}
             callStatus={callStatus}
@@ -2010,7 +2012,7 @@ const MascotGalleryModal = ({
       return;
     }
     setUploadError('');
-    onImportModel?.(file);
+    onImportModel?.(file, selectedId);
     onClose();
   };
 
@@ -2068,12 +2070,12 @@ const MascotGalleryModal = ({
       <div className="mb-2.5 flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-cyan-50/70 dark:bg-plum-900/60 border border-cyan-200/70 dark:border-plum-700 shrink-0">
         <div className="min-w-0">
           <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-            {customModelName ? `Auto-saved 3D Model: ${customModelName}` : 'Import Custom 3D Rigged Model (.glb / .vrm)'}
+            {customModelName ? `Saved 3D (${selectedId}): ${customModelName}` : `Import 3D Model for ${selectedId.charAt(0).toUpperCase() + selectedId.slice(1)} (.glb / .vrm)`}
           </div>
           <div className="text-[10px]" style={{ color: 'var(--color-text-secondary)' }}>
             {customModelName
-              ? 'Stored on device · Reloads automatically on reopen'
-              : 'Auto-saved on device · VRoid J_Bip_* & Mixamo bones + hair/skirt sway'}
+              ? 'Stored per character on device · Reloads automatically'
+              : 'Per-character save · VRoid J_Bip_* & Mixamo bones + blendshapes'}
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -2087,7 +2089,7 @@ const MascotGalleryModal = ({
           {customModelName && (
             <button
               type="button"
-              onClick={() => onClearModel?.()}
+              onClick={() => onClearModel?.(selectedId)}
               className="px-2 py-1.5 rounded-xl border border-slate-300 dark:border-plum-700 text-[11px] font-bold text-slate-700 dark:text-plum-200"
             >
               Clear
@@ -2104,10 +2106,13 @@ const MascotGalleryModal = ({
 
       {/* Video Call Wardrobe & Quick Call Strip */}
       {(() => {
+        const selChar = ANIME_MASCOT_CHARACTERS.find((c) => c.id === selectedId);
         const selCfg = (typeof VIDEOCALL_DEFAULT_MANIFEST !== 'undefined' && VIDEOCALL_DEFAULT_MANIFEST[selectedId]) || null;
-        const outfitList = selCfg && Array.isArray(selCfg.outfits) ? selCfg.outfits : ['casual', 'office_suit', 'formal_dress', 'nighty'];
+        const outfitList = selCfg && Array.isArray(selCfg.outfits) ? selCfg.outfits : ['casual', 'office_suit', 'formal_dress', 'nighty', 'swimsuit', 'sports_dress'];
         const activeOutfit = outfitList.includes(videoCallOutfitId) ? videoCallOutfitId : outfitList[0];
-        const previewCardUrl = selCfg && !selCfg.is3D ? `assets/videocall/${selectedId}/${activeOutfit}.webp` : '';
+        const previewCardUrl = selChar && selChar.thumbUrl
+          ? selChar.thumbUrl
+          : (selCfg && !selCfg.is3D ? `assets/videocall/${selectedId}/${activeOutfit}.webp` : '');
         return (
           <div className="mb-2.5 flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-emerald-50/70 dark:bg-[#005C4B]/30 border border-emerald-200/80 dark:border-[#00A884]/30 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">

@@ -1,9 +1,11 @@
 /* ═════════════════════════════════════════════════════════════════════
    Sofia Video Call Live Anime Companion Stage
-   Renders large high-res versions of the 4 floating mascot characters
-   (Sofia, Yumiella, Hanabi, Vivy) with selectable outfits, real-time
-   audio-driven lip-syncing, blinking, facial reactions, body movement,
-   and interactive gestures.
+   Renders ALL 4 anime companion characters (Sofia, Yumiella, Hanabi,
+   Vivy) as live 3D rigged anime models via Mascot3DEngine (Three.js),
+   with real skeletal movement, breathing, gaze tracking, blinking/winking,
+   real-time TTS-driven 3D lip-sync, 6 visible outfits, character head
+   accessories, and interactive full-body gestures — plus a clean 2D
+   portrait+canvas fallback only if WebGL is unavailable.
    ═════════════════════════════════════════════════════════════════════ */
 
 const VIDEOCALL_OUTFITS = [
@@ -23,9 +25,13 @@ const VIDEOCALL_GESTURES = [
   { id: 'think', label: 'Think', emoji: '🤔' },
 ];
 
+const VIDEOCALL_ALL_OUTFIT_IDS = ['casual', 'office_suit', 'formal_dress', 'nighty', 'swimsuit', 'sports_dress'];
+
 const VIDEOCALL_DEFAULT_MANIFEST = {
   sofia: {
-    outfits: ['casual', 'office_suit', 'formal_dress', 'nighty', 'swimsuit', 'sports_dress'],
+    is3D: true,
+    modelUrl: 'assets/models/vivy.glb',
+    outfits: VIDEOCALL_ALL_OUTFIT_IDS,
     landmarks: {
       leftEye: [0.375, 0.286],
       rightEye: [0.548, 0.272],
@@ -35,13 +41,15 @@ const VIDEOCALL_DEFAULT_MANIFEST = {
       mouthW: 0.062,
       leftBlush: [0.365, 0.334],
       rightBlush: [0.578, 0.320],
-      skinHex: '#fddfc9',
-      shadowHex: '#e3bdab',
+      skinHex: '#fcd4bb',
+      shadowHex: '#e2b29d',
       lipHex: '#d97a7c',
     },
   },
   yumiella: {
-    outfits: ['casual', 'office_suit', 'formal_dress', 'nighty'],
+    is3D: true,
+    modelUrl: 'assets/models/vivy.glb',
+    outfits: VIDEOCALL_ALL_OUTFIT_IDS,
     landmarks: {
       leftEye: [0.415, 0.233],
       rightEye: [0.573, 0.233],
@@ -51,33 +59,45 @@ const VIDEOCALL_DEFAULT_MANIFEST = {
       mouthW: 0.056,
       leftBlush: [0.398, 0.272],
       rightBlush: [0.590, 0.272],
-      skinHex: '#fbe3d1',
-      shadowHex: '#e1c1b3',
+      skinHex: '#fbd9c4',
+      shadowHex: '#e1b7a6',
       lipHex: '#d47d86',
     },
   },
   hanabi: {
-    outfits: ['casual', 'office_suit', 'formal_dress', 'nighty', 'swimsuit', 'sports_dress'],
+    is3D: true,
+    modelUrl: 'assets/models/vivy.glb',
+    outfits: VIDEOCALL_ALL_OUTFIT_IDS,
     landmarks: {
-      leftEye: [0.500, 0.228],
-      rightEye: [0.623, 0.236],
-      eyeW: 0.052,
-      eyeH: 0.032,
-      mouth: [0.548, 0.322],
+      leftEye: [0.429, 0.261],
+      rightEye: [0.570, 0.258],
+      eyeW: 0.072,
+      eyeH: 0.044,
+      mouth: [0.499, 0.341],
       mouthW: 0.056,
-      leftBlush: [0.488, 0.276],
-      rightBlush: [0.622, 0.280],
-      skinHex: '#f1ccbe',
-      shadowHex: '#d4aa9b',
-      lipHex: '#cc5a52',
+      leftBlush: [0.417, 0.299],
+      rightBlush: [0.582, 0.297],
+      skinHex: '#f8cdb9',
+      shadowHex: '#e0af9f',
+      lipHex: '#d68282',
     },
   },
   vivy: {
     is3D: true,
     modelUrl: 'assets/models/vivy.glb',
-    outfits: ['casual', 'office_suit', 'formal_dress', 'nighty', 'swimsuit', 'sports_dress'],
+    outfits: VIDEOCALL_ALL_OUTFIT_IDS,
   },
 };
+
+function _hexToRgba(hex, alpha) {
+  const clean = String(hex || '#fcd4bb').replace('#', '');
+  const full = clean.length === 3
+    ? clean.split('').map((ch) => ch + ch).join('')
+    : clean;
+  const n = parseInt(full, 16);
+  if (Number.isNaN(n)) return `rgba(252, 212, 187, ${alpha})`;
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
 
 function detectCallReaction({ companionLine = '', liveTranscript = '', callPhase = 'listening', callStatus = 'Connected', moodVal = 0, ferResult = null }) {
   const txt = `${String(companionLine || '')} ${callPhase === 'thinking' ? String(liveTranscript || '') : ''}`.toLowerCase();
@@ -117,11 +137,14 @@ function detectCallReaction({ companionLine = '', liveTranscript = '', callPhase
   return { emotion: 'happy', gesture: 'smile', blush: 0.28, label: callPhase === 'speaking' ? 'Speaking' : 'With you' };
 }
 
+// 2D Portrait Fallback Overlay (used ONLY if WebGL / Mascot3DEngine is unavailable)
 function drawAnimeFaceOverlay(ctx, w, h, lm, state) {
   ctx.clearRect(0, 0, w, h);
   if (!lm) return;
 
   const { lipLevel, viseme, blinkAmt, emotion, blushAmt, tapPulse } = state;
+  const skinHex = lm.skinHex || '#fcd4bb';
+  const skinFade = _hexToRgba(skinHex, 0);
 
   // 1. Soft Anime Cheek Blush
   const totalBlush = Math.min(1, Math.max(0, blushAmt + (tapPulse > 0 ? 0.35 : 0)));
@@ -168,17 +191,15 @@ function drawAnimeFaceOverlay(ctx, w, h, lm, state) {
 
     ctx.save();
     ctx.globalAlpha = Math.min(1, closeAmt * 1.15);
-    // Feathered skin eyelid cover
     const lidGrad = ctx.createRadialGradient(ex, ey, ew * 0.15, ex, ey, ew * 0.72);
-    lidGrad.addColorStop(0, lm.skinHex || '#fddfc9');
-    lidGrad.addColorStop(0.82, lm.skinHex || '#fddfc9');
-    lidGrad.addColorStop(1, 'rgba(253, 223, 201, 0)');
+    lidGrad.addColorStop(0, skinHex);
+    lidGrad.addColorStop(0.82, skinHex);
+    lidGrad.addColorStop(1, skinFade);
     ctx.fillStyle = lidGrad;
     ctx.beginPath();
     ctx.ellipse(ex, ey, ew * 0.72, eh * 0.78 * closeAmt + 2, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Eyelash curve (downward curve for calm blink, upward ^ arc for happy/wink)
     if (closeAmt > 0.45) {
       ctx.strokeStyle = '#3b2420';
       ctx.lineWidth = Math.max(2, w * 0.0052);
@@ -214,11 +235,10 @@ function drawAnimeFaceOverlay(ctx, w, h, lm, state) {
 
     if (activeOpen > 0.045 || kissMode) {
       ctx.save();
-      // Smooth skin patch covering static closed mouth line
       const patchGrad = ctx.createRadialGradient(mx, my, mw * 0.15, mx, my, mw * 0.72);
-      patchGrad.addColorStop(0, lm.skinHex || '#fddfc9');
-      patchGrad.addColorStop(0.76, lm.skinHex || '#fddfc9');
-      patchGrad.addColorStop(1, 'rgba(253, 223, 201, 0)');
+      patchGrad.addColorStop(0, skinHex);
+      patchGrad.addColorStop(0.76, skinHex);
+      patchGrad.addColorStop(1, skinFade);
       ctx.fillStyle = patchGrad;
       ctx.beginPath();
       ctx.ellipse(mx, my + h * 0.004, mw * 0.76, mw * 0.48, 0, 0, Math.PI * 2);
@@ -235,12 +255,10 @@ function drawAnimeFaceOverlay(ctx, w, h, lm, state) {
         ctx.arc(mx, my + mw * 0.07, mw * 0.13, -Math.PI * 0.45, Math.PI * 0.45);
         ctx.stroke();
       } else {
-        // Viseme mouth shape: 0=closed, 1=aa(wide), 2=oh/oo(round), 3=ee(smile)
         const vType = surprisedMode ? 2 : viseme;
         const mouthRx = vType === 2 ? mw * (0.22 + activeOpen * 0.12) : vType === 3 ? mw * (0.38 + activeOpen * 0.12) : mw * (0.30 + activeOpen * 0.13);
         const mouthRy = vType === 2 ? mw * (0.14 + activeOpen * 0.24) : vType === 3 ? mw * (0.08 + activeOpen * 0.18) : mw * (0.09 + activeOpen * 0.28);
 
-        // Dark rose mouth interior
         ctx.fillStyle = '#7f2432';
         ctx.beginPath();
         if (vType === 2) {
@@ -253,7 +271,6 @@ function drawAnimeFaceOverlay(ctx, w, h, lm, state) {
         }
         ctx.fill();
 
-        // Soft pink tongue inside open mouth
         if (activeOpen > 0.25) {
           ctx.save();
           ctx.clip();
@@ -262,7 +279,6 @@ function drawAnimeFaceOverlay(ctx, w, h, lm, state) {
           ctx.ellipse(mx, my + mouthRy * 0.88, mouthRx * 0.72, mouthRy * 0.56, 0, 0, Math.PI * 2);
           ctx.fill();
 
-          // Subtle upper anime teeth glint
           if (vType !== 2 && activeOpen > 0.3) {
             ctx.fillStyle = 'rgba(255, 250, 250, 0.92)';
             ctx.fillRect(mx - mouthRx * 0.68, my - mouthRy * 0.32, mouthRx * 1.36, mouthRy * 0.32);
@@ -270,7 +286,6 @@ function drawAnimeFaceOverlay(ctx, w, h, lm, state) {
           ctx.restore();
         }
 
-        // Crisp upper lip contour
         ctx.strokeStyle = '#5c262b';
         ctx.lineWidth = Math.max(1.3, w * 0.0032);
         ctx.lineCap = 'round';
@@ -291,6 +306,7 @@ function drawAnimeFaceOverlay(ctx, w, h, lm, state) {
 const VideoCallCompanionStage = memo(({
   characterId = 'sofia',
   outfitId = 'casual',
+  customModelUrl = '',
   onChangeCharacter,
   onChangeOutfit,
   callStatus,
@@ -305,18 +321,29 @@ const VideoCallCompanionStage = memo(({
   const [manualGesture, setManualGesture] = useState(null);
   const [tapPulse, setTapPulse] = useState(0);
   const [showWardrobe, setShowWardrobe] = useState(false);
-  const [gaze, setGaze] = useState({ x: 0, y: 0 });
-  const [vivyLoaded, setVivyLoaded] = useState(false);
+  const [modelLoaded, setModelLoaded] = useState(false);
+  const [webglFailed, setWebglFailed] = useState(false);
+  const [docHidden, setDocHidden] = useState(() => (typeof document !== 'undefined' ? !!document.hidden : false));
 
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
-  const vivyWrapRef = useRef(null);
-  const vivyCtrlRef = useRef(null);
+  const glWrapRef = useRef(null);
+  const glCtrlRef = useRef(null);
   const motionWrapRef = useRef(null);
+  const gazeRef = useRef({ x: 0, y: 0 });
   const manualGestureTimerRef = useRef(null);
   const tapTimerRef = useRef(null);
+  const tapCycleRef = useRef(0);
   const smoothedLipRef = useRef(0);
   const blinkStateRef = useRef({ nextAt: 2200, startedAt: 0 });
+  const latestStateRef = useRef({
+    gesture: 'smile',
+    emotion: 'neutral',
+    characterId: 'sofia',
+    outfitId: 'casual',
+    blush: 0.25,
+    speaking: false,
+  });
 
   const reducedMotion = useMemo(() => {
     try {
@@ -324,6 +351,13 @@ const VideoCallCompanionStage = memo(({
     } catch (e) {
       return false;
     }
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const onVis = () => setDocHidden(!!document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
   useEffect(() => {
@@ -344,13 +378,17 @@ const VideoCallCompanionStage = memo(({
 
   const defaultCfg = VIDEOCALL_DEFAULT_MANIFEST[charMeta.id] || VIDEOCALL_DEFAULT_MANIFEST.sofia;
   const manifestOutfits = manifest && manifest[charMeta.id] ? manifest[charMeta.id] : null;
+  const use3D = !webglFailed && typeof window !== 'undefined' && !!window.Mascot3DEngine;
+  const activeModelUrl = customModelUrl || defaultCfg.modelUrl || 'assets/models/vivy.glb';
+
   const availableOutfitIds = useMemo(() => {
+    if (use3D) return VIDEOCALL_ALL_OUTFIT_IDS;
     if (manifestOutfits) {
       const keys = Object.keys(manifestOutfits);
       if (keys.length > 0) return keys;
     }
     return defaultCfg.outfits || ['casual'];
-  }, [defaultCfg, manifestOutfits]);
+  }, [use3D, defaultCfg, manifestOutfits]);
 
   const activeOutfitId = availableOutfitIds.includes(outfitId) ? outfitId : availableOutfitIds[0];
   const outfitMeta = useMemo(
@@ -361,7 +399,6 @@ const VideoCallCompanionStage = memo(({
   const activeOutfitEntry = manifestOutfits && manifestOutfits[activeOutfitId] ? manifestOutfits[activeOutfitId] : null;
   const portraitUrl = activeOutfitEntry ? activeOutfitEntry.url : `assets/videocall/${charMeta.id}/${activeOutfitId}.webp`;
   const landmarks = (activeOutfitEntry && activeOutfitEntry.landmarks) || defaultCfg.landmarks || null;
-  const is3D = !!defaultCfg.is3D;
 
   const autoReaction = useMemo(
     () => detectCallReaction({ companionLine, liveTranscript, callPhase, callStatus, moodVal, ferResult }),
@@ -377,75 +414,121 @@ const VideoCallCompanionStage = memo(({
         ? 'happy'
         : manualGesture === 'think'
           ? 'thinking'
-          : autoReaction.emotion;
+          : manualGesture === 'wave'
+            ? 'happy'
+            : autoReaction.emotion;
+
+  latestStateRef.current = {
+    gesture: activeGesture,
+    emotion: activeEmotion,
+    characterId: charMeta.id,
+    outfitId: activeOutfitId,
+    blush: autoReaction.blush,
+    speaking: callPhase === 'speaking',
+  };
+
+  const pulseTap = useCallback((durationMs = 2400) => {
+    if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
+    setTapPulse((p) => p + 1);
+    tapTimerRef.current = setTimeout(() => setTapPulse(0), durationMs);
+  }, []);
 
   const triggerGesture = useCallback((gestureId) => {
     if (manualGestureTimerRef.current) clearTimeout(manualGestureTimerRef.current);
     setManualGesture(gestureId);
-    setTapPulse((p) => p + 1);
+    pulseTap(2600);
     manualGestureTimerRef.current = setTimeout(() => setManualGesture(null), 3200);
-  }, []);
+  }, [pulseTap]);
 
   useEffect(() => () => {
     if (manualGestureTimerRef.current) clearTimeout(manualGestureTimerRef.current);
     if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
   }, []);
 
-  // Mount 3D Vivy engine when Vivy is active
+  // Mount Live 3D Rigged Anime Engine ONCE per modelUrl (0ms character switching!)
   useEffect(() => {
-    if (!is3D || !vivyWrapRef.current || !window.Mascot3DEngine) return undefined;
-    setVivyLoaded(false);
-    const wrap = vivyWrapRef.current;
-    const w = Math.max(260, wrap.clientWidth || 340);
-    const h = Math.max(320, wrap.clientHeight || 440);
+    if (!use3D || !glWrapRef.current || !window.Mascot3DEngine) return undefined;
+    setModelLoaded(false);
+    const wrap = glWrapRef.current;
+    const w = Math.max(260, wrap.clientWidth || 360);
+    const h = Math.max(320, wrap.clientHeight || 480);
+    const st = latestStateRef.current;
     const ctrl = window.Mascot3DEngine.mount(wrap, {
-      modelUrl: defaultCfg.modelUrl || 'assets/models/vivy.glb',
+      modelUrl: activeModelUrl,
+      characterId: st.characterId,
+      isCustomModel: !!customModelUrl,
       size: w,
       height: h,
-      action: activeGesture,
-      outfitId: activeOutfitId,
+      action: st.gesture,
+      outfitId: st.outfitId,
       videoCallMode: true,
       laserColor: charMeta.laserColor || '#38BDF8',
       reducedMotion,
-      onLoad: () => setVivyLoaded(true),
+      onLoad: () => {
+        setModelLoaded(true);
+        const cur = latestStateRef.current;
+        if (ctrl.setCharacter) ctrl.setCharacter(cur.characterId);
+        if (ctrl.setOutfit) ctrl.setOutfit(cur.outfitId);
+        ctrl.setAction(cur.gesture);
+        if (ctrl.setExpression) ctrl.setExpression(cur.emotion);
+        if (ctrl.setBlush) ctrl.setBlush(cur.blush);
+        if (ctrl.setSpeaking) ctrl.setSpeaking(cur.speaking);
+      },
+      onError: () => {
+        setWebglFailed(true);
+      },
     });
-    vivyCtrlRef.current = ctrl;
+    glCtrlRef.current = ctrl;
 
-    const onResize = () => {
-      if (!vivyWrapRef.current || !vivyCtrlRef.current) return;
-      vivyCtrlRef.current.setSize(
-        Math.max(260, vivyWrapRef.current.clientWidth || 340),
-        Math.max(320, vivyWrapRef.current.clientHeight || 440)
+    const resizeNow = () => {
+      if (!glWrapRef.current || !glCtrlRef.current) return;
+      glCtrlRef.current.setSize(
+        Math.max(260, glWrapRef.current.clientWidth || 360),
+        Math.max(320, glWrapRef.current.clientHeight || 480)
       );
     };
-    window.addEventListener('resize', onResize);
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(resizeNow);
+      ro.observe(wrap);
+    }
+    window.addEventListener('resize', resizeNow);
     return () => {
-      window.removeEventListener('resize', onResize);
-      if (vivyCtrlRef.current) {
-        vivyCtrlRef.current.dispose();
-        vivyCtrlRef.current = null;
+      window.removeEventListener('resize', resizeNow);
+      if (ro) ro.disconnect();
+      if (glCtrlRef.current) {
+        glCtrlRef.current.dispose();
+        glCtrlRef.current = null;
       }
     };
-  }, [is3D, defaultCfg.modelUrl, charMeta.laserColor, reducedMotion]);
+  }, [use3D, activeModelUrl, customModelUrl, reducedMotion]);
 
+  // Instant 0ms character switch on the already-loaded 3D rig
   useEffect(() => {
-    if (vivyCtrlRef.current && vivyCtrlRef.current.setOutfit) {
-      vivyCtrlRef.current.setOutfit(activeOutfitId);
+    if (glCtrlRef.current && glCtrlRef.current.setCharacter) {
+      glCtrlRef.current.setCharacter(charMeta.id);
+    }
+  }, [charMeta.id]);
+
+  // Instant outfit swap (re-colors & re-textures clothes + rim light + skirt visibility)
+  useEffect(() => {
+    if (glCtrlRef.current && glCtrlRef.current.setOutfit) {
+      glCtrlRef.current.setOutfit(activeOutfitId);
     }
   }, [activeOutfitId]);
 
   useEffect(() => {
-    if (vivyCtrlRef.current) {
-      vivyCtrlRef.current.setAction(activeGesture);
-      if (vivyCtrlRef.current.setExpression) {
-        vivyCtrlRef.current.setExpression(activeEmotion);
-      }
-      vivyCtrlRef.current.setGaze(gaze.x, gaze.y);
+    if (glCtrlRef.current) {
+      glCtrlRef.current.setAction(activeGesture);
+      if (glCtrlRef.current.setExpression) glCtrlRef.current.setExpression(activeEmotion);
+      if (glCtrlRef.current.setBlush) glCtrlRef.current.setBlush(autoReaction.blush);
+      if (glCtrlRef.current.setSpeaking) glCtrlRef.current.setSpeaking(callPhase === 'speaking');
     }
-  }, [activeGesture, activeEmotion, gaze.x, gaze.y]);
+  }, [activeGesture, activeEmotion, autoReaction.blush, callPhase]);
 
-  // 60fps Lip-Sync, Blinking & Breathing Loop (2D Canvas + 3D Vivy Sync)
+  // 60fps Lip-Sync, Blinking, Gaze & Motion Loop (paused cleanly when hidden!)
   useEffect(() => {
+    if (docHidden) return undefined;
     let rafId = 0;
     const startTs = performance.now();
 
@@ -459,7 +542,6 @@ const VideoCallCompanionStage = memo(({
           targetLip = bus.getLevel();
           viseme = typeof bus.getViseme === 'function' ? bus.getViseme() : 1;
         } else {
-          // Smooth conversational cadence fallback
           targetLip = Math.max(0, 0.35 + 0.42 * Math.sin(t * 14.2) * Math.cos(t * 5.7));
           viseme = (Math.floor(t * 7) % 3) + 1;
         }
@@ -467,17 +549,19 @@ const VideoCallCompanionStage = memo(({
       smoothedLipRef.current += (targetLip - smoothedLipRef.current) * 0.45;
       if (smoothedLipRef.current < 0.015) smoothedLipRef.current = 0;
 
-      // Drive 3D Vivy lip-sync
-      if (is3D && vivyCtrlRef.current && vivyCtrlRef.current.setLipSync) {
-        vivyCtrlRef.current.setLipSync(smoothedLipRef.current, viseme);
+      const g = gazeRef.current;
+
+      // Drive 3D live rigged anime character
+      if (use3D && glCtrlRef.current) {
+        if (glCtrlRef.current.setLipSync) glCtrlRef.current.setLipSync(smoothedLipRef.current, viseme);
+        if (glCtrlRef.current.setGaze) glCtrlRef.current.setGaze(g.x, g.y);
       }
 
-      // Drive 2D portrait canvas overlay + subtle breathing/speaking bob
-      if (!is3D && canvasRef.current && landmarks) {
+      // Drive 2D portrait canvas fallback ONLY when WebGL is unavailable
+      if (!use3D && canvasRef.current && landmarks) {
         const canvas = canvasRef.current;
         const ctx = canvas.getContext('2d');
         if (ctx) {
-          // Natural blink every 2.8 - 4.4s
           let blinkAmt = 0;
           const bs = blinkStateRef.current;
           if (now >= bs.nextAt) {
@@ -501,16 +585,16 @@ const VideoCallCompanionStage = memo(({
         }
       }
 
-      if (motionWrapRef.current && !reducedMotion) {
+      if (!use3D && motionWrapRef.current && !reducedMotion) {
         const breatheY = Math.sin(t * 2.1) * 2.5;
         const speakBob = callPhase === 'speaking' ? Math.sin(t * 8.5) * smoothedLipRef.current * 3.2 : 0;
         const listenNod = callPhase === 'listening' ? Math.sin(t * 3.2) * 1.6 : 0;
-        const swayDeg = Math.sin(t * 1.3) * 1.1 + (gaze.x * 2.8);
-        const tiltX = -gaze.y * 2.2 + (callPhase === 'listening' ? 1.5 : 0);
+        const swayDeg = Math.sin(t * 1.3) * 1.1 + (g.x * 2.8);
+        const tiltX = -g.y * 2.2 + (callPhase === 'listening' ? 1.5 : 0);
         const scaleBreath = 1 + Math.sin(t * 2.1) * 0.008 + (callPhase === 'listening' ? 0.015 : 0);
         motionWrapRef.current.style.transform =
-          `perspective(900px) translate3d(${(gaze.x * 6).toFixed(1)}px, ${(breatheY + speakBob + listenNod).toFixed(1)}px, 0) ` +
-          `rotateY(${(gaze.x * 4.5).toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg) rotateZ(${swayDeg.toFixed(2)}deg) scale(${scaleBreath.toFixed(4)})`;
+          `perspective(900px) translate3d(${(g.x * 6).toFixed(1)}px, ${(breatheY + speakBob + listenNod).toFixed(1)}px, 0) ` +
+          `rotateY(${(g.x * 4.5).toFixed(2)}deg) rotateX(${tiltX.toFixed(2)}deg) rotateZ(${swayDeg.toFixed(2)}deg) scale(${scaleBreath.toFixed(4)})`;
       }
 
       rafId = requestAnimationFrame(tick);
@@ -518,7 +602,7 @@ const VideoCallCompanionStage = memo(({
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [is3D, callPhase, landmarks, activeEmotion, autoReaction.blush, tapPulse, reducedMotion, gaze.x, gaze.y]);
+  }, [use3D, docHidden, callPhase, landmarks, activeEmotion, autoReaction.blush, tapPulse, reducedMotion]);
 
   const handlePointerMove = (e) => {
     if (!stageRef.current || reducedMotion) return;
@@ -526,25 +610,25 @@ const VideoCallCompanionStage = memo(({
     const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
     if (typeof clientX !== 'number' || typeof clientY !== 'number') return;
-    const nx = Math.max(-1, Math.min(1, ((clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2));
-    const ny = Math.max(-1, Math.min(1, ((clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2));
-    setGaze({ x: nx, y: ny });
+    gazeRef.current.x = Math.max(-1, Math.min(1, ((clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2));
+    gazeRef.current.y = Math.max(-1, Math.min(1, ((clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2));
   };
 
   const handleStageTap = () => {
-    if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
-    setTapPulse((p) => p + 1);
-    tapTimerRef.current = setTimeout(() => setTapPulse(0), 2200);
     if (callPhase === 'speaking' && onTapCharacter) {
+      pulseTap(1600);
       onTapCharacter();
-    } else if (!manualGesture) {
-      triggerGesture('flying_kiss');
+    } else {
+      const cycle = ['wave', 'flying_kiss', 'cheer', 'shy_blush', 'think'];
+      const next = cycle[tapCycleRef.current % cycle.length];
+      tapCycleRef.current += 1;
+      triggerGesture(next);
     }
   };
 
-  const gestureAnimClass = reducedMotion
-    ? ''
-    : activeGesture === 'wave'
+  // Apply CSS gesture sway ONLY on 2D fallback (3D models animate real skeletal bones!)
+  const fallbackGestureClass = (!use3D && !reducedMotion)
+    ? activeGesture === 'wave'
       ? 'vc-gesture-wave'
       : activeGesture === 'flying_kiss'
         ? 'vc-gesture-kiss'
@@ -556,14 +640,15 @@ const VideoCallCompanionStage = memo(({
               ? 'vc-gesture-think'
               : activeGesture === 'nod'
                 ? 'vc-gesture-nod'
-                : '';
+                : ''
+    : '';
 
   return (
     <div
       ref={stageRef}
       onMouseMove={handlePointerMove}
       onTouchMove={handlePointerMove}
-      onMouseLeave={() => setGaze({ x: 0, y: 0 })}
+      onMouseLeave={() => { gazeRef.current.x = 0; gazeRef.current.y = 0; }}
       className={`relative w-full h-full flex flex-col items-center justify-end overflow-hidden bg-gradient-to-b ${outfitMeta.backdrop} select-none`}
     >
       {/* Ambient Studio Rim Glow */}
@@ -576,7 +661,7 @@ const VideoCallCompanionStage = memo(({
       {/* Reaction Mood Pill */}
       <div className="absolute top-14 left-3 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white/95 shadow">
         <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: outfitMeta.accent }} />
-        <span>{charMeta.name.split(' ')[0]} · {outfitMeta.label}</span>
+        <span>{charMeta.name.split(' ')[0]} · {outfitMeta.label}{use3D ? ' · 3D' : ''}</span>
         <span className="text-white/60">·</span>
         <span className="text-emerald-300">{autoReaction.label}</span>
       </div>
@@ -588,7 +673,7 @@ const VideoCallCompanionStage = memo(({
         aria-label={`Interact with ${charMeta.name} (${autoReaction.label})`}
         className="relative flex-1 w-full flex items-end justify-center overflow-hidden focus:outline-none cursor-pointer"
       >
-        {/* Gesture FX Particles */}
+        {/* Subtle Gesture FX Particles */}
         {!reducedMotion && (activeGesture === 'flying_kiss' || activeEmotion === 'love') && (
           <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden" aria-hidden="true">
             {[0, 1, 2, 3].map((idx) => (
@@ -625,28 +710,27 @@ const VideoCallCompanionStage = memo(({
             ))}
           </div>
         )}
-        {!reducedMotion && activeGesture === 'wave' && (
-          <div className="pointer-events-none absolute top-[22%] right-[22%] z-20 text-2xl animate-bounce" aria-hidden="true">
-            👋
-          </div>
-        )}
         {!reducedMotion && activeGesture === 'think' && (
-          <div className="pointer-events-none absolute top-[18%] right-[22%] z-20 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold text-white border border-white/25 animate-pulse" aria-hidden="true">
+          <div className="pointer-events-none absolute top-[18%] right-[20%] z-20 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold text-white border border-white/25 animate-pulse" aria-hidden="true">
             💭 ...
           </div>
         )}
 
-        {is3D ? (
-          <div className={`relative w-full h-full max-w-[440px] flex items-end justify-center ${gestureAnimClass}`}>
-            <div ref={vivyWrapRef} className="w-full h-full min-h-[340px]" />
-            {!vivyLoaded && (
-              <div className="absolute inset-0 flex items-center justify-center text-xs text-white/70">
-                Loading 3D {charMeta.name}...
+        {use3D ? (
+          <div className="relative w-full h-full max-w-[520px] flex items-end justify-center">
+            <div ref={glWrapRef} className="w-full h-full min-h-[340px]" />
+            {!modelLoaded && (
+              <div className="absolute inset-0 flex items-center justify-center text-xs text-white/75">
+                Loading 3D {charMeta.name.split(' ')[0]}...
               </div>
             )}
           </div>
         ) : (
-          <div ref={motionWrapRef} className={`relative h-[94%] max-h-[600px] aspect-[3/4] flex items-end justify-center transition-transform duration-150 ${gestureAnimClass}`} style={{ transformOrigin: 'center bottom' }}>
+          <div
+            ref={motionWrapRef}
+            className={`relative h-[94%] max-h-[600px] aspect-[3/4] flex items-end justify-center transition-transform duration-150 ${fallbackGestureClass}`}
+            style={{ transformOrigin: 'center bottom' }}
+          >
             <img
               src={portraitUrl}
               alt={`${charMeta.name} in ${outfitMeta.label}`}

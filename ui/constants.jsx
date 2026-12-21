@@ -416,19 +416,21 @@ const MascotAutoSave = {
     });
   },
 
-  async saveCustomModel(file) {
+  async saveCustomModel(file, charId = '') {
     if (!file) return false;
     try {
       const db = await this._openDb();
+      const key = charId ? `model:${charId}` : this.MODEL_KEY;
       const record = {
         name: file.name || 'Custom 3D Model',
         type: file.type || 'model/gltf-binary',
+        charId: charId || '',
         blob: file,
         savedAt: Date.now(),
       };
       return await new Promise((resolve) => {
         const tx = db.transaction(this.STORE_NAME, 'readwrite');
-        tx.objectStore(this.STORE_NAME).put(record, this.MODEL_KEY);
+        tx.objectStore(this.STORE_NAME).put(record, key);
         tx.oncomplete = () => { db.close(); resolve(true); };
         tx.onerror = () => { db.close(); resolve(false); };
       });
@@ -437,13 +439,24 @@ const MascotAutoSave = {
     }
   },
 
-  async loadCustomModel() {
+  async loadCustomModel(charId = '') {
     try {
       const db = await this._openDb();
+      const key = charId ? `model:${charId}` : this.MODEL_KEY;
       return await new Promise((resolve) => {
         const tx = db.transaction(this.STORE_NAME, 'readonly');
-        const req = tx.objectStore(this.STORE_NAME).get(this.MODEL_KEY);
-        req.onsuccess = () => { db.close(); resolve(req.result || null); };
+        const req = tx.objectStore(this.STORE_NAME).get(key);
+        req.onsuccess = () => {
+          if (req.result) { db.close(); resolve(req.result); return; }
+          if (charId) {
+            const fb = tx.objectStore(this.STORE_NAME).get(this.MODEL_KEY);
+            fb.onsuccess = () => { db.close(); resolve(fb.result || null); };
+            fb.onerror = () => { db.close(); resolve(null); };
+          } else {
+            db.close();
+            resolve(null);
+          }
+        };
         req.onerror = () => { db.close(); resolve(null); };
       });
     } catch (e) {
@@ -451,12 +464,38 @@ const MascotAutoSave = {
     }
   },
 
-  async clearCustomModel() {
+  async loadAllCustomModels() {
     try {
       const db = await this._openDb();
       return await new Promise((resolve) => {
+        const out = {};
+        const tx = db.transaction(this.STORE_NAME, 'readonly');
+        const req = tx.objectStore(this.STORE_NAME).openCursor();
+        req.onsuccess = (ev) => {
+          const cur = ev.target && ev.target.result;
+          if (!cur) { db.close(); resolve(out); return; }
+          const k = String(cur.key || '');
+          if (k.indexOf('model:') === 0 && cur.value && cur.value.blob) {
+            out[k.slice(6)] = cur.value;
+          } else if (k === this.MODEL_KEY && cur.value && cur.value.blob) {
+            out.__global__ = cur.value;
+          }
+          cur.continue();
+        };
+        req.onerror = () => { db.close(); resolve(out); };
+      });
+    } catch (e) {
+      return {};
+    }
+  },
+
+  async clearCustomModel(charId = '') {
+    try {
+      const db = await this._openDb();
+      const key = charId ? `model:${charId}` : this.MODEL_KEY;
+      return await new Promise((resolve) => {
         const tx = db.transaction(this.STORE_NAME, 'readwrite');
-        tx.objectStore(this.STORE_NAME).delete(this.MODEL_KEY);
+        tx.objectStore(this.STORE_NAME).delete(key);
         tx.oncomplete = () => { db.close(); resolve(true); };
         tx.onerror = () => { db.close(); resolve(false); };
       });

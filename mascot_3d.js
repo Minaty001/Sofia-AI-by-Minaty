@@ -5,9 +5,17 @@
    Features:
    - Character-space quaternion solver (converts intuitive world-space
      pitch/yaw/roll deltas into ANY Blender/VRoid/Mixamo bone's local axes).
-   - Automatic T-pose -> natural relaxed pose correction for VRoid rigs.
+   - Anatomically verified gestures: wave, flying_kiss, cheer, shy_blush,
+     think, nod, walk, jump, sleep, read_book, laser_toy, cute_work, smile.
+   - Live speaking micro-gestures & head/shoulder motion synced to TTS.
+   - True VRoid emissive+albedo material tinting & CanvasTexture synthesis:
+     distinct 3D anime character looks (Vivy, Sofia, Yumiella, Hanabi) with
+     custom anime iris textures, hair gradients, head accessories (rose clip,
+     floating dark orb, Hyuga ribbon, idol headset), and 6 full outfits.
+   - Real-time lower-jaw lip-sync + full eyelid/eyeline blink & wink +
+     eyebrow expression + 3D cheek blush sprites (plus automatic VRM 0.x /
+     glTF morph-target blendshape support for imported .vrm/.glb models).
    - Secondary spring-bone physics for HairJoint-* & J_Sec_* skirt chains.
-   - Finger grip/wave articulation & J_Adj_*_FaceEye gaze tracking.
    - Hand-parented 3D props (book, toy laser blaster, broom) + live muzzle
      projection so the neon laser beam tracks the exact barrel tip.
    - Embedded glTF AnimationClip support via THREE.AnimationMixer.
@@ -47,6 +55,389 @@
     'R_UpperLeg', 'R_LowerLeg', 'R_Foot',
   ];
 
+  var CHARACTER_PRESETS = {
+    vivy: {
+      hairTop: '#38bdf8',
+      hairMid: '#7dd3fc',
+      hairBot: '#0284c7',
+      hairHighlight: '#e0f2fe',
+      browTint: '#1e3a5f',
+      skinTint: '#fff8f5',
+      irisOuter: '#0369a1',
+      irisMid: '#38bdf8',
+      irisInner: '#bae6fd',
+      pupilColor: '#0c2340',
+      byakugan: false,
+      showAhoge: true,
+      accessory: 'headset',
+      rimHex: 0x7dd3fc,
+      casual: { top: '#eef6ff', skirt: '#2563eb', trim: '#38bdf8', accent: '#0ea5e9' },
+    },
+    sofia: {
+      hairTop: '#5c3322',
+      hairMid: '#8d5a42',
+      hairBot: '#3d2116',
+      hairHighlight: '#f5d0b5',
+      browTint: '#4d2b1c',
+      skinTint: '#ffefe6',
+      irisOuter: '#6d2e3d',
+      irisMid: '#c25975',
+      irisInner: '#f9a8d4',
+      pupilColor: '#2d141c',
+      byakugan: false,
+      showAhoge: false,
+      accessory: 'rose',
+      rimHex: 0xfda4af,
+      casual: { top: '#f4728c', skirt: '#fff1f2', trim: '#e11d48', accent: '#be123c' },
+    },
+    yumiella: {
+      hairTop: '#1e1930',
+      hairMid: '#3f3461',
+      hairBot: '#120f1e',
+      hairHighlight: '#a78bfa',
+      browTint: '#261f3d',
+      skinTint: '#fff4f0',
+      irisOuter: '#4c1d95',
+      irisMid: '#7c3aed',
+      irisInner: '#ddd6fe',
+      pupilColor: '#1e1038',
+      byakugan: false,
+      showAhoge: false,
+      accessory: 'dark_orb',
+      rimHex: 0xc084fc,
+      casual: { top: '#2b243f', skirt: '#1e1b2e', trim: '#e11d48', accent: '#a855f7' },
+    },
+    hanabi: {
+      hairTop: '#4f2c1f',
+      hairMid: '#7d4c39',
+      hairBot: '#2f1911',
+      hairHighlight: '#e8b9a3',
+      browTint: '#422318',
+      skinTint: '#ffede4',
+      irisOuter: '#c4b5fd',
+      irisMid: '#ede9fe',
+      irisInner: '#faf5ff',
+      pupilColor: '#ddd6fe',
+      byakugan: true,
+      showAhoge: false,
+      accessory: 'ribbon',
+      rimHex: 0xfdba74,
+      casual: { top: '#fff2e5', skirt: '#ea580c', trim: '#fb923c', accent: '#c2410c' },
+    },
+  };
+
+  var OUTFIT_STYLES = {
+    casual: { usePreset: true, hideSkirt: false, rim: null },
+    office_suit: { top: '#334155', skirt: '#1e293b', trim: '#f8fafc', accent: '#60a5fa', hideSkirt: false, rim: 0x93c5fd },
+    formal_dress: { top: '#312e81', skirt: '#1e1b4b', trim: '#fde68a', accent: '#a855f7', hideSkirt: false, rim: 0xc084fc },
+    nighty: { top: '#fbcfe8', skirt: '#f5d0fe', trim: '#ffffff', accent: '#f472b6', hideSkirt: false, rim: 0xf9a8d4 },
+    swimsuit: { top: '#06b6d4', skirt: '#0891b2', trim: '#f472b6', accent: '#22d3ee', hideSkirt: true, rim: 0x38bdf8 },
+    sports_dress: { top: '#10b981', skirt: '#047857', trim: '#fef08a', accent: '#34d399', hideSkirt: false, rim: 0x34d399 },
+  };
+
+  var VRM_EXPRESSION_MAP = {
+    aa: ['a', 'aa', 'mouthopen', 'vrc.v_aa', 'viseme_aa'],
+    ih: ['i', 'ih', 'e', 'ee', 'vrc.v_ih', 'viseme_ih'],
+    ou: ['u', 'ou', 'o', 'oh', 'vrc.v_ou', 'viseme_ou'],
+    blink: ['blink', 'blink_l', 'blink_r', 'eyeclose'],
+    blinkL: ['blink_l', 'blinkleft', 'wink'],
+    blinkR: ['blink_r', 'blinkright'],
+    joy: ['joy', 'happy', 'fun', 'smile'],
+    sorrow: ['sorrow', 'sad'],
+    angry: ['angry', 'mad'],
+    surprised: ['surprised', 'surprise'],
+  };
+
+  function hexToRgb(hex) {
+    if (!hex) return { r: 255, g: 255, b: 255 };
+    var clean = String(hex).replace('#', '');
+    if (clean.length === 3) {
+      clean = clean.charAt(0) + clean.charAt(0) + clean.charAt(1) + clean.charAt(1) + clean.charAt(2) + clean.charAt(2);
+    }
+    var n = parseInt(clean, 16);
+    if (isNaN(n)) return { r: 255, g: 255, b: 255 };
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function makeCanvas(w, h) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    var c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+
+  function makeCanvasTexture(canvas) {
+    if (!canvas || !THREE || !THREE.CanvasTexture) return null;
+    var tex = new THREE.CanvasTexture(canvas);
+    tex.flipY = false;
+    if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  // Paint vertical anime hair texture with glossy halo band matching VRoid UV layout
+  function createAnimeHairTexture(preset) {
+    var c = makeCanvas(256, 256);
+    if (!c) return null;
+    var ctx = c.getContext('2d');
+    if (!ctx) return null;
+    var grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.0, preset.hairTop);
+    grad.addColorStop(0.35, preset.hairMid);
+    grad.addColorStop(0.75, preset.hairTop);
+    grad.addColorStop(1.0, preset.hairBot);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Subtle vertical strand depth lines
+    for (var i = 0; i < 64; i++) {
+      var x = i * 4;
+      ctx.fillStyle = (i % 3 === 0) ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.09)';
+      ctx.fillRect(x, 0, 2, 256);
+    }
+
+    // Classic anime halo highlight band
+    var hGrad = ctx.createLinearGradient(0, 72, 0, 128);
+    hGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    hGrad.addColorStop(0.45, preset.hairHighlight);
+    hGrad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save();
+    ctx.globalAlpha = 0.34;
+    ctx.fillStyle = hGrad;
+    ctx.fillRect(0, 72, 256, 56);
+    ctx.restore();
+
+    return makeCanvasTexture(c);
+  }
+
+  // Paint crisp dual-eye anime iris texture matching vivy.glb UV boxes:
+  // L: cx=0.247, cy=0.480, rx=0.110, ry=0.211 | R: cx=0.750, cy=0.480, rx=0.109, ry=0.211
+  function createAnimeIrisTexture(preset) {
+    var c = makeCanvas(512, 256);
+    if (!c) return null;
+    var ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.clearRect(0, 0, 512, 256);
+
+    var centers = [
+      { cx: 0.247 * 512, cy: 0.480 * 256, rx: 0.112 * 512, ry: 0.214 * 256 },
+      { cx: 0.750 * 512, cy: 0.480 * 256, rx: 0.112 * 512, ry: 0.214 * 256 },
+    ];
+    for (var i = 0; i < centers.length; i++) {
+      var e = centers[i];
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(e.cx, e.cy, e.rx, e.ry, 0, 0, Math.PI * 2);
+      ctx.clip();
+
+      var bg = ctx.createLinearGradient(e.cx, e.cy - e.ry, e.cx, e.cy + e.ry);
+      bg.addColorStop(0.0, preset.irisOuter);
+      bg.addColorStop(0.45, preset.irisMid);
+      bg.addColorStop(1.0, preset.irisInner);
+      ctx.fillStyle = bg;
+      ctx.fillRect(e.cx - e.rx, e.cy - e.ry, e.rx * 2, e.ry * 2);
+
+      // Upper shadow rim
+      var sh = ctx.createLinearGradient(e.cx, e.cy - e.ry, e.cx, e.cy - e.ry * 0.15);
+      sh.addColorStop(0, preset.byakugan ? 'rgba(139,92,246,0.32)' : 'rgba(10,10,25,0.52)');
+      sh.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sh;
+      ctx.fillRect(e.cx - e.rx, e.cy - e.ry, e.rx * 2, e.ry);
+
+      // Outer ring & radial lines
+      ctx.strokeStyle = preset.byakugan ? '#a78bfa' : preset.irisOuter;
+      ctx.lineWidth = preset.byakugan ? 4 : 5;
+      ctx.beginPath();
+      ctx.ellipse(e.cx, e.cy, e.rx * 0.92, e.ry * 0.92, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (preset.byakugan) {
+        // Signature soft inner Byakugan lavender ring
+        ctx.strokeStyle = '#c4b5fd';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(e.cx, e.cy, e.rx * 0.44, e.ry * 0.44, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#faf5ff';
+        ctx.beginPath();
+        ctx.ellipse(e.cx, e.cy, e.rx * 0.28, e.ry * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Lower luminous anime crescent glow
+        ctx.fillStyle = preset.irisInner;
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.ellipse(e.cx, e.cy + e.ry * 0.42, e.rx * 0.56, e.ry * 0.26, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Crisp dark pupil
+        ctx.fillStyle = preset.pupilColor;
+        ctx.beginPath();
+        ctx.ellipse(e.cx, e.cy - e.ry * 0.04, e.rx * 0.32, e.ry * 0.34, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Catchlight sparkles
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
+      ctx.beginPath();
+      ctx.ellipse(e.cx - e.rx * 0.34, e.cy - e.ry * 0.30, e.rx * 0.19, e.ry * 0.16, -0.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(e.cx + e.rx * 0.32, e.cy + e.ry * 0.28, e.rx * 0.10, e.ry * 0.09, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+    return makeCanvasTexture(c);
+  }
+
+  // Re-colorize baked GLB clothing texture by preserving luminance folds & shading
+  function createTintedClothTexture(origImg, targetHex, accentHex, slot) {
+    var w = 256;
+    var h = 256;
+    var c = makeCanvas(w, h);
+    if (!c) return null;
+    var ctx = c.getContext('2d');
+    if (!ctx) return null;
+    var tc = hexToRgb(targetHex);
+    var ac = hexToRgb(accentHex || targetHex);
+
+    if (origImg && origImg.width && origImg.height) {
+      try {
+        ctx.drawImage(origImg, 0, 0, w, h);
+        var imgData = ctx.getImageData(0, 0, w, h);
+        var d = imgData.data;
+        for (var p = 0; p < d.length; p += 4) {
+          var a = d[p + 3];
+          if (a < 10) continue;
+          var lum = (0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2]) / 255;
+          // Preserve baked dark pleats/lines while mapping bright fabric to target anime color
+          var shade = 0.42 + lum * 0.72;
+          var useAccent = (slot === 'trim') || (slot === 'skirt' && lum < 0.28);
+          var base = useAccent ? ac : tc;
+          d[p] = Math.min(255, Math.round(base.r * shade));
+          d[p + 1] = Math.min(255, Math.round(base.g * shade));
+          d[p + 2] = Math.min(255, Math.round(base.b * shade));
+        }
+        ctx.putImageData(imgData, 0, 0);
+        return makeCanvasTexture(c);
+      } catch (e) {}
+    }
+
+    ctx.fillStyle = targetHex;
+    ctx.fillRect(0, 0, w, h);
+    return makeCanvasTexture(c);
+  }
+
+  function createBlushSpriteTexture() {
+    var c = makeCanvas(128, 64);
+    if (!c) return null;
+    var ctx = c.getContext('2d');
+    if (!ctx) return null;
+    var g = ctx.createRadialGradient(64, 32, 4, 64, 32, 54);
+    g.addColorStop(0.0, 'rgba(255, 105, 138, 0.72)');
+    g.addColorStop(0.55, 'rgba(255, 120, 150, 0.34)');
+    g.addColorStop(1.0, 'rgba(255, 120, 150, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(64, 32, 54, 24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    for (var k = -1; k <= 1; k++) {
+      var sx = 64 + k * 14;
+      ctx.beginPath();
+      ctx.moveTo(sx - 5, 40);
+      ctx.lineTo(sx + 5, 24);
+      ctx.stroke();
+    }
+    var tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  // Distinct 3D anime accessories parented to Head / Chest bones
+  function createRoseClipAccessory() {
+    var g = new THREE.Group();
+    var petalMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x881337, emissiveIntensity: 0.45, roughness: 0.55 });
+    var coreMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, emissive: 0x9f1239, emissiveIntensity: 0.5, roughness: 0.5 });
+    var leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, emissive: 0x14532d, emissiveIntensity: 0.3, roughness: 0.65 });
+    var center = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), coreMat);
+    g.add(center);
+    for (var i = 0; i < 6; i++) {
+      var ang = (i / 6) * Math.PI * 2;
+      var petal = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), petalMat);
+      petal.scale.set(1.25, 0.9, 0.55);
+      petal.position.set(Math.cos(ang) * 0.022, Math.sin(ang) * 0.022, 0.002);
+      petal.rotation.z = ang;
+      g.add(petal);
+    }
+    var leaf = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.032, 6), leafMat);
+    leaf.rotation.z = 2.1;
+    leaf.position.set(-0.026, -0.018, -0.004);
+    g.add(leaf);
+    g.visible = false;
+    return g;
+  }
+
+  function createDarkOrbAccessory() {
+    var g = new THREE.Group();
+    var orbMat = new THREE.MeshStandardMaterial({ color: 0x7c3aed, emissive: 0xa855f7, emissiveIntensity: 1.15, roughness: 0.15, metalness: 0.1 });
+    var ringMat = new THREE.MeshStandardMaterial({ color: 0xe9d5ff, emissive: 0xc084fc, emissiveIntensity: 0.9, roughness: 0.2, side: THREE.DoubleSide });
+    var orb = new THREE.Mesh(new THREE.SphereGeometry(0.044, 16, 16), orbMat);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.005, 8, 28), ringMat);
+    ring.rotation.x = 1.15;
+    ring.rotation.y = 0.4;
+    g.add(orb, ring);
+    g.userData.ring = ring;
+    g.visible = false;
+    return g;
+  }
+
+  function createHyugaRibbonAccessory() {
+    var g = new THREE.Group();
+    var mat = new THREE.MeshStandardMaterial({ color: 0xea580c, emissive: 0x9a3412, emissiveIntensity: 0.42, roughness: 0.5 });
+    var knot = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 8), mat);
+    var loopL = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.048, 8), mat);
+    loopL.rotation.z = Math.PI / 2;
+    loopL.position.set(-0.028, 0.006, 0);
+    var loopR = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.048, 8), mat);
+    loopR.rotation.z = -Math.PI / 2;
+    loopR.position.set(0.028, 0.006, 0);
+    var tailL = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.052, 0.006), mat);
+    tailL.position.set(-0.014, -0.026, -0.002);
+    tailL.rotation.z = -0.25;
+    var tailR = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.052, 0.006), mat);
+    tailR.position.set(0.014, -0.026, -0.002);
+    tailR.rotation.z = 0.25;
+    g.add(knot, loopL, loopR, tailL, tailR);
+    g.visible = false;
+    return g;
+  }
+
+  function createHeadsetAccessory() {
+    var g = new THREE.Group();
+    var bodyMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x1e293b, emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.5 });
+    var glowMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.0, roughness: 0.2 });
+    var ear = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.014, 14), bodyMat);
+    ear.rotation.z = Math.PI / 2;
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.020, 0.0035, 8, 18), glowMat);
+    ring.rotation.y = Math.PI / 2;
+    ring.position.set(0.008, 0, 0);
+    var micBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.075, 6), bodyMat);
+    micBoom.rotation.x = Math.PI / 2.2;
+    micBoom.rotation.z = 0.28;
+    micBoom.position.set(0.004, -0.026, 0.036);
+    var micTip = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), glowMat);
+    micTip.position.set(-0.006, -0.036, 0.072);
+    g.add(ear, ring, micBoom, micTip);
+    g.visible = false;
+    return g;
+  }
+
   function collectSkeletonRig(root) {
     var bones = {};
     var hairBones = [];
@@ -58,7 +449,6 @@
       var nm = obj.name;
       if (nm.indexOf('collider') !== -1 || nm.indexOf('_end') !== -1) return;
 
-      // Match core humanoid & eye bones
       for (var key in BONE_ALIASES) {
         if (!BONE_ALIASES.hasOwnProperty(key) || bones[key]) continue;
         var list = BONE_ALIASES[key];
@@ -70,7 +460,6 @@
         }
       }
 
-      // Secondary hair chains (skip deeply nested > 60 total updated per frame via phase groups)
       if (nm.indexOf('HairJoint') === 0) {
         hairBones.push({ obj: obj, phase: (hairBones.length % 12) * 0.55 });
       } else if (nm.indexOf('J_Sec_') === 0 && nm.indexOf('Skirt') !== -1) {
@@ -172,7 +561,6 @@
   }
 
   function detectArmTPose(bones) {
-    // Returns true if upper arms are extended nearly horizontally in bind pose (|dy/dx| < 0.45)
     if (!bones.L_UpperArm || !bones.L_LowerArm) return true;
     var a = new THREE.Vector3();
     var b = new THREE.Vector3();
@@ -183,9 +571,9 @@
     return dx > 0.02 && (dy / dx) < 0.45;
   }
 
-  // Helper to attach prop safely in character-facing space onto a hand bone (canceling arbitrary bind rotation)
+  // Helper to attach prop safely in character-facing space onto a bone (canceling bind rotation)
   function attachPropToBone(prop, bone, localOffset, scaleInv) {
-    if (!bone) return;
+    if (!bone) return null;
     var anchor = new THREE.Group();
     bone.updateWorldMatrix(true, false);
     var boneWorldQ = new THREE.Quaternion();
@@ -200,22 +588,29 @@
     return anchor;
   }
 
+  function noopController() {
+    return {
+      setAction: function () {},
+      setCharacter: function () {},
+      setOutfit: function () {},
+      setLipSync: function () {},
+      setExpression: function () {},
+      setBlush: function () {},
+      setSpeaking: function () {},
+      setFacing: function () {},
+      setGaze: function () {},
+      setSize: function () {},
+      setSleeping: function () {},
+      setReducedMotion: function () {},
+      getMuzzleNormalized: function () { return null; },
+      dispose: function () {},
+    };
+  }
+
   function mount(container, opts) {
     if (!container || !window.THREE || !window.THREE.GLTFLoader) {
       if (opts && opts.onError) opts.onError(new Error('Three.js GLTFLoader unavailable'));
-      return {
-        setAction: function () {},
-        setOutfit: function () {},
-        setLipSync: function () {},
-        setExpression: function () {},
-        setFacing: function () {},
-        setGaze: function () {},
-        setSize: function () {},
-        setSleeping: function () {},
-        setReducedMotion: function () {},
-        getMuzzleNormalized: function () { return null; },
-        dispose: function () {},
-      };
+      return noopController();
     }
 
     var width = (opts && opts.size) || 128;
@@ -225,9 +620,14 @@
     var laserColor = (opts && opts.laserColor) || '#38BDF8';
     var videoCallMode = !!(opts && opts.videoCallMode);
     var currentOutfit = (opts && opts.outfitId) || 'casual';
+    var currentCharacterId = (opts && opts.characterId) || 'vivy';
+    var isCustomModel = !!(opts && opts.isCustomModel);
     var lipLevel = 0;
     var lipViseme = 0;
     var expression = 'neutral';
+    var blushTarget = 0.2;
+    var blushCurrent = 0.2;
+    var isSpeaking = false;
     var forcedReducedMotion = !!(opts && opts.reducedMotion);
     var reducedMotionMq = (typeof window !== 'undefined' && window.matchMedia)
       ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -239,33 +639,33 @@
     var frameCount = 0;
 
     var scene = new THREE.Scene();
-    var camera = new THREE.PerspectiveCamera(videoCallMode ? 28 : 30, width / Math.max(1, height), 0.1, 20);
-    if (videoCallMode) {
-      camera.position.set(0, 1.24, 1.48);
-      camera.lookAt(0, 1.20, 0);
-    } else {
-      camera.position.set(0, 0.88, 3.65);
-      camera.lookAt(0, 0.78, 0);
+    var camera = new THREE.PerspectiveCamera(videoCallMode ? 30 : 30, width / Math.max(1, height), 0.1, 20);
+
+    function updateCameraFraming(w, h) {
+      var aspect = w / Math.max(1, h);
+      camera.aspect = aspect;
+      if (videoCallMode) {
+        var halfFovTan = Math.tan(15 * Math.PI / 180);
+        // Ensure full head (top ~1.58) + raised waving/cheering hands fit cleanly on portrait AND landscape
+        var zFitH = 0.50 / halfFovTan;
+        var zFitW = 0.36 / (halfFovTan * Math.max(0.42, aspect));
+        var zUse = Math.max(zFitH, Math.min(2.68, zFitW));
+        camera.position.set(0, 1.24, zUse);
+        camera.lookAt(0, 1.20, 0);
+      } else {
+        camera.position.set(0, 0.88, 3.65);
+        camera.lookAt(0, 0.78, 0);
+      }
+      camera.updateProjectionMatrix();
     }
+    updateCameraFraming(width, height);
 
     var renderer;
     try {
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'default' });
     } catch (e) {
       if (opts && opts.onError) opts.onError(e);
-      return {
-        setAction: function () {},
-        setOutfit: function () {},
-        setLipSync: function () {},
-        setExpression: function () {},
-        setFacing: function () {},
-        setGaze: function () {},
-        setSize: function () {},
-        setSleeping: function () {},
-        setReducedMotion: function () {},
-        getMuzzleNormalized: function () { return null; },
-        dispose: function () {},
-      };
+      return noopController();
     }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -287,14 +687,14 @@
     };
     renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
 
-    // Studio lighting tuned for VRoid & PBR anime characters
-    var hemi = new THREE.HemisphereLight(0xffffff, 0x4b4466, 1.15);
+    // Studio anime lighting: soft hemisphere fill + warm key + character/outfit rim
+    var hemi = new THREE.HemisphereLight(0xfffaf7, 0x4b4466, 0.92);
     scene.add(hemi);
-    var keyLight = new THREE.DirectionalLight(0xfff7ed, 0.95);
-    keyLight.position.set(2, 3, 2.5);
+    var keyLight = new THREE.DirectionalLight(0xfff4ea, 0.65);
+    keyLight.position.set(1.6, 2.6, 2.8);
     scene.add(keyLight);
-    var rimLight = new THREE.DirectionalLight(0xc4b5fd, 0.78);
-    rimLight.position.set(-2, 1.8, -2);
+    var rimLight = new THREE.DirectionalLight(0xc4b5fd, 0.88);
+    rimLight.position.set(-2.2, 2.0, -1.8);
     scene.add(rimLight);
 
     var holder = new THREE.Group();
@@ -303,6 +703,12 @@
     var bookProp = createOpenBookProp();
     var gunProp = createLaserGunProp(laserColor);
     var broomProp = createBroomProp();
+    var roseAcc = createRoseClipAccessory();
+    var orbAcc = createDarkOrbAccessory();
+    var ribbonAcc = createHyugaRibbonAccessory();
+    var headsetAcc = createHeadsetAccessory();
+    var blushGroup = new THREE.Group();
+    var blushSprites = [];
     holder.add(bookProp, gunProp, broomProp);
 
     var modelRoot = null;
@@ -314,7 +720,6 @@
     var skirtBindWorldQuats = [];
     var fingerBindLocalQuats = { L: [], R: [] };
     var restHipsY = 0;
-    var restHipsPos = null;
     var armsAreTPose = true;
     var targetYaw = 0;
     var currentYaw = 0;
@@ -324,28 +729,164 @@
     var elapsed = 0;
     var mouthMesh = null;
     var eyeMeshes = [];
+    var browMesh = null;
+    var hairMats = [];
+    var irisMats = [];
+    var skinMats = [];
+    var browMats = [];
     var clothEntries = [];
     var skirtObj = null;
+    var ahogeObj = null;
+    var morphMeshes = [];
+    var dynamicTextures = [];
+    var clothTexCache = {};
+    var charTexCache = {};
+    var nextBlinkAt = 2.6;
+    var blinkStartedAt = -1;
 
-    var OUTFIT_STYLES = {
-      casual: { top: 0xffffff, skirt: 0xffffff, trim: 0xffffff, emissive: 0x000000, hideSkirt: false, rim: 0xc4b5fd },
-      office_suit: { top: 0x334155, skirt: 0x1e293b, trim: 0xf8fafc, emissive: 0x0f172a, hideSkirt: false, rim: 0x93c5fd },
-      formal_dress: { top: 0x1d4ed8, skirt: 0x1e3a8a, trim: 0xfde68a, emissive: 0x172554, hideSkirt: false, rim: 0x60a5fa },
-      nighty: { top: 0xfbcfe8, skirt: 0xf5d0fe, trim: 0xffffff, emissive: 0x4c1d95, hideSkirt: false, rim: 0xf9a8d4 },
-      swimsuit: { top: 0x06b6d4, skirt: 0x0891b2, trim: 0xf472b6, emissive: 0x083344, hideSkirt: true, rim: 0x38bdf8 },
-      sports_dress: { top: 0x10b981, skirt: 0x047857, trim: 0xfef08a, emissive: 0x064e3b, hideSkirt: false, rim: 0x34d399 },
-    };
+    function trackTexture(tex) {
+      if (tex) dynamicTextures.push(tex);
+      return tex;
+    }
+
+    function applyBaseAnimeMaterial(m) {
+      m.side = THREE.DoubleSide;
+      if (m.emissiveMap && THREE.sRGBEncoding !== undefined) {
+        m.emissiveMap.encoding = THREE.sRGBEncoding;
+      }
+      if (m.map && THREE.sRGBEncoding !== undefined) {
+        m.map.encoding = THREE.sRGBEncoding;
+      }
+      if (!isCustomModel && m.emissiveMap) {
+        // vivy.glb exports black baseColorFactor + emissiveMap; enable soft lit shading
+        if (!m.map && !(m.name && (
+          m.name.indexOf('Eyelash') !== -1 ||
+          m.name.indexOf('Eyeline') !== -1 ||
+          m.name.indexOf('Brow') !== -1 ||
+          m.name.indexOf('EyeHighlight') !== -1 ||
+          m.name.indexOf('EyeExtra') !== -1 ||
+          m.name.indexOf('EyeIris') !== -1
+        ))) {
+          m.map = m.emissiveMap;
+          if (m.color) m.color.setHex(0xffffff);
+          m.emissiveIntensity = 0.72;
+          m.roughness = 0.88;
+          m.metalness = 0.0;
+        } else {
+          m.emissiveIntensity = 0.92;
+        }
+      }
+      if (m.name && (
+        m.name.indexOf('Eyelash') !== -1 ||
+        m.name.indexOf('Eyeline') !== -1 ||
+        m.name.indexOf('Brow') !== -1 ||
+        m.name.indexOf('EyeHighlight') !== -1 ||
+        m.name.indexOf('EyeExtra') !== -1
+      )) {
+        m.transparent = true;
+        m.alphaTest = 0.08;
+        m.depthWrite = false;
+      }
+      m.needsUpdate = true;
+    }
+
+    function getPreset(charId) {
+      return CHARACTER_PRESETS[charId] || CHARACTER_PRESETS.vivy;
+    }
+
+    function applyCharacterLook(charId) {
+      currentCharacterId = CHARACTER_PRESETS[charId] ? charId : 'vivy';
+      if (isCustomModel || !modelRoot) return;
+      var preset = getPreset(currentCharacterId);
+      var cached = charTexCache[currentCharacterId];
+      if (!cached) {
+        cached = {
+          hair: trackTexture(createAnimeHairTexture(preset)),
+          iris: trackTexture(createAnimeIrisTexture(preset)),
+        };
+        charTexCache[currentCharacterId] = cached;
+      }
+
+      var i, mat;
+      for (i = 0; i < hairMats.length; i++) {
+        mat = hairMats[i];
+        if (cached.hair) {
+          mat.emissiveMap = cached.hair;
+          mat.map = cached.hair;
+          mat.emissive.setHex(0xffffff);
+          mat.color.setHex(0xffffff);
+          mat.emissiveIntensity = 0.76;
+        } else {
+          mat.emissive.set(preset.hairMid);
+        }
+        mat.needsUpdate = true;
+      }
+
+      for (i = 0; i < irisMats.length; i++) {
+        mat = irisMats[i];
+        if (cached.iris) {
+          mat.emissiveMap = cached.iris;
+          mat.map = cached.iris;
+          mat.emissive.setHex(0xffffff);
+          mat.color.setHex(0xffffff);
+          mat.emissiveIntensity = 0.96;
+          mat.transparent = true;
+          mat.alphaTest = 0.05;
+        }
+        mat.needsUpdate = true;
+      }
+
+      for (i = 0; i < skinMats.length; i++) {
+        mat = skinMats[i];
+        mat.emissive.set(preset.skinTint);
+        mat.needsUpdate = true;
+      }
+
+      for (i = 0; i < browMats.length; i++) {
+        mat = browMats[i];
+        mat.emissive.set(preset.browTint);
+        mat.needsUpdate = true;
+      }
+
+      if (ahogeObj) {
+        ahogeObj.visible = !!preset.showAhoge;
+      }
+      roseAcc.visible = preset.accessory === 'rose';
+      orbAcc.visible = preset.accessory === 'dark_orb';
+      ribbonAcc.visible = preset.accessory === 'ribbon';
+      headsetAcc.visible = preset.accessory === 'headset';
+
+      applyOutfitStyle(currentOutfit);
+    }
 
     function applyOutfitStyle(outfitId) {
       currentOutfit = outfitId || 'casual';
+      if (isCustomModel || !modelRoot) return;
+      var preset = getPreset(currentCharacterId);
       var st = OUTFIT_STYLES[currentOutfit] || OUTFIT_STYLES.casual;
+      var palette = st.usePreset ? preset.casual : st;
+
       for (var i = 0; i < clothEntries.length; i++) {
         var e = clothEntries[i];
-        var hex = e.slot === 'trim' ? st.trim : (e.slot === 'skirt' ? st.skirt : st.top);
-        e.mat.color.setHex(hex);
-        if (e.mat.emissive && !e.mat.emissiveMap) {
-          e.mat.emissive.setHex(st.emissive);
-          e.mat.emissiveIntensity = currentOutfit === 'casual' ? 0 : 0.22;
+        var targetHex = e.slot === 'trim' ? palette.trim : (e.slot === 'skirt' ? palette.skirt : palette.top);
+        var accentHex = palette.accent || palette.trim;
+        var cacheKey = currentCharacterId + ':' + currentOutfit + ':' + e.slot;
+        var tex = clothTexCache[cacheKey];
+        if (!tex) {
+          var origImg = e.origEmissiveMap && e.origEmissiveMap.image ? e.origEmissiveMap.image : null;
+          tex = trackTexture(createTintedClothTexture(origImg, targetHex, accentHex, e.slot));
+          clothTexCache[cacheKey] = tex;
+        }
+        if (tex) {
+          e.mat.emissiveMap = tex;
+          e.mat.map = tex;
+          e.mat.emissive.setHex(0xffffff);
+          e.mat.color.setHex(0xffffff);
+          e.mat.emissiveIntensity = 0.72;
+          e.mat.roughness = 0.85;
+        } else {
+          e.mat.emissive.set(targetHex);
+          e.mat.color.set(targetHex);
         }
         e.mat.needsUpdate = true;
       }
@@ -353,7 +894,7 @@
         skirtObj.visible = !st.hideSkirt;
       }
       if (rimLight) {
-        rimLight.color.setHex(st.rim);
+        rimLight.color.setHex(st.rim || preset.rimHex || 0xc4b5fd);
       }
     }
 
@@ -371,35 +912,52 @@
       if (!b || !b.parent || !bwq) return;
       b.parent.updateWorldMatrix(true, false);
       b.parent.getWorldQuaternion(tmpParentWorldQ);
-      // For arms lowered from T-pose, 'XYZ' drops arm via Z first then swings forward/back via X!
       tmpEuler.set(pitchX, yawY, rollZ, order || 'XYZ');
       tmpDeltaWorldQ.setFromEuler(tmpEuler);
-      // Apply world delta relative to holder's current world orientation
       tmpTargetWorldQ.copy(holder.quaternion).multiply(tmpDeltaWorldQ).multiply(bwq);
       tmpTargetLocalQ.copy(tmpParentWorldQ).invert().multiply(tmpTargetWorldQ);
       b.quaternion.slerp(tmpTargetLocalQ, alpha);
       b.updateMatrix();
     }
 
+    function applyBoneDeltaSafe(name, px, py, pz, alpha, order) {
+      if (rig.bones[name]) {
+        applyWorldBoneDelta(name, px, py, pz, alpha, order);
+      }
+    }
+
+    function resetStandingLegs(a, spread) {
+      var sp = spread || 0.03;
+      applyBoneDeltaSafe('L_UpperLeg', 0, 0, sp, a);
+      applyBoneDeltaSafe('R_UpperLeg', 0, 0, -sp, a);
+      applyBoneDeltaSafe('L_LowerLeg', 0.04, 0, 0, a);
+      applyBoneDeltaSafe('R_LowerLeg', 0.04, 0, 0, a);
+      applyBoneDeltaSafe('L_Foot', 0, 0, 0, a);
+      applyBoneDeltaSafe('R_Foot', 0, 0, 0, a);
+    }
+
     function applyHairAndSkirtSway(t, walkFactor, jumpFactor, isSleep) {
       var i, item, bwq, swayX, swayZ;
       var hairLen = rig.hairBones.length;
-      var hairStride = isSleep ? 4 : (hairLen > 40 ? 2 : 1);
+      var hairStride = isSleep ? 4 : (hairLen > 48 ? 3 : (hairLen > 24 ? 2 : 1));
       var hairOffset = frameCount % hairStride;
       var sleepBreath = 0.5 - 0.5 * Math.cos(t * 1.1);
       for (i = hairOffset; i < hairLen; i += hairStride) {
         item = rig.hairBones[i];
         bwq = hairBindWorldQuats[i];
         if (!item.obj.parent || !bwq) continue;
-        // Stagger secondary hair chains on dense VRoid rigs to stay smooth on mobile WebViews
-        swayX = isSleep ? (0.025 + sleepBreath * 0.012) : (Math.sin(t * 2.1 + item.phase) * 0.045 - walkFactor * 0.14 - jumpFactor * 0.22);
-        swayZ = isSleep ? (0.015 + sleepBreath * 0.008) : (Math.cos(t * 1.7 + item.phase) * 0.04 + walkFactor * Math.sin(t * 7.2) * 0.05);
+        swayX = isSleep
+          ? (0.025 + sleepBreath * 0.012)
+          : (Math.sin(t * 2.1 + item.phase) * 0.048 - walkFactor * 0.14 - jumpFactor * 0.22);
+        swayZ = isSleep
+          ? (0.015 + sleepBreath * 0.008)
+          : (Math.cos(t * 1.7 + item.phase) * 0.042 + walkFactor * Math.sin(t * 7.2) * 0.05);
         item.obj.parent.updateWorldMatrix(true, false);
         item.obj.parent.getWorldQuaternion(tmpParentWorldQ);
         tmpDeltaWorldQ.setFromEuler(tmpEuler.set(swayX, 0, swayZ, 'YXZ'));
         tmpTargetWorldQ.copy(holder.quaternion).multiply(tmpDeltaWorldQ).multiply(bwq);
         tmpTargetLocalQ.copy(tmpParentWorldQ).invert().multiply(tmpTargetWorldQ);
-        item.obj.quaternion.slerp(tmpTargetLocalQ, isSleep ? 0.14 : 0.24);
+        item.obj.quaternion.slerp(tmpTargetLocalQ, isSleep ? 0.14 : 0.22);
       }
 
       for (i = 0; i < rig.skirtBones.length; i++) {
@@ -427,13 +985,40 @@
         var amt = entry.isThumb ? curlAmount * 0.55 : curlAmount;
         var dir = side === 'L' ? 1 : -1;
         tmpEuler.set(0, 0, dir * amt, 'XYZ');
-        tmpQuatFromRest(rests[i], tmpEuler, tmpTargetLocalQ);
+        tmpTargetLocalQ.copy(rests[i]).multiply(tmpDeltaWorldQ.setFromEuler(tmpEuler));
         entry.obj.quaternion.slerp(tmpTargetLocalQ, alpha);
       }
     }
 
-    function tmpQuatFromRest(restQ, euler, outQ) {
-      outQ.copy(restQ).multiply(tmpDeltaWorldQ.setFromEuler(euler));
+    function applyMorphTargets(mOpen, vType, blinkL, blinkR, expr) {
+      if (!morphMeshes.length) return;
+      for (var i = 0; i < morphMeshes.length; i++) {
+        var entry = morphMeshes[i];
+        var inf = entry.mesh.morphTargetInfluences;
+        if (!inf) continue;
+        for (var k = 0; k < entry.keys.length; k++) {
+          inf[entry.keys[k]] = 0;
+        }
+        var setW = function (group, w) {
+          var idxs = entry.map[group];
+          if (!idxs) return;
+          for (var j = 0; j < idxs.length; j++) inf[idxs[j]] = w;
+        };
+        if (mOpen > 0.02) {
+          if (vType === 2) setW('ou', mOpen);
+          else if (vType === 3) setW('ih', mOpen);
+          else setW('aa', mOpen);
+        }
+        if (blinkL > 0.02 && blinkR > 0.02 && Math.abs(blinkL - blinkR) < 0.05) {
+          setW('blink', blinkL);
+        } else {
+          if (blinkL > 0.02) setW('blinkL', blinkL);
+          if (blinkR > 0.02) setW('blinkR', blinkR);
+        }
+        if (expr === 'happy' || expr === 'love') setW('joy', 0.72);
+        else if (expr === 'caring') setW('sorrow', 0.35);
+        else if (expr === 'surprised') setW('surprised', 0.85);
+      }
     }
 
     var loader = new THREE.GLTFLoader();
@@ -443,82 +1028,130 @@
         if (disposed) return;
         modelRoot = gltf.scene;
 
-        // Material setup: VRoid emissive-diffuse support + clean eyelash alpha
         modelRoot.traverse(function (node) {
-          if (node.isMesh) {
-            node.frustumCulled = false;
-            var mats = Array.isArray(node.material) ? node.material : [node.material];
-            for (var i = 0; i < mats.length; i++) {
-              var m = mats[i];
-              if (!m) continue;
-              m.side = THREE.DoubleSide;
-              if (m.emissiveMap && THREE.sRGBEncoding !== undefined) {
-                m.emissiveMap.encoding = THREE.sRGBEncoding;
-                m.emissiveIntensity = 0.92;
-              }
-              if (m.map && THREE.sRGBEncoding !== undefined) {
-                m.map.encoding = THREE.sRGBEncoding;
-              }
-              if (m.name && (
-                m.name.indexOf('Eyelash') !== -1 ||
-                m.name.indexOf('Brow') !== -1 ||
-                m.name.indexOf('EyeHighlight') !== -1 ||
-                m.name.indexOf('EyeExtra') !== -1
-              )) {
-                m.transparent = true;
-                m.alphaTest = 0.08;
-                m.depthWrite = false;
-              }
-              if (m.name && m.name.indexOf('Tops_01_CLOTH.001') !== -1) {
-                clothEntries.push({ mat: m, slot: 'trim' });
-              } else if (m.name && m.name.indexOf('Tops_01_CLOTH.002') !== -1) {
-                clothEntries.push({ mat: m, slot: 'top' });
-              } else if (m.name && m.name.indexOf('Tops_01_CLOTH.003') !== -1) {
-                clothEntries.push({ mat: m, slot: 'skirt' });
-                skirtObj = node;
-              }
-              if (m.name && m.name.indexOf('FaceMouth') !== -1 && !mouthMesh && node.geometry && node.geometry.attributes && node.geometry.attributes.position) {
-                node.geometry.computeBoundingBox();
-                var mb = node.geometry.boundingBox;
-                var mPos = node.geometry.attributes.position;
-                if (mb && mPos) {
-                  var mc = new THREE.Vector3();
-                  mb.getCenter(mc);
-                  mouthMesh = {
-                    attr: mPos,
-                    orig: new Float32Array(mPos.array),
-                    cx: mc.x,
-                    cy: mc.y,
-                    lastSx: 1,
-                    lastSy: 1,
-                  };
+          if (!node.isMesh) return;
+          node.frustumCulled = false;
+
+          // Collect VRM / glTF morph target dictionaries if present on custom models
+          if (node.morphTargetDictionary && node.morphTargetInfluences) {
+            var dict = node.morphTargetDictionary;
+            var map = {};
+            var allKeys = [];
+            for (var gk in VRM_EXPRESSION_MAP) {
+              if (!VRM_EXPRESSION_MAP.hasOwnProperty(gk)) continue;
+              var aliases = VRM_EXPRESSION_MAP[gk];
+              for (var dk in dict) {
+                if (!dict.hasOwnProperty(dk)) continue;
+                var lower = dk.toLowerCase();
+                for (var ai = 0; ai < aliases.length; ai++) {
+                  if (lower === aliases[ai] || lower.indexOf(aliases[ai]) !== -1) {
+                    if (!map[gk]) map[gk] = [];
+                    map[gk].push(dict[dk]);
+                    if (allKeys.indexOf(dict[dk]) === -1) allKeys.push(dict[dk]);
+                    break;
+                  }
                 }
               }
-              if (m.name && (
-                m.name.indexOf('EyeIris') !== -1 ||
-                m.name.indexOf('EyeWhite') !== -1 ||
-                m.name.indexOf('EyeHighlight') !== -1 ||
-                m.name.indexOf('FaceEyelash') !== -1
-              ) && node.geometry && node.geometry.attributes && node.geometry.attributes.position) {
-                node.geometry.computeBoundingBox();
-                var eb = node.geometry.boundingBox;
-                var ePos = node.geometry.attributes.position;
-                if (eb && ePos) {
-                  var ec = new THREE.Vector3();
-                  eb.getCenter(ec);
-                  eyeMeshes.push({
-                    attr: ePos,
-                    orig: new Float32Array(ePos.array),
-                    cy: ec.y,
-                    lastSy: 1,
-                  });
-                }
+            }
+            if (allKeys.length > 0) morphMeshes.push({ mesh: node, map: map, keys: allKeys });
+          }
+
+          var mats = Array.isArray(node.material) ? node.material : [node.material];
+          for (var i = 0; i < mats.length; i++) {
+            var m = mats[i];
+            if (!m) continue;
+            var origEmissive = m.emissiveMap || null;
+            applyBaseAnimeMaterial(m);
+
+            var nm = m.name || '';
+            if (!isCustomModel && nm.indexOf('Hair_00_HAIR') !== -1) {
+              hairMats.push(m);
+              if (node.geometry && node.geometry.attributes && node.geometry.attributes.position && node.geometry.attributes.position.count < 120) {
+                ahogeObj = node;
               }
-              m.needsUpdate = true;
+            } else if (!isCustomModel && nm.indexOf('EyeIris') !== -1) {
+              irisMats.push(m);
+            } else if (!isCustomModel && (nm.indexOf('Face_00_SKIN') !== -1 || nm.indexOf('Body_00_SKIN') !== -1)) {
+              skinMats.push(m);
+            } else if (!isCustomModel && (nm.indexOf('FaceBrow') !== -1 || nm.indexOf('FaceEyelash') !== -1)) {
+              browMats.push(m);
+            } else if (!isCustomModel && nm.indexOf('Tops_01_CLOTH.001') !== -1) {
+              clothEntries.push({ mat: m, slot: 'trim', origEmissiveMap: origEmissive });
+            } else if (!isCustomModel && nm.indexOf('Tops_01_CLOTH.002') !== -1) {
+              clothEntries.push({ mat: m, slot: 'top', origEmissiveMap: origEmissive });
+            } else if (!isCustomModel && nm.indexOf('Tops_01_CLOTH.003') !== -1) {
+              clothEntries.push({ mat: m, slot: 'skirt', origEmissiveMap: origEmissive });
+              skirtObj = node;
+            }
+
+            if (nm.indexOf('FaceMouth') !== -1 && !mouthMesh && node.geometry && node.geometry.attributes && node.geometry.attributes.position) {
+              node.geometry.computeBoundingBox();
+              var mb = node.geometry.boundingBox;
+              var mPos = node.geometry.attributes.position;
+              if (mb && mPos) {
+                var mc = new THREE.Vector3();
+                mb.getCenter(mc);
+                // Anchor upper lip near top 35% so jaw/lower lip opens downward cleanly
+                mouthMesh = {
+                  attr: mPos,
+                  orig: new Float32Array(mPos.array),
+                  cx: mc.x,
+                  cy: mc.y,
+                  hingeY: mb.min.y + (mb.max.y - mb.min.y) * 0.62,
+                  lastSx: 1,
+                  lastOpen: -1,
+                  lastVis: -1,
+                };
+              }
+            }
+
+            if (nm.indexOf('FaceBrow') !== -1 && !browMesh && node.geometry && node.geometry.attributes && node.geometry.attributes.position) {
+              node.geometry.computeBoundingBox();
+              var bb = node.geometry.boundingBox;
+              var bPos = node.geometry.attributes.position;
+              if (bb && bPos) {
+                var bc = new THREE.Vector3();
+                bb.getCenter(bc);
+                browMesh = {
+                  attr: bPos,
+                  orig: new Float32Array(bPos.array),
+                  cx: bc.x,
+                  cy: bc.y,
+                  lastExpr: '',
+                };
+              }
+            }
+
+            // Include ALL eye layers (EyeIris, EyeWhite, EyeHighlight, FaceEyelash, FaceEyeline, EyeExtra)
+            // so blinking & winking close the FULL eye cleanly with zero floating eyelid lines!
+            if ((
+              nm.indexOf('EyeIris') !== -1 ||
+              nm.indexOf('EyeWhite') !== -1 ||
+              nm.indexOf('EyeHighlight') !== -1 ||
+              nm.indexOf('FaceEyelash') !== -1 ||
+              nm.indexOf('FaceEyeline') !== -1 ||
+              nm.indexOf('EyeExtra') !== -1
+            ) && node.geometry && node.geometry.attributes && node.geometry.attributes.position) {
+              node.geometry.computeBoundingBox();
+              var eb = node.geometry.boundingBox;
+              var ePos = node.geometry.attributes.position;
+              if (eb && ePos) {
+                var ec = new THREE.Vector3();
+                eb.getCenter(ec);
+                eyeMeshes.push({
+                  attr: ePos,
+                  orig: new Float32Array(ePos.array),
+                  cx: ec.x,
+                  cy: eb.min.y + (eb.max.y - eb.min.y) * 0.42,
+                  closeY: eb.min.y + (eb.max.y - eb.min.y) * 0.28,
+                  isLine: nm.indexOf('FaceEyeline') !== -1 || nm.indexOf('FaceEyelash') !== -1,
+                  lastSL: -1,
+                  lastSR: -1,
+                });
+              }
             }
           }
         });
-        applyOutfitStyle(currentOutfit);
 
         // Fit character height cleanly to ~1.58 world units standing on y = 0
         var box = new THREE.Box3().setFromObject(modelRoot);
@@ -536,7 +1169,6 @@
         rig = collectSkeletonRig(modelRoot);
         armsAreTPose = detectArmTPose(rig.bones);
 
-        // Capture bind-pose WORLD quaternions relative to holder (yaw = 0)
         for (var k = 0; k < SOLVE_ORDER.length; k++) {
           var key = SOLVE_ORDER[k];
           if (rig.bones[key]) {
@@ -561,11 +1193,10 @@
           }
         });
         if (rig.bones.Hips) {
-          restHipsPos = rig.bones.Hips.position.clone();
           restHipsY = rig.bones.Hips.position.y;
         }
 
-        // Parent 3D props directly onto bone anchors so they move with her hands!
+        // Parent props & 3D character accessories directly onto bones
         var scaleInv = modelScale > 0.001 ? 1 / modelScale : 1;
         if (rig.bones.R_Hand) {
           attachPropToBone(gunProp, rig.bones.R_Hand, new THREE.Vector3(0.0, -0.02, 0.06), scaleInv);
@@ -574,6 +1205,32 @@
         if (rig.bones.Chest) {
           attachPropToBone(bookProp, rig.bones.Chest, new THREE.Vector3(0.0, 0.04, 0.30), scaleInv);
           bookProp.rotation.x = -0.52;
+        }
+        if (!isCustomModel && rig.bones.Head) {
+          attachPropToBone(roseAcc, rig.bones.Head, new THREE.Vector3(0.088, 0.145, 0.055), scaleInv);
+          attachPropToBone(ribbonAcc, rig.bones.Head, new THREE.Vector3(-0.075, 0.175, -0.015), scaleInv);
+          attachPropToBone(headsetAcc, rig.bones.Head, new THREE.Vector3(0.095, 0.058, 0.012), scaleInv);
+
+          // Soft 3D anime cheek blush decals moving with the Head bone
+          var blushTex = trackTexture(createBlushSpriteTexture());
+          if (blushTex) {
+            [-0.046, 0.046].forEach(function (bx) {
+              var bMat = new THREE.SpriteMaterial({ map: blushTex, transparent: true, opacity: 0.15, depthWrite: false });
+              var sp = new THREE.Sprite(bMat);
+              sp.position.set(bx, 0.026, 0.104);
+              sp.scale.set(0.044, 0.024, 1);
+              blushGroup.add(sp);
+              blushSprites.push(sp);
+            });
+            attachPropToBone(blushGroup, rig.bones.Head, new THREE.Vector3(0, 0, 0), scaleInv);
+          }
+        }
+        if (!isCustomModel && rig.bones.Chest) {
+          attachPropToBone(orbAcc, rig.bones.Chest, new THREE.Vector3(-0.22, 0.34, 0.06), scaleInv);
+        }
+
+        if (!isCustomModel) {
+          applyCharacterLook(currentCharacterId);
         }
 
         if (gltf.animations && gltf.animations.length > 0) {
@@ -604,11 +1261,13 @@
 
       var hasBones = !!(rig.bones.Hips || rig.bones.Head || rig.bones.L_UpperArm);
 
-      // Smoothly turn model to face walking/laser direction (angled slightly toward viewer)
       if (action === 'walk') {
         targetYaw = facing === 1 ? 0.92 : -0.92;
       } else if (action === 'laser_toy') {
         targetYaw = facing === 1 ? 1.05 : -1.05;
+      } else if (videoCallMode) {
+        // Gentle subtle face turn toward viewer during video call
+        targetYaw = gazeX * 0.14;
       } else {
         targetYaw = facing === 1 ? 0.14 : -0.14;
       }
@@ -620,11 +1279,20 @@
       gunProp.visible = action === 'laser_toy';
       broomProp.visible = action === 'cute_work';
 
-      var a = snap ? 1 : Math.min(1, dt * 7.5);
+      // Animate floating dark-magic orb (Yumiella)
+      if (orbAcc.visible) {
+        orbAcc.position.y = Math.sin(elapsed * 2.4) * 0.024;
+        if (orbAcc.userData.ring) {
+          orbAcc.userData.ring.rotation.z = elapsed * 1.4;
+        }
+      }
+
+      var a = snap ? 1 : Math.min(1, dt * 7.8);
       var t = elapsed;
-      var armDrop = armsAreTPose ? 1.18 : 0.12;
+      var armDrop = armsAreTPose ? 1.24 : 0.12;
       var sleepBreathCurve = 0.5 - 0.5 * Math.cos(t * 1.1);
       var sleepBreathSigned = (sleepBreathCurve - 0.5) * 2;
+      var talkingActive = isSpeaking || lipLevel > 0.08;
 
       if (hasBones && !mixer) {
         var breathe = Math.sin(t * 2.2);
@@ -643,7 +1311,6 @@
           applyBoneDeltaSafe('Head', -0.04, walkSin * 0.06 + gazeX * 0.2, 0, a);
           applyBoneDeltaSafe('L_Shoulder', 0, 0, -0.05, a);
           applyBoneDeltaSafe('R_Shoulder', 0, 0, 0.05, a);
-          // 'XYZ' drops arm down via Z first, then swings lowered arm forward(-X)/back(+X)
           applyBoneDeltaSafe('L_UpperArm', walkSin * 0.48, 0, -armDrop + 0.08, a, 'XYZ');
           applyBoneDeltaSafe('R_UpperArm', -walkSin * 0.48, 0, armDrop - 0.08, a, 'XYZ');
           applyBoneDeltaSafe('L_LowerArm', -0.25 - Math.max(0, -walkSin) * 0.35, 0, 0, a, 'XYZ');
@@ -688,10 +1355,10 @@
           applyBoneDeltaSafe('Spine', -0.08, 0, 0, a);
           applyBoneDeltaSafe('Chest', -0.06, 0, 0, a);
           applyBoneDeltaSafe('Head', -0.12, gazeX * 0.15, Math.sin(t * 2.6) * 0.08, a);
-          applyBoneDeltaSafe('L_UpperArm', -0.25, 0, 0.72, a, 'XYZ');
-          applyBoneDeltaSafe('R_UpperArm', -0.25, 0, -0.72, a, 'XYZ');
-          applyBoneDeltaSafe('L_LowerArm', -0.18, 0, 0.15, a, 'XYZ');
-          applyBoneDeltaSafe('R_LowerArm', -0.18, 0, -0.15, a, 'XYZ');
+          applyBoneDeltaSafe('L_UpperArm', 0, -0.22, 0.72, a, 'YXZ');
+          applyBoneDeltaSafe('R_UpperArm', 0, 0.22, -0.72, a, 'YXZ');
+          applyBoneDeltaSafe('L_LowerArm', 0, -0.15, 1.15, a, 'YXZ');
+          applyBoneDeltaSafe('R_LowerArm', 0, 0.15, -1.15, a, 'YXZ');
           applyBoneDeltaSafe('L_UpperLeg', -0.58, 0, 0.08, a);
           applyBoneDeltaSafe('R_UpperLeg', -0.45, 0, -0.08, a);
           applyBoneDeltaSafe('L_LowerLeg', 0.92, 0, 0, a);
@@ -701,42 +1368,114 @@
           applyFingers('L', 0.0, a);
           applyFingers('R', 0.0, a);
           holder.position.y = Math.max(0, jWave * 0.12);
+        } else if (action === 'wave') {
+          // Right elbow lifted beside shoulder, forearm & open fingers waving warmly near face!
+          var wSwing = Math.sin(t * 6.2);
+          applyBoneDeltaSafe('Hips', 0, 0.04, Math.sin(t * 1.4) * 0.025, a);
+          applyBoneDeltaSafe('Spine', 0.02 + breathe * 0.02, 0, -0.03, a);
+          applyBoneDeltaSafe('Chest', 0.02 + breathe * 0.025, -0.04, -0.02, a);
+          applyBoneDeltaSafe('Neck', -0.02, 0, 0.04, a);
+          applyBoneDeltaSafe('Head', -0.03 + gazeY * 0.12, gazeX * 0.18, 0.08 + wSwing * 0.03, a);
+          applyBoneDeltaSafe('L_Shoulder', 0, 0, -0.04, a);
+          applyBoneDeltaSafe('R_Shoulder', 0, 0, -0.08, a);
+          applyBoneDeltaSafe('R_UpperArm', 0, 0.30, -0.32 + wSwing * 0.05, a, 'YXZ');
+          applyBoneDeltaSafe('R_LowerArm', 0, 0.25, -1.44 + wSwing * 0.28, a, 'YXZ');
+          applyBoneDeltaSafe('R_Hand', 0, 0, wSwing * 0.20, a);
+          applyBoneDeltaSafe('L_UpperArm', -0.04, 0, -armDrop + breathe * 0.02, a, 'XYZ');
+          applyBoneDeltaSafe('L_LowerArm', -0.18, -0.30, -armDrop, a, 'YXZ');
+          applyBoneDeltaSafe('L_Hand', 0, 0, 0, a);
+          resetStandingLegs(a, 0.03);
+          applyFingers('R', 0.02, a);
+          applyFingers('L', 0.16, a);
+          if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
+          holder.position.y = 0;
         } else if (action === 'flying_kiss') {
-          var kWave = Math.sin(t * 3.0);
-          applyBoneDeltaSafe('Hips', 0, -0.08, -0.06, a);
-          applyBoneDeltaSafe('Spine', 0.05, 0.08, 0.04, a);
-          applyBoneDeltaSafe('Chest', 0.05, 0.08, 0, a);
-          applyBoneDeltaSafe('Head', 0.06, -0.12, -0.14 + kWave * 0.05, a);
-          // Raise right arm forward & near lips, waving hand gently outward
-          applyBoneDeltaSafe('R_UpperArm', -0.25, 1.05 + kWave * 0.14, 0.45, a, 'YXZ');
-          applyBoneDeltaSafe('R_LowerArm', -0.35, 1.95 - kWave * 0.35, -0.55, a, 'YXZ');
-          applyBoneDeltaSafe('R_Hand', -0.18, 0, 0, a);
-          applyBoneDeltaSafe('L_UpperArm', 0.05, 0, -armDrop + 0.14, a, 'XYZ');
-          applyBoneDeltaSafe('L_LowerArm', -0.25, 0, 0, a, 'XYZ');
-          applyBoneDeltaSafe('L_UpperLeg', 0, 0, 0.05, a);
-          applyBoneDeltaSafe('R_UpperLeg', 0.16, 0, -0.06, a);
-          applyBoneDeltaSafe('L_LowerLeg', 0.04, 0, 0, a);
-          applyBoneDeltaSafe('R_LowerLeg', 0.34, 0, 0, a);
-          applyFingers('R', Math.max(0, -kWave * 0.18), a);
-          applyFingers('L', 0.15, a);
+          // Two-beat cycle: bring right fingertips right to lips -> gently blow kiss outward!
+          var kCycle = (t % 2.6) / 2.6;
+          var blowPhase = kCycle < 0.45 ? 0 : Math.min(1, (kCycle - 0.45) / 0.35);
+          var ease = blowPhase * blowPhase * (3 - 2 * blowPhase);
+          applyBoneDeltaSafe('Hips', 0, -0.06, -0.03 + Math.sin(t * 2.2) * 0.02, a);
+          applyBoneDeltaSafe('Spine', 0.04, 0.06, 0.03, a);
+          applyBoneDeltaSafe('Chest', 0.04, 0.06, 0, a);
+          applyBoneDeltaSafe('Neck', 0.02, -0.04, -0.05, a);
+          applyBoneDeltaSafe('Head', 0.05 - ease * 0.05, -0.08 + gazeX * 0.12, -0.10 + ease * 0.05, a);
+          applyBoneDeltaSafe('R_Shoulder', 0, 0, -0.05, a);
+          applyBoneDeltaSafe('R_UpperArm', 0, 1.02 + ease * 0.18, 0.35 - ease * 0.38, a, 'YXZ');
+          applyBoneDeltaSafe('R_LowerArm', 0, 2.48 - ease * 0.90, -0.92 + ease * 0.72, a, 'YXZ');
+          applyBoneDeltaSafe('R_Hand', -0.14 * (1 - ease), 0, -0.12 * ease, a);
+          applyBoneDeltaSafe('L_UpperArm', -0.04, 0, -armDrop + 0.04, a, 'XYZ');
+          applyBoneDeltaSafe('L_LowerArm', -0.18, -0.35, -armDrop, a, 'YXZ');
+          resetStandingLegs(a, 0.04);
+          applyFingers('R', 0.25 * (1 - ease), a);
+          applyFingers('L', 0.16, a);
+          if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
+          holder.position.y = 0;
+        } else if (action === 'think') {
+          // Right hand gently resting near chin, left arm tucked supporting right elbow
+          var thSway = Math.sin(t * 1.5);
+          applyBoneDeltaSafe('Hips', 0, -0.05, 0.015 * thSway, a);
+          applyBoneDeltaSafe('Spine', 0.03 + breathe * 0.015, 0.04, 0.02, a);
+          applyBoneDeltaSafe('Chest', 0.03, 0.04, 0, a);
+          applyBoneDeltaSafe('Neck', -0.02, 0.05, -0.05, a);
+          applyBoneDeltaSafe('Head', -0.04 + gazeY * 0.10, 0.10 + gazeX * 0.14, -0.14 + thSway * 0.03, a);
+          applyBoneDeltaSafe('R_UpperArm', 0, 1.05, 0.56, a, 'YXZ');
+          applyBoneDeltaSafe('R_LowerArm', 0, 2.52, -0.82, a, 'YXZ');
+          applyBoneDeltaSafe('R_Hand', 0, 0, 0.1, a);
+          applyBoneDeltaSafe('L_UpperArm', 0, -0.68, -0.98, a, 'YXZ');
+          applyBoneDeltaSafe('L_LowerArm', 0, -2.55, 0.14, a, 'YXZ');
+          resetStandingLegs(a, 0.03);
+          applyFingers('R', 0.58, a);
+          applyFingers('L', 0.30, a);
+          if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
+          holder.position.y = 0;
+        } else if (action === 'cheer') {
+          var cBounce = Math.abs(Math.sin(t * 5.2));
+          var cWave = Math.sin(t * 5.2);
+          applyBoneDeltaSafe('Hips', -0.03, 0, cWave * 0.04, a);
+          applyBoneDeltaSafe('Spine', -0.04, 0, 0, a);
+          applyBoneDeltaSafe('Chest', -0.03, 0, 0, a);
+          applyBoneDeltaSafe('Head', -0.08 + gazeY * 0.10, gazeX * 0.16, cWave * 0.07, a);
+          applyBoneDeltaSafe('L_UpperArm', 0, -0.25, 0.72 + cBounce * 0.14, a, 'YXZ');
+          applyBoneDeltaSafe('R_UpperArm', 0, 0.25, -0.72 - cBounce * 0.14, a, 'YXZ');
+          applyBoneDeltaSafe('L_LowerArm', 0, -0.15, 1.18 + cWave * 0.18, a, 'YXZ');
+          applyBoneDeltaSafe('R_LowerArm', 0, 0.15, -1.18 + cWave * 0.18, a, 'YXZ');
+          resetStandingLegs(a, 0.05);
+          applyFingers('L', 0.02, a);
+          applyFingers('R', 0.02, a);
+          if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
+          holder.position.y = cBounce * (videoCallMode ? 0.02 : 0.04);
+        } else if (action === 'shy' || action === 'shy_blush') {
+          var shySway = Math.sin(t * 1.9);
+          applyBoneDeltaSafe('Hips', 0.02, shySway * 0.06, shySway * 0.02, a);
+          applyBoneDeltaSafe('Spine', 0.05, 0, shySway * 0.025, a);
+          applyBoneDeltaSafe('Chest', 0.04, 0, 0, a);
+          applyBoneDeltaSafe('Neck', 0.06, -0.05, 0.06, a);
+          applyBoneDeltaSafe('Head', 0.10 + gazeY * 0.08, -0.14 + shySway * 0.06, 0.15, a);
+          applyBoneDeltaSafe('L_Shoulder', 0, 0.08, 0.06, a);
+          applyBoneDeltaSafe('R_Shoulder', 0, -0.08, -0.06, a);
+          applyBoneDeltaSafe('L_UpperArm', 0, -0.92, -0.58, a, 'YXZ');
+          applyBoneDeltaSafe('R_UpperArm', 0, 0.92, 0.58, a, 'YXZ');
+          applyBoneDeltaSafe('L_LowerArm', 0, -2.42, 0.88 + shySway * 0.06, a, 'YXZ');
+          applyBoneDeltaSafe('R_LowerArm', 0, 2.42, -0.88 - shySway * 0.06, a, 'YXZ');
+          resetStandingLegs(a, 0.015);
+          applyFingers('L', 0.25, a);
+          applyFingers('R', 0.25, a);
+          if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
           holder.position.y = 0;
         } else if (action === 'read_book') {
           applyBoneDeltaSafe('Hips', 0, 0, 0, a);
-          applyBoneDeltaSafe('Spine', 0.12, 0, 0, a);
-          applyBoneDeltaSafe('Chest', 0.08 + breathe * 0.02, 0, 0, a);
-          applyBoneDeltaSafe('Head', 0.3, Math.sin(t * 1.4) * 0.1, 0, a);
-          // Lower & swing both hands symmetrically in front of chest framing the open book
-          applyBoneDeltaSafe('L_UpperArm', 0, -1.15, -0.52, a, 'YXZ');
-          applyBoneDeltaSafe('R_UpperArm', 0, 1.15, 0.52, a, 'YXZ');
-          applyBoneDeltaSafe('L_LowerArm', 0, -1.25, -0.25, a, 'YXZ');
-          applyBoneDeltaSafe('R_LowerArm', 0, 1.25, 0.25, a, 'YXZ');
-          applyBoneDeltaSafe('L_UpperLeg', 0, 0, 0.03, a);
-          applyBoneDeltaSafe('R_UpperLeg', 0, 0, -0.03, a);
-          applyBoneDeltaSafe('L_LowerLeg', 0.05, 0, 0, a);
-          applyBoneDeltaSafe('R_LowerLeg', 0.05, 0, 0, a);
+          applyBoneDeltaSafe('Spine', 0.10, 0, 0, a);
+          applyBoneDeltaSafe('Chest', 0.07 + breathe * 0.02, 0, 0, a);
+          applyBoneDeltaSafe('Head', 0.26, Math.sin(t * 1.4) * 0.1, 0, a);
+          applyBoneDeltaSafe('L_UpperArm', 0, -0.95, -0.92, a, 'YXZ');
+          applyBoneDeltaSafe('R_UpperArm', 0, 0.95, 0.92, a, 'YXZ');
+          applyBoneDeltaSafe('L_LowerArm', 0, -1.95, 0.16, a, 'YXZ');
+          applyBoneDeltaSafe('R_LowerArm', 0, 1.95, -0.16, a, 'YXZ');
+          resetStandingLegs(a, 0.03);
           applyFingers('L', 0.65, a);
           applyFingers('R', 0.65, a);
           bookProp.rotation.z = Math.sin(t * 1.5) * 0.04;
+          if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
           holder.position.y = 0;
         } else if (action === 'laser_toy') {
           var recoil = Math.sin(t * 14) * 0.05;
@@ -744,9 +1483,8 @@
           applyBoneDeltaSafe('Spine', 0.04, -0.1, 0, a);
           applyBoneDeltaSafe('Chest', 0.04, -0.12, 0, a);
           applyBoneDeltaSafe('Head', -0.02, 0.18 + gazeX * 0.12, 0, a);
-          // yawY = +1.45 swings right T-pose arm DEAD-STRAIGHT FORWARD along +Z!
           applyBoneDeltaSafe('R_UpperArm', 0, 1.45, 0.08 + recoil, a, 'YXZ');
-          applyBoneDeltaSafe('R_LowerArm', 0, 0.08, recoil * 0.5, a, 'YXZ');
+          applyBoneDeltaSafe('R_LowerArm', 0, 1.45, 0.08 + recoil * 0.5, a, 'YXZ');
           applyBoneDeltaSafe('R_Hand', 0, 0, 0, a);
           applyBoneDeltaSafe('L_UpperArm', -0.35, 0, -armDrop + 0.18, a, 'XYZ');
           applyBoneDeltaSafe('L_LowerArm', -0.58, 0, 0, a, 'XYZ');
@@ -756,6 +1494,7 @@
           applyBoneDeltaSafe('R_LowerLeg', 0.12, 0, 0, a);
           applyFingers('R', 0.88, a);
           applyFingers('L', 0.25, a);
+          if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
           holder.position.y = 0;
         } else if (action === 'cute_work') {
           var sweep = Math.sin(t * 4.4);
@@ -767,134 +1506,153 @@
           applyBoneDeltaSafe('R_UpperArm', 0, 1.1 + sweep * 0.18, 0.65, a, 'YXZ');
           applyBoneDeltaSafe('L_LowerArm', 0, -1.35, -0.2, a, 'YXZ');
           applyBoneDeltaSafe('R_LowerArm', 0, 1.2, 0.45, a, 'YXZ');
-          applyBoneDeltaSafe('L_UpperLeg', 0, 0, 0.04, a);
-          applyBoneDeltaSafe('R_UpperLeg', 0, 0, -0.04, a);
-          applyBoneDeltaSafe('L_LowerLeg', 0.08, 0, 0, a);
-          applyBoneDeltaSafe('R_LowerLeg', 0.08, 0, 0, a);
+          resetStandingLegs(a, 0.04);
           applyFingers('L', 0.85, a);
           applyFingers('R', 0.9, a);
           broomProp.rotation.z = 0.22 + sweep * 0.24;
-          holder.position.y = 0;
-        } else if (action === 'wave') {
-          var wWave = Math.sin(t * 6.5);
-          applyBoneDeltaSafe('Hips', 0, 0.04, -0.03, a);
-          applyBoneDeltaSafe('Spine', 0.02 + breathe * 0.02, 0, 0, a);
-          applyBoneDeltaSafe('Chest', 0.03 + breathe * 0.025, 0, 0, a);
-          applyBoneDeltaSafe('Head', -0.02, gazeX * 0.2, 0.1 + wWave * 0.04, a);
-          applyBoneDeltaSafe('R_UpperArm', -0.22, 0.35, 0.55 + wWave * 0.12, a, 'YXZ');
-          applyBoneDeltaSafe('R_LowerArm', -0.4, 1.35 + wWave * 0.28, -0.35, a, 'YXZ');
-          applyBoneDeltaSafe('R_Hand', 0, 0, wWave * 0.22, a);
-          applyBoneDeltaSafe('L_UpperArm', -0.06, 0, -armDrop + breathe * 0.02, a, 'XYZ');
-          applyBoneDeltaSafe('L_LowerArm', -0.22, 0, 0, a, 'XYZ');
-          applyFingers('R', 0.05, a);
-          applyFingers('L', 0.18, a);
-          holder.position.y = 0;
-        } else if (action === 'nod') {
-          var nodAmt = Math.sin(t * 4.5);
-          applyBoneDeltaSafe('Hips', 0, 0, 0, a);
-          applyBoneDeltaSafe('Spine', 0.04 + breathe * 0.02, 0, 0, a);
-          applyBoneDeltaSafe('Chest', 0.05, 0, 0, a);
-          applyBoneDeltaSafe('Neck', 0.06 + nodAmt * 0.05, 0, 0, a);
-          applyBoneDeltaSafe('Head', 0.08 + nodAmt * 0.12, gazeX * 0.18, 0.04, a);
-          applyBoneDeltaSafe('L_UpperArm', -0.06, 0, -armDrop + 0.05, a, 'XYZ');
-          applyBoneDeltaSafe('R_UpperArm', -0.06, 0, armDrop - 0.05, a, 'XYZ');
-          applyBoneDeltaSafe('L_LowerArm', -0.28, 0, 0, a, 'XYZ');
-          applyBoneDeltaSafe('R_LowerArm', -0.28, 0, 0, a, 'XYZ');
-          holder.position.y = 0;
-        } else if (action === 'think') {
-          applyBoneDeltaSafe('Hips', 0, -0.06, 0, a);
-          applyBoneDeltaSafe('Spine', 0.04, 0.06, 0.03, a);
-          applyBoneDeltaSafe('Chest', 0.04, 0.06, 0, a);
-          applyBoneDeltaSafe('Head', -0.04, 0.14, -0.14 + Math.sin(t * 1.4) * 0.03, a);
-          applyBoneDeltaSafe('R_UpperArm', -0.28, 0.92, 0.42, a, 'YXZ');
-          applyBoneDeltaSafe('R_LowerArm', -0.32, 1.85, -0.45, a, 'YXZ');
-          applyBoneDeltaSafe('L_UpperArm', -0.08, 0, -armDrop + 0.12, a, 'XYZ');
-          applyBoneDeltaSafe('L_LowerArm', -0.36, 0, 0, a, 'XYZ');
-          applyFingers('R', 0.55, a);
-          holder.position.y = 0;
-        } else if (action === 'cheer') {
-          var cBounce = Math.abs(Math.sin(t * 5.2));
-          applyBoneDeltaSafe('Hips', -0.03, 0, Math.sin(t * 2.6) * 0.05, a);
-          applyBoneDeltaSafe('Spine', -0.04, 0, 0, a);
-          applyBoneDeltaSafe('Head', -0.08, gazeX * 0.18, Math.sin(t * 2.6) * 0.08, a);
-          applyBoneDeltaSafe('L_UpperArm', -0.25, 0, 0.65 + cBounce * 0.18, a, 'XYZ');
-          applyBoneDeltaSafe('R_UpperArm', -0.25, 0, -0.65 - cBounce * 0.18, a, 'XYZ');
-          applyBoneDeltaSafe('L_LowerArm', -0.25, 0, 0.25, a, 'XYZ');
-          applyBoneDeltaSafe('R_LowerArm', -0.25, 0, -0.25, a, 'XYZ');
-          applyFingers('L', 0.04, a);
-          applyFingers('R', 0.04, a);
-          holder.position.y = cBounce * 0.04;
-        } else if (action === 'shy' || action === 'shy_blush') {
-          var shySway = Math.sin(t * 1.9);
-          applyBoneDeltaSafe('Hips', 0.02, shySway * 0.05, 0, a);
-          applyBoneDeltaSafe('Spine', 0.06, 0, shySway * 0.03, a);
-          applyBoneDeltaSafe('Head', 0.12, -0.14 + shySway * 0.06, 0.16, a);
-          applyBoneDeltaSafe('L_UpperArm', -0.22, -0.75, -0.45, a, 'YXZ');
-          applyBoneDeltaSafe('R_UpperArm', -0.22, 0.75, 0.45, a, 'YXZ');
-          applyBoneDeltaSafe('L_LowerArm', -0.25, -1.45, -0.3, a, 'YXZ');
-          applyBoneDeltaSafe('R_LowerArm', -0.25, 1.45, 0.3, a, 'YXZ');
-          applyFingers('L', 0.25, a);
-          applyFingers('R', 0.25, a);
+          if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
           holder.position.y = 0;
         } else {
-          // smile / idle: natural relaxed arms lowered from T-pose + gentle wave
-          var wave = Math.sin(t * 1.4);
-          applyBoneDeltaSafe('Hips', 0, wave * 0.04, Math.sin(t * 0.9) * 0.025, a);
-          applyBoneDeltaSafe('Spine', breathe * 0.025, 0, -Math.sin(t * 0.9) * 0.02, a);
-          applyBoneDeltaSafe('Chest', breathe * 0.03, 0, 0, a);
-          applyBoneDeltaSafe('Neck', breathe * 0.015, 0, 0, a);
-          applyBoneDeltaSafe('Head', breathe * 0.025 + gazeY * 0.16 + lipLevel * 0.04 * Math.sin(t * 9), gazeX * 0.25 + Math.sin(t * 0.8) * 0.08, Math.sin(t * 1.1) * 0.06, a);
-          applyBoneDeltaSafe('L_UpperArm', -0.06, 0, -armDrop + breathe * 0.02, a, 'XYZ');
-          applyBoneDeltaSafe('R_UpperArm', -0.06, 0, armDrop - breathe * 0.02, a, 'XYZ');
-          applyBoneDeltaSafe('L_LowerArm', -0.22, 0, 0, a, 'XYZ');
-          applyBoneDeltaSafe('R_LowerArm', -0.22, 0, 0, a, 'XYZ');
-          applyBoneDeltaSafe('L_UpperLeg', 0, 0, 0.025, a);
-          applyBoneDeltaSafe('R_UpperLeg', 0, 0, -0.025, a);
-          applyBoneDeltaSafe('L_LowerLeg', 0.04, 0, 0, a);
-          applyBoneDeltaSafe('R_LowerLeg', 0.04, 0, 0, a);
-          applyFingers('L', 0.18, a);
-          applyFingers('R', 0.18, a);
+          // smile / nod / listening / natural conversational speaking
+          var isNod = action === 'nod';
+          var nodAmt = isNod ? Math.sin(t * 4.2) * 0.10 : 0;
+          var talkWave = talkingActive ? Math.sin(t * 3.1) : 0;
+          var talkLift = talkingActive ? (0.5 + 0.5 * Math.sin(t * 2.4)) : 0;
+          var sway = Math.sin(t * 1.15);
+
+          applyBoneDeltaSafe('Hips', 0, sway * 0.035, Math.sin(t * 0.85) * 0.022, a);
+          applyBoneDeltaSafe('Spine', breathe * 0.025, 0, -Math.sin(t * 0.85) * 0.018, a);
+          applyBoneDeltaSafe('Chest', breathe * 0.032, talkWave * 0.04, 0, a);
+          applyBoneDeltaSafe('Neck', breathe * 0.015 + nodAmt * 0.45, 0, 0, a);
+          applyBoneDeltaSafe(
+            'Head',
+            breathe * 0.025 + nodAmt + gazeY * 0.16 + lipLevel * 0.045 * Math.sin(t * 8.5),
+            gazeX * 0.22 + Math.sin(t * 0.78) * 0.07 + talkWave * 0.05,
+            Math.sin(t * 1.05) * 0.055 + (isNod ? 0.04 : 0),
+            a
+          );
+          if (talkingActive && videoCallMode) {
+            // Expressive conversational hands moving naturally while speaking
+            applyBoneDeltaSafe('R_UpperArm', 0, 0.72 + talkWave * 0.12, 0.85 - talkLift * 0.16, a, 'YXZ');
+            applyBoneDeltaSafe('R_LowerArm', 0, 1.78 - talkLift * 0.28, -0.32 + talkWave * 0.16, a, 'YXZ');
+            applyBoneDeltaSafe('L_UpperArm', 0, -0.58 - talkWave * 0.10, -1.02 + talkLift * 0.14, a, 'YXZ');
+            applyBoneDeltaSafe('L_LowerArm', 0, -1.55 + talkLift * 0.20, 0.24 - talkWave * 0.12, a, 'YXZ');
+            applyFingers('R', 0.12, a);
+            applyFingers('L', 0.14, a);
+          } else {
+            applyBoneDeltaSafe('L_UpperArm', -0.04, 0, -armDrop + breathe * 0.025, a, 'XYZ');
+            applyBoneDeltaSafe('R_UpperArm', -0.04, 0, armDrop - breathe * 0.025, a, 'XYZ');
+            applyBoneDeltaSafe('L_LowerArm', -0.18, -0.35, -armDrop, a, 'YXZ');
+            applyBoneDeltaSafe('R_LowerArm', -0.18, 0.35, armDrop, a, 'YXZ');
+            applyFingers('L', 0.18, a);
+            applyFingers('R', 0.18, a);
+          }
+          resetStandingLegs(a, 0.025);
           if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
           holder.position.y = 0;
         }
 
-        // Real-time 3D Lip-Sync on FaceMouth SkinnedMesh vertices (bind-pose safe)
-        if (mouthMesh) {
-          var mOpen = Math.max(0, Math.min(1, lipLevel));
-          var scaleY = 1 + mOpen * 1.65;
-          var scaleX = lipViseme === 2 ? (1 - mOpen * 0.25) : (lipViseme === 3 ? (1 + mOpen * 0.22) : (1 + mOpen * 0.08));
-          if (Math.abs(scaleX - mouthMesh.lastSx) > 0.015 || Math.abs(scaleY - mouthMesh.lastSy) > 0.015) {
-            var mArr = mouthMesh.attr.array;
-            var mOrig = mouthMesh.orig;
-            var mCx = mouthMesh.cx;
-            var mCy = mouthMesh.cy;
-            for (var vi = 0; vi < mArr.length; vi += 3) {
-              mArr[vi] = mCx + (mOrig[vi] - mCx) * scaleX;
-              mArr[vi + 1] = mCy + (mOrig[vi + 1] - mCy) * scaleY;
-            }
-            mouthMesh.attr.needsUpdate = true;
-            mouthMesh.lastSx = scaleX;
-            mouthMesh.lastSy = scaleY;
+        // Natural non-robotic blink cycle + wink/happy expressions
+        var blinkAmt = 0;
+        if (t >= nextBlinkAt) {
+          if (blinkStartedAt < 0) blinkStartedAt = t;
+          var bEl = t - blinkStartedAt;
+          if (bEl < 0.16) {
+            blinkAmt = bEl < 0.08 ? bEl / 0.08 : (0.16 - bEl) / 0.08;
+          } else {
+            blinkStartedAt = -1;
+            nextBlinkAt = t + 2.5 + Math.random() * 2.2;
           }
         }
 
-        // Real-time 3D Eye Blink & Expression (bind-pose safe)
-        if (eyeMeshes.length > 0) {
-          var blinkCycle = t % 3.8;
-          var isBlinking = blinkCycle > 3.64;
-          var eyeScaleY = isBlinking ? 0.12 : (expression === 'happy' ? 0.68 : expression === 'surprised' ? 1.18 : 1.0);
+        var isKissLips = action === 'flying_kiss' && ((t % 2.6) / 2.6) < 0.45;
+        var closeL = isSleep ? 0.94 : (expression === 'wink' || (expression === 'love' && isKissLips) ? 0.94 : blinkAmt);
+        var closeR = isSleep ? 0.94 : blinkAmt;
+
+        var mOpen = Math.max(0, Math.min(1, lipLevel));
+        if (expression === 'surprised' && mOpen < 0.2) mOpen = 0.45;
+        var vType = expression === 'surprised' ? 2 : lipViseme;
+
+        // VRM/glTF morph target path (for imported .vrm/.glb models)
+        if (morphMeshes.length > 0) {
+          applyMorphTargets(mOpen, vType, closeL, closeR, expression);
+        }
+
+        // Bind-pose safe lower-jaw lip-sync on FaceMouth vertices (anchors upper lip cleanly!)
+        if (mouthMesh && morphMeshes.length === 0) {
+          var scaleX = vType === 2 ? (1 - mOpen * 0.26) : (vType === 3 ? (1 + mOpen * 0.20) : (1 + mOpen * 0.08));
+          if (Math.abs(scaleX - mouthMesh.lastSx) > 0.015 || Math.abs(mOpen - mouthMesh.lastOpen) > 0.015 || vType !== mouthMesh.lastVis) {
+            var mArr = mouthMesh.attr.array;
+            var mOrig = mouthMesh.orig;
+            var mCx = mouthMesh.cx;
+            var mHinge = mouthMesh.hingeY;
+            var dropAmt = mOpen * (vType === 2 ? 0.022 : vType === 3 ? 0.014 : 0.024);
+            for (var vi = 0; vi < mArr.length; vi += 3) {
+              var oy = mOrig[vi + 1];
+              mArr[vi] = mCx + (mOrig[vi] - mCx) * scaleX;
+              if (oy < mHinge) {
+                var depth = Math.min(1, (mHinge - oy) / 0.012);
+                mArr[vi + 1] = oy - dropAmt * (0.45 + 0.55 * depth);
+              } else {
+                mArr[vi + 1] = oy + mOpen * 0.002;
+              }
+            }
+            mouthMesh.attr.needsUpdate = true;
+            mouthMesh.lastSx = scaleX;
+            mouthMesh.lastOpen = mOpen;
+            mouthMesh.lastVis = vType;
+          }
+        }
+
+        // Full eye blink & wink (ALL layers including FaceEyeline & EyeExtra!)
+        if (eyeMeshes.length > 0 && morphMeshes.length === 0) {
+          var exprScale = expression === 'happy' ? 0.78 : (expression === 'surprised' ? 1.15 : (expression === 'shy' ? 0.88 : 1.0));
+          var sL = Math.max(0.08, (1 - closeL * 0.90) * exprScale);
+          var sR = Math.max(0.08, (1 - closeR * 0.90) * exprScale);
           for (var em = 0; em < eyeMeshes.length; em++) {
             var eEntry = eyeMeshes[em];
-            if (Math.abs(eyeScaleY - eEntry.lastSy) > 0.02) {
+            if (Math.abs(sL - eEntry.lastSL) > 0.02 || Math.abs(sR - eEntry.lastSR) > 0.02) {
               var eArr = eEntry.attr.array;
               var eOrig = eEntry.orig;
-              var eCy = eEntry.cy;
+              var pivot = eEntry.closeY;
               for (var ei = 0; ei < eArr.length; ei += 3) {
-                eArr[ei + 1] = eCy + (eOrig[ei + 1] - eCy) * eyeScaleY;
+                var sUse = eOrig[ei] < eEntry.cx ? sL : sR;
+                eArr[ei + 1] = pivot + (eOrig[ei + 1] - pivot) * sUse;
               }
               eEntry.attr.needsUpdate = true;
-              eEntry.lastSy = eyeScaleY;
+              eEntry.lastSL = sL;
+              eEntry.lastSR = sR;
             }
+          }
+        }
+
+        // Subtle eyebrow expression (FaceBrow)
+        if (browMesh && morphMeshes.length === 0 && browMesh.lastExpr !== expression) {
+          var bArr = browMesh.attr.array;
+          var bOrig = browMesh.orig;
+          for (var bi = 0; bi < bArr.length; bi += 3) {
+            var isLeftSide = bOrig[bi] < browMesh.cx;
+            var dy = 0;
+            if (expression === 'surprised') dy = 0.008;
+            else if (expression === 'happy' || expression === 'love') dy = 0.003;
+            else if (expression === 'caring' || expression === 'shy') dy = 0.004 * (Math.abs(bOrig[bi] - browMesh.cx) < 0.045 ? 1 : -0.4);
+            else if (expression === 'thinking') dy = isLeftSide ? 0.005 : -0.002;
+            bArr[bi + 1] = bOrig[bi + 1] + dy;
+          }
+          browMesh.attr.needsUpdate = true;
+          browMesh.lastExpr = expression;
+        }
+
+        // Smooth 3D cheek blush fade
+        if (blushSprites.length > 0) {
+          var desiredBlush = (action === 'shy' || action === 'shy_blush' || expression === 'shy')
+            ? Math.max(blushTarget, 0.92)
+            : (action === 'flying_kiss' || expression === 'love')
+              ? Math.max(blushTarget, 0.78)
+              : blushTarget;
+          blushCurrent = snap ? desiredBlush : (blushCurrent + (desiredBlush - blushCurrent) * Math.min(1, dt * 5));
+          for (var bsi = 0; bsi < blushSprites.length; bsi++) {
+            blushSprites[bsi].material.opacity = Math.max(0, Math.min(0.95, blushCurrent * 0.72));
           }
         }
 
@@ -973,12 +1731,6 @@
       }
     }
 
-    function applyBoneDeltaSafe(name, px, py, pz, alpha, order) {
-      if (rig.bones[name]) {
-        applyWorldBoneDelta(name, px, py, pz, alpha, order);
-      }
-    }
-
     if (!isHidden) {
       if (reducedMotion) renderStaticOnce();
       else scheduleLoop();
@@ -987,6 +1739,10 @@
     return {
       setAction: function (nextAction) {
         action = nextAction || 'smile';
+        if (reducedMotion) renderStaticOnce();
+      },
+      setCharacter: function (charId) {
+        applyCharacterLook(charId);
         if (reducedMotion) renderStaticOnce();
       },
       setOutfit: function (outfitId) {
@@ -999,6 +1755,13 @@
       },
       setExpression: function (expr) {
         expression = expr || 'neutral';
+        if (reducedMotion) renderStaticOnce();
+      },
+      setBlush: function (amt) {
+        blushTarget = Math.max(0, Math.min(1, Number(amt) || 0));
+      },
+      setSpeaking: function (flag) {
+        isSpeaking = !!flag;
       },
       setFacing: function (nextFacing) {
         facing = nextFacing === -1 ? -1 : 1;
@@ -1022,8 +1785,7 @@
         if (disposed) return;
         width = Math.max(48, w);
         height = Math.max(48, h);
-        camera.aspect = width / Math.max(1, height);
-        camera.updateProjectionMatrix();
+        updateCameraFraming(width, height);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setSize(width, height);
         if (reducedMotion) renderStaticOnce();
@@ -1058,6 +1820,12 @@
             mixer = null;
           }
           renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
+          for (var dt = 0; dt < dynamicTextures.length; dt++) {
+            if (dynamicTextures[dt] && dynamicTextures[dt].dispose) dynamicTextures[dt].dispose();
+          }
+          dynamicTextures = [];
+          clothTexCache = {};
+          charTexCache = {};
           var mapKeys = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'alphaMap', 'aoMap', 'bumpMap', 'lightMap'];
           scene.traverse(function (obj) {
             if (obj.geometry && obj.geometry.dispose) obj.geometry.dispose();
@@ -1091,5 +1859,6 @@
     mount: mount,
     collectSkeletonRig: collectSkeletonRig,
     SOLVE_ORDER: SOLVE_ORDER,
+    CHARACTER_PRESETS: CHARACTER_PRESETS,
   };
 })();

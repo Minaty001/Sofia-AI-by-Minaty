@@ -127,49 +127,71 @@ const App = () => {
   });
   const [showMascotGallery, setShowMascotGallery] = useState(false);
   const [mascotEvent, setMascotEvent] = useState(null);
-  const [customModelUrl, setCustomModelUrl] = useState('');
-  const [customModelName, setCustomModelName] = useState('');
+  const [customModels, setCustomModels] = useState({});
+  const customModelsRef = useRef({});
+  customModelsRef.current = customModels;
+  const activeCustomModel = customModels[mascotCharacterId] || null;
+  const customModelUrl = (activeCustomModel && activeCustomModel.url) || '';
+  const customModelName = (activeCustomModel && activeCustomModel.name) || '';
 
-  // Auto-restore saved custom .glb/.vrm 3D model from IndexedDB on mount
+  // Auto-restore saved per-character custom .glb/.vrm 3D models from IndexedDB on mount
   useEffect(() => {
     let cancelled = false;
-    MascotAutoSave.loadCustomModel().then((rec) => {
-      if (cancelled || !rec || !rec.blob) return;
-      const url = URL.createObjectURL(rec.blob);
-      setCustomModelUrl((prev) => {
-        if (prev && prev !== url) try { URL.revokeObjectURL(prev); } catch (e) {}
-        return url;
+    const loader = MascotAutoSave.loadAllCustomModels
+      ? MascotAutoSave.loadAllCustomModels()
+      : MascotAutoSave.loadCustomModel().then((rec) => (rec ? { __global__: rec } : {}));
+    loader.then((records) => {
+      if (cancelled || !records) return;
+      const next = {};
+      let maxTs = 0;
+      Object.keys(records).forEach((key) => {
+        const rec = records[key];
+        if (!rec || !rec.blob) return;
+        const slot = key === '__global__' ? mascotCharacterId : key;
+        if (!next[slot]) {
+          next[slot] = { url: URL.createObjectURL(rec.blob), name: rec.name || 'Custom 3D Model' };
+        }
+        if (rec.savedAt) maxTs = Math.max(maxTs, Number(rec.savedAt) || 0);
       });
-      setCustomModelName(rec.name || 'Custom 3D Model');
-      if (rec.savedAt) setMascotAutoSavedAt((t) => Math.max(t, Number(rec.savedAt) || 0));
+      if (Object.keys(next).length > 0) setCustomModels(next);
+      if (maxTs > 0) setMascotAutoSavedAt((t) => Math.max(t, maxTs));
     });
     return () => { cancelled = true; };
   }, []);
 
-  const handleImportMascotModel = useCallback((file) => {
+  const handleImportMascotModel = useCallback((file, targetCharId) => {
+    const slot = (targetCharId && ANIME_MASCOT_CHARACTERS.some((c) => c.id === targetCharId))
+      ? targetCharId
+      : mascotCharacterId;
     const modelName = file.name || 'Custom 3D Model';
-    setCustomModelUrl((prev) => {
-      if (prev) try { URL.revokeObjectURL(prev); } catch (e) {}
-      return URL.createObjectURL(file);
+    const nextUrl = URL.createObjectURL(file);
+    setCustomModels((prev) => {
+      const old = prev[slot];
+      if (old && old.url) try { URL.revokeObjectURL(old.url); } catch (e) {}
+      return { ...prev, [slot]: { url: nextUrl, name: modelName } };
     });
-    setCustomModelName(modelName);
+    setMascotCharacterId(slot);
     setMascotEnabled(true);
-    MascotAutoSave.saveCustomModel(file).then((ok) => {
+    MascotAutoSave.saveCustomModel(file, slot).then((ok) => {
       const ts = MascotAutoSave.saveState({ customModelName: ok ? modelName : '' });
       if (ts) setMascotAutoSavedAt(ts);
     });
-  }, []);
+  }, [mascotCharacterId]);
 
-  const handleClearMascotModel = useCallback(() => {
-    setCustomModelUrl((prev) => {
-      if (prev) try { URL.revokeObjectURL(prev); } catch (e) {}
-      return '';
+  const handleClearMascotModel = useCallback((targetCharId) => {
+    const slot = targetCharId || mascotCharacterId;
+    setCustomModels((prev) => {
+      const old = prev[slot];
+      if (old && old.url) try { URL.revokeObjectURL(old.url); } catch (e) {}
+      const next = { ...prev };
+      delete next[slot];
+      return next;
     });
-    setCustomModelName('');
-    MascotAutoSave.clearCustomModel();
+    MascotAutoSave.clearCustomModel(slot);
+    if (slot === mascotCharacterId) MascotAutoSave.clearCustomModel();
     const ts = MascotAutoSave.saveState({ customModelName: '' });
     if (ts) setMascotAutoSavedAt(ts);
-  }, []);
+  }, [mascotCharacterId]);
 
   const handleAutoSaveMascotPos = useCallback((pos) => {
     mascotSavedPosRef.current = pos;
@@ -184,8 +206,10 @@ const App = () => {
   }, []);
 
   useEffect(() => () => {
-    if (customModelUrl) try { URL.revokeObjectURL(customModelUrl); } catch (e) {}
-  }, [customModelUrl]);
+    Object.values(customModelsRef.current || {}).forEach((entry) => {
+      if (entry && entry.url) try { URL.revokeObjectURL(entry.url); } catch (e) {}
+    });
+  }, []);
 
   const onToggleMascot = useCallback(() => {
     setMascotEnabled((v) => !v);
@@ -193,10 +217,9 @@ const App = () => {
 
   const onChangeMascotCharacter = useCallback((id) => {
     const safeId = ANIME_MASCOT_CHARACTERS.some((c) => c.id === id) ? id : 'sofia';
-    handleClearMascotModel();
     setMascotCharacterId(safeId);
     setMascotEnabled(true);
-  }, [handleClearMascotModel]);
+  }, []);
 
   const handleUploadMascotImage = useCallback((charId, dataUrl) => {
     setCustomMascotImages((prev) => {
@@ -2749,6 +2772,7 @@ const App = () => {
         companionName={companionName}
         mascotCharacterId={mascotCharacterId}
         videoCallOutfitId={videoCallOutfitId}
+        customModelUrl={customModelUrl}
         onChangeMascotCharacter={onChangeMascotCharacter}
         onChangeVideoCallOutfit={onChangeVideoCallOutfit}
         moodVal={moodVal}

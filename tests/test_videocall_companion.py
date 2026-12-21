@@ -77,13 +77,63 @@ class VideoCallCompanionTestCase(unittest.TestCase):
 
         with open(os.path.join(REPO_ROOT, "mascot_3d.js"), "r", encoding="utf-8") as f:
             m3d = f.read()
-        for api_name in ("videoCallMode", "setOutfit", "setLipSync", "setExpression"):
-            self.assertIn(api_name, m3d)
+        for api_name in (
+            "videoCallMode",
+            "setCharacter",
+            "setOutfit",
+            "setLipSync",
+            "setExpression",
+            "setBlush",
+            "setSpeaking",
+            "CHARACTER_PRESETS",
+            "createAnimeIrisTexture",
+            "createAnimeHairTexture",
+            "createTintedClothTexture",
+            "FaceEyeline",
+            "EyeExtra",
+            "FaceBrow",
+            "hingeY",
+        ):
+            self.assertIn(api_name, m3d, f"{api_name} missing from mascot_3d.js")
+
+        # All 4 video call characters use live 3D mode with 6 outfits by default
+        with open(os.path.join(REPO_ROOT, "ui", "videoCompanion.jsx"), "r", encoding="utf-8") as f:
+            vc = f.read()
+        for token in ("gazeRef", "setCharacter", "setBlush", "setSpeaking", "onError", "setWebglFailed", "docHidden"):
+            self.assertIn(token, vc, f"{token} missing from ui/videoCompanion.jsx")
+
+        # Regression: ensure manifest skinHex for Hanabi matches pale cheek instead of dark salmon
+        with open(os.path.join(REPO_ROOT, "assets", "videocall", "manifest.json"), "r", encoding="utf-8") as f:
+            manifest = json.load(f)
+        h_hex = manifest["characters"]["hanabi"]["casual"]["landmarks"]["skinHex"].lstrip("#")
+        h_r = int(h_hex[0:2], 16)
+        self.assertGreaterEqual(h_r, 240, f"Hanabi skinHex too dark: #{h_hex}")
 
         with open(os.path.join(REPO_ROOT, "local_tts.js"), "r", encoding="utf-8") as f:
             tts = f.read()
         self.assertIn("__SofiaSpeechBus", tts)
         self.assertIn("synthesizeToWavWithEnvelope", tts)
+
+        # Regression: brain_learner handles bare relative path safely
+        import brain_learner as bl_mod
+        with tempfile.TemporaryDirectory() as tmp:
+            orig = os.getcwd()
+            os.chdir(tmp)
+            try:
+                sc = bl_mod.SleepConsolidator(path="brain_state.json")
+                sc.record_episode(
+                    user_text="hello", ai_reply="hey!", intent="greeting",
+                    valence=0.3, arousal=0.2, is_hinglish=False, mod="pyaari", gender="girlfriend",
+                )
+                sc.record_episode(
+                    user_text="having chai", ai_reply="nice!", intent="default",
+                    valence=0.4, arousal=0.2, is_hinglish=True, mod="pyaari", gender="girlfriend",
+                )
+                res = sc.consolidate()
+                self.assertIn(res["status"], ("consolidated", "idle_noop"))
+                self.assertTrue(os.path.exists(os.path.join(tmp, "structured_memories.json")))
+            finally:
+                os.chdir(orig)
 
 
 if __name__ == "__main__":

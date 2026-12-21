@@ -620,7 +620,7 @@ class SleepConsolidator:
         summaries = self._summarize_episodes(episodes, pending_indices)
         if summaries:
             try:
-                sm = StructuredMemory(path=os.path.dirname(self.path) + "/structured_memories.json")
+                sm = StructuredMemory(path=os.path.join(os.path.dirname(os.path.abspath(self.path)), "structured_memories.json"))
                 for s in summaries:
                     sm.add_memory(
                         fact=s,

@@ -81,7 +81,7 @@ def main():
     with open("scripts/hinglish_prior.json", "w") as f:
         json.dump(result, f, indent=2)
 
-    print(f"\nSaved to scripts/hinglish_prior.json")
+    print("\nSaved to scripts/hinglish_prior.json")
     print("\nApply in brain_learner.py:")
     print(f"  'hinglish_affinity': {prior},  # was 0.50")
 

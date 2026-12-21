@@ -29,8 +29,8 @@
             0.578,
             0.32
           ],
-          "skinHex": "#fee4cd",
-          "shadowHex": "#e4c2af",
+          "skinHex": "#fcd4bb",
+          "shadowHex": "#e2b29d",
           "lipHex": "#d97a7c"
         }
       },
@@ -62,8 +62,8 @@
             0.578,
             0.32
           ],
-          "skinHex": "#fde2cb",
-          "shadowHex": "#e3c0ad",
+          "skinHex": "#fed3b8",
+          "shadowHex": "#e4b19a",
           "lipHex": "#d97a7c"
         }
       },
@@ -95,8 +95,8 @@
             0.578,
             0.32
           ],
-          "skinHex": "#fee2cb",
-          "shadowHex": "#e4c0ad",
+          "skinHex": "#fed3bb",
+          "shadowHex": "#e4b19d",
           "lipHex": "#d97a7c"
         }
       },
@@ -128,8 +128,8 @@
             0.578,
             0.32
           ],
-          "skinHex": "#fee4cd",
-          "shadowHex": "#e4c2af",
+          "skinHex": "#fed3ba",
+          "shadowHex": "#e4b19c",
           "lipHex": "#d97a7c"
         }
       },
@@ -161,8 +161,8 @@
             0.578,
             0.32
           ],
-          "skinHex": "#fce3cb",
-          "shadowHex": "#e2c1ad",
+          "skinHex": "#fdd4bb",
+          "shadowHex": "#e3b29d",
           "lipHex": "#d97a7c"
         }
       },
@@ -194,8 +194,8 @@
             0.578,
             0.32
           ],
-          "skinHex": "#fce3cb",
-          "shadowHex": "#e2c1ad",
+          "skinHex": "#fdd4bb",
+          "shadowHex": "#e3b29d",
           "lipHex": "#d97a7c"
         }
       }
@@ -229,8 +229,8 @@
             0.59,
             0.272
           ],
-          "skinHex": "#fbe7d3",
-          "shadowHex": "#e1c5b5",
+          "skinHex": "#fbd9c4",
+          "shadowHex": "#e1b7a6",
           "lipHex": "#d47d86"
         }
       },
@@ -262,8 +262,8 @@
             0.59,
             0.272
           ],
-          "skinHex": "#fce9d6",
-          "shadowHex": "#e2c7b8",
+          "skinHex": "#fadac6",
+          "shadowHex": "#e0b8a8",
           "lipHex": "#d47d86"
         }
       },
@@ -295,8 +295,8 @@
             0.59,
             0.272
           ],
-          "skinHex": "#fde7d5",
-          "shadowHex": "#e3c5b7",
+          "skinHex": "#fadac8",
+          "shadowHex": "#e0b8aa",
           "lipHex": "#d47d86"
         }
       },
@@ -328,8 +328,8 @@
             0.59,
             0.272
           ],
-          "skinHex": "#fce8d7",
-          "shadowHex": "#e2c6b9",
+          "skinHex": "#fbdac6",
+          "shadowHex": "#e1b8a8",
           "lipHex": "#d47d86"
         }
       }
@@ -341,31 +341,31 @@
         "height": 640,
         "landmarks": {
           "leftEye": [
-            0.5,
-            0.228
+            0.429,
+            0.261
           ],
           "rightEye": [
-            0.623,
-            0.236
+            0.57,
+            0.258
           ],
-          "eyeW": 0.052,
-          "eyeH": 0.032,
+          "eyeW": 0.072,
+          "eyeH": 0.044,
           "mouth": [
-            0.548,
-            0.322
+            0.499,
+            0.341
           ],
           "mouthW": 0.056,
           "leftBlush": [
-            0.488,
-            0.276
+            0.417,
+            0.299
           ],
           "rightBlush": [
-            0.622,
-            0.28
+            0.582,
+            0.297
           ],
-          "skinHex": "#ebac9a",
-          "shadowHex": "#d18a7c",
-          "lipHex": "#cc5a52"
+          "skinHex": "#f8cdb9",
+          "shadowHex": "#e0af9f",
+          "lipHex": "#d68282"
         }
       },
       "office_suit": {
@@ -374,31 +374,31 @@
         "height": 640,
         "landmarks": {
           "leftEye": [
-            0.5,
-            0.228
+            0.429,
+            0.261
           ],
           "rightEye": [
-            0.623,
-            0.236
+            0.57,
+            0.258
           ],
-          "eyeW": 0.052,
-          "eyeH": 0.032,
+          "eyeW": 0.072,
+          "eyeH": 0.044,
           "mouth": [
-            0.548,
-            0.322
+            0.499,
+            0.341
           ],
           "mouthW": 0.056,
           "leftBlush": [
-            0.488,
-            0.276
+            0.417,
+            0.299
           ],
           "rightBlush": [
-            0.622,
-            0.28
+            0.582,
+            0.297
           ],
-          "skinHex": "#e8ac99",
-          "shadowHex": "#ce8a7b",
-          "lipHex": "#cc5a52"
+          "skinHex": "#f8cdb9",
+          "shadowHex": "#e0af9f",
+          "lipHex": "#d68282"
         }
       },
       "formal_dress": {
@@ -407,31 +407,31 @@
         "height": 640,
         "landmarks": {
           "leftEye": [
-            0.5,
-            0.228
+            0.429,
+            0.261
           ],
           "rightEye": [
-            0.623,
-            0.236
+            0.57,
+            0.258
           ],
-          "eyeW": 0.052,
-          "eyeH": 0.032,
+          "eyeW": 0.072,
+          "eyeH": 0.044,
           "mouth": [
-            0.548,
-            0.322
+            0.499,
+            0.341
           ],
           "mouthW": 0.056,
           "leftBlush": [
-            0.488,
-            0.276
+            0.417,
+            0.299
           ],
           "rightBlush": [
-            0.622,
-            0.28
+            0.582,
+            0.297
           ],
-          "skinHex": "#ebac9a",
-          "shadowHex": "#d18a7c",
-          "lipHex": "#cc5a52"
+          "skinHex": "#f8cdb9",
+          "shadowHex": "#e0af9f",
+          "lipHex": "#d68282"
         }
       },
       "nighty": {
@@ -440,31 +440,31 @@
         "height": 640,
         "landmarks": {
           "leftEye": [
-            0.5,
-            0.228
+            0.429,
+            0.261
           ],
           "rightEye": [
-            0.623,
-            0.236
+            0.57,
+            0.258
           ],
-          "eyeW": 0.052,
-          "eyeH": 0.032,
+          "eyeW": 0.072,
+          "eyeH": 0.044,
           "mouth": [
-            0.548,
-            0.322
+            0.499,
+            0.341
           ],
           "mouthW": 0.056,
           "leftBlush": [
-            0.488,
-            0.276
+            0.417,
+            0.299
           ],
           "rightBlush": [
-            0.622,
-            0.28
+            0.582,
+            0.297
           ],
-          "skinHex": "#e8ad9a",
-          "shadowHex": "#ce8b7c",
-          "lipHex": "#cc5a52"
+          "skinHex": "#f8cdb9",
+          "shadowHex": "#e0af9f",
+          "lipHex": "#d68282"
         }
       },
       "swimsuit": {
@@ -473,31 +473,31 @@
         "height": 640,
         "landmarks": {
           "leftEye": [
-            0.5,
-            0.228
+            0.429,
+            0.261
           ],
           "rightEye": [
-            0.623,
-            0.236
+            0.57,
+            0.258
           ],
-          "eyeW": 0.052,
-          "eyeH": 0.032,
+          "eyeW": 0.072,
+          "eyeH": 0.044,
           "mouth": [
-            0.548,
-            0.322
+            0.499,
+            0.341
           ],
           "mouthW": 0.056,
           "leftBlush": [
-            0.488,
-            0.276
+            0.417,
+            0.299
           ],
           "rightBlush": [
-            0.622,
-            0.28
+            0.582,
+            0.297
           ],
-          "skinHex": "#e8ad97",
-          "shadowHex": "#ce8b79",
-          "lipHex": "#cc5a52"
+          "skinHex": "#f8cdb9",
+          "shadowHex": "#e0af9f",
+          "lipHex": "#d68282"
         }
       },
       "sports_dress": {
@@ -506,31 +506,31 @@
         "height": 640,
         "landmarks": {
           "leftEye": [
-            0.5,
-            0.228
+            0.429,
+            0.261
           ],
           "rightEye": [
-            0.623,
-            0.236
+            0.57,
+            0.258
           ],
-          "eyeW": 0.052,
-          "eyeH": 0.032,
+          "eyeW": 0.072,
+          "eyeH": 0.044,
           "mouth": [
-            0.548,
-            0.322
+            0.499,
+            0.341
           ],
           "mouthW": 0.056,
           "leftBlush": [
-            0.488,
-            0.276
+            0.417,
+            0.299
           ],
           "rightBlush": [
-            0.622,
-            0.28
+            0.582,
+            0.297
           ],
-          "skinHex": "#e9ae99",
-          "shadowHex": "#cf8c7b",
-          "lipHex": "#cc5a52"
+          "skinHex": "#f8cdb9",
+          "shadowHex": "#e0af9f",
+          "lipHex": "#d68282"
         }
       }
     }

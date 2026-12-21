@@ -1388,8 +1388,6 @@ async def _process_chat_inner(req: ChatRequest, text: str):
                         min_score=0.08,
                     )
                     if rag_results:
-                        # Store RAG results for potential use in synthesis
-                        state_snapshot["_rag_memories"] = rag_results
                         rag_parts = []
                         for m in rag_results:
                             rag_parts.append(f"- {m['fact']} (confidence {m['confidence']}, relevance {m['relevance_score']})")
@@ -2595,8 +2593,6 @@ async def _synthesize_rag_answer(
     cfg = _resolve_provider_config(active_provider)
     
     # Build synthesis prompt
-    gender_mode = state.get("gender_mode", "girlfriend")
-    mod = state.get("mod", "pyaari")
     companion_name = companion_profile.get("name", "Sofia")
     
     synthesis_prompt = f"""You are {companion_name}, an AI companion answering a question using personal memories.

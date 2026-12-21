@@ -181,8 +181,9 @@ class MascotAssetsAndEndpointsTestCase(unittest.TestCase):
             app_src = f.read()
         for token in (
             "MascotAutoSave.loadState()",
+            "MascotAutoSave.loadAllCustomModels",
             "MascotAutoSave.loadCustomModel()",
-            "MascotAutoSave.saveCustomModel(file)",
+            "MascotAutoSave.saveCustomModel(file, slot)",
             "MascotAutoSave.clearCustomModel()",
             "MascotAutoSave.saveState(",
             "onAutoSavePos={handleAutoSaveMascotPos}",

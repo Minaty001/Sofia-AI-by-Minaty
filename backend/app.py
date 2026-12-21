@@ -19,7 +19,7 @@ import time
 from typing import Optional
 
 import httpx
-from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 
 # Add project root to path for shared module imports (brain, memory, harness, emotion)
 import sys as _sys
@@ -51,7 +51,6 @@ from datacenter.database import init_db, close_db, get_db
 from datacenter.redis_client import close_redis
 from datacenter.middleware.threat_middleware import ThreatDetectionMiddleware
 from datacenter.middleware.rate_limit import RateLimitMiddleware, DEFAULT_ENDPOINT_LIMITS
-from datacenter.middleware.auth_middleware import get_api_key, verify_admin_token
 from datacenter.analytics.router import router as analytics_router
 from datacenter.admin.router import router as admin_router
 from datacenter.analytics.service import AnalyticsService
@@ -136,7 +135,7 @@ def _save_dotenv(updates: dict, path: str = DOTENV_PATH):
             return
     for k, v in clean_updates.items():
         if k not in seen:
-            lines.append(f"{k}{v}\n")
+            lines.append(f"{k}={v}\n")
     try:
         with open(path, "w", encoding="utf-8") as f:
             f.writelines(lines)
@@ -381,6 +380,7 @@ async def _idle_sleep_worker():
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    global _sleep_task
     # Startup
     await init_db()
     logger.info("Database initialized")
@@ -1769,7 +1769,7 @@ async def _process_chat_inner(req: ChatRequest, text: str):
         # Log analytics (non-blocking)
         try:
             async with get_db() as db:
-                analytics = AnalyticsService(db)
+                AnalyticsService(db)
                 # This would be called with proper user_id/session_id in production
                 pass
         except Exception:

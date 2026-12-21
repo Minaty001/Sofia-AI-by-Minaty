@@ -659,6 +659,9 @@ const useCallSession = ({
     const finishAllSpeech = () => {
       if (speechGenRef.current !== myGen) return;
       stopBargeInMonitor();
+      if (typeof window !== 'undefined' && window.__SofiaSpeechBus && window.__SofiaSpeechBus.source === 'fallback_tts') {
+        window.__SofiaSpeechBus = { active: false, source: 'none', getLevel: () => 0, getViseme: () => 0 };
+      }
       if (ttsSafetyTimerRef.current) {
         clearTimeout(ttsSafetyTimerRef.current);
         ttsSafetyTimerRef.current = null;
