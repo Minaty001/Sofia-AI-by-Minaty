@@ -99,6 +99,20 @@ function _hexToRgba(hex, alpha) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
+function getCallTimeMood(date = new Date()) {
+  const hour = date.getHours();
+  if (hour >= 5 && hour < 11) {
+    return { id: 'morning', label: 'Morning', icon: '☀️', accent: '#FBBF77', background: 'linear-gradient(180deg, #F4C99F 0%, #9BB6C8 43%, #263B52 100%)' };
+  }
+  if (hour >= 11 && hour < 17) {
+    return { id: 'day', label: 'Daylight', icon: '🌤️', accent: '#7DD3FC', background: 'linear-gradient(180deg, #73B7DE 0%, #B6D1D6 46%, #29475B 100%)' };
+  }
+  if (hour >= 17 && hour < 20) {
+    return { id: 'evening', label: 'Evening', icon: '🌇', accent: '#F59E8B', background: 'linear-gradient(180deg, #C27A79 0%, #63536F 48%, #18283D 100%)' };
+  }
+  return { id: 'night', label: 'Night', icon: '🌙', accent: '#818CF8', background: 'linear-gradient(180deg, #111A36 0%, #25294D 48%, #09131F 100%)' };
+}
+
 function detectCallReaction({ companionLine = '', liveTranscript = '', callPhase = 'listening', callStatus = 'Connected', moodVal = 0, ferResult = null }) {
   const txt = `${String(companionLine || '')} ${callPhase === 'thinking' ? String(liveTranscript || '') : ''}`.toLowerCase();
   if (callStatus !== 'Connected') {
@@ -127,9 +141,9 @@ function detectCallReaction({ companionLine = '', liveTranscript = '', callPhase
   }
   if (callPhase === 'listening') {
     const ferEmo = ferResult && ferResult.emotion ? String(ferResult.emotion).toLowerCase() : '';
-    if (ferEmo === 'happy') return { emotion: 'happy', gesture: 'nod', blush: 0.4, label: 'Smiling with you' };
-    if (ferEmo === 'sad' || ferEmo === 'tired') return { emotion: 'caring', gesture: 'nod', blush: 0.2, label: 'Listening gently' };
-    return { emotion: 'neutral', gesture: 'nod', blush: 0.22, label: 'Listening...' };
+    if (ferEmo === 'happy') return { emotion: 'happy', gesture: 'listen', blush: 0.4, label: 'Smiling with you' };
+    if (ferEmo === 'sad' || ferEmo === 'tired') return { emotion: 'caring', gesture: 'listen', blush: 0.2, label: 'Listening gently' };
+    return { emotion: 'neutral', gesture: 'listen', blush: 0.22, label: 'Listening...' };
   }
   if (moodVal >= 2) {
     return { emotion: 'happy', gesture: 'smile', blush: 0.45, label: 'Happy' };
@@ -324,6 +338,7 @@ const VideoCallCompanionStage = memo(({
   const [modelLoaded, setModelLoaded] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
   const [docHidden, setDocHidden] = useState(() => (typeof document !== 'undefined' ? !!document.hidden : false));
+  const [timeMood, setTimeMood] = useState(() => getCallTimeMood());
 
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
@@ -335,6 +350,7 @@ const VideoCallCompanionStage = memo(({
   const tapTimerRef = useRef(null);
   const tapCycleRef = useRef(0);
   const smoothedLipRef = useRef(0);
+  const lastLipTickRef = useRef(0);
   const blinkStateRef = useRef({ nextAt: 2200, startedAt: 0 });
   const latestStateRef = useRef({
     gesture: 'smile',
@@ -354,10 +370,20 @@ const VideoCallCompanionStage = memo(({
   }, []);
 
   useEffect(() => {
-    if (typeof document === 'undefined') return undefined;
-    const onVis = () => setDocHidden(!!document.hidden);
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
+    const refreshTimeMood = () => setTimeMood(getCallTimeMood());
+    refreshTimeMood();
+    const timer = setInterval(refreshTimeMood, 60000);
+    let onVis = null;
+    if (typeof document !== 'undefined') {
+      onVis = () => setDocHidden(!!document.hidden);
+      document.addEventListener('visibilitychange', onVis);
+    }
+    return () => {
+      clearInterval(timer);
+      if (onVis && typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVis);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -397,7 +423,7 @@ const VideoCallCompanionStage = memo(({
   );
 
   const activeOutfitEntry = manifestOutfits && manifestOutfits[activeOutfitId] ? manifestOutfits[activeOutfitId] : null;
-  const portraitUrl = activeOutfitEntry ? activeOutfitEntry.url : `assets/videocall/${charMeta.id}/${activeOutfitId}.webp`;
+  const portraitUrl = activeOutfitEntry ? activeOutfitEntry.url : `assets/videocall/${charMeta.id === 'vivy' ? 'sofia' : charMeta.id}/${activeOutfitId}.webp`;
   const landmarks = (activeOutfitEntry && activeOutfitEntry.landmarks) || defaultCfg.landmarks || null;
 
   const autoReaction = useMemo(
@@ -405,7 +431,11 @@ const VideoCallCompanionStage = memo(({
     [companionLine, liveTranscript, callPhase, callStatus, moodVal, ferResult]
   );
 
-  const activeGesture = manualGesture || autoReaction.gesture;
+  const activeGesture = manualGesture || (
+    callPhase === 'speaking' && ['smile', 'nod', 'listen'].includes(autoReaction.gesture)
+      ? 'talk'
+      : autoReaction.gesture
+  );
   const activeEmotion = manualGesture === 'flying_kiss'
     ? 'love'
     : manualGesture === 'shy_blush'
@@ -531,23 +561,27 @@ const VideoCallCompanionStage = memo(({
     if (docHidden) return undefined;
     let rafId = 0;
     const startTs = performance.now();
+    lastLipTickRef.current = startTs;
 
     const tick = (now) => {
       const t = (now - startTs) / 1000;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastLipTickRef.current) / 1000));
+      lastLipTickRef.current = now;
       const bus = typeof window !== 'undefined' ? window.__SofiaSpeechBus : null;
       let targetLip = 0;
       let viseme = 0;
       if (callPhase === 'speaking') {
         if (bus && bus.active && typeof bus.getLevel === 'function') {
-          targetLip = bus.getLevel();
-          viseme = typeof bus.getViseme === 'function' ? bus.getViseme() : 1;
+          targetLip = Math.max(0, Math.min(1, Number(bus.getLevel()) || 0));
+          viseme = typeof bus.getViseme === 'function' ? (Number(bus.getViseme()) || 0) : 1;
         } else {
           targetLip = Math.max(0, 0.35 + 0.42 * Math.sin(t * 14.2) * Math.cos(t * 5.7));
           viseme = (Math.floor(t * 7) % 3) + 1;
         }
       }
-      smoothedLipRef.current += (targetLip - smoothedLipRef.current) * 0.45;
-      if (smoothedLipRef.current < 0.015) smoothedLipRef.current = 0;
+      const lipSmoothing = 1 - Math.exp(-dt / 0.075);
+      smoothedLipRef.current += (targetLip - smoothedLipRef.current) * lipSmoothing;
+      if (smoothedLipRef.current < 0.012) smoothedLipRef.current = 0;
 
       const g = gazeRef.current;
 
@@ -650,11 +684,13 @@ const VideoCallCompanionStage = memo(({
       onTouchMove={handlePointerMove}
       onMouseLeave={() => { gazeRef.current.x = 0; gazeRef.current.y = 0; }}
       className={`relative w-full h-full flex flex-col items-center justify-end overflow-hidden bg-gradient-to-b ${outfitMeta.backdrop} select-none`}
+      data-time-of-day={timeMood.id}
+      style={{ backgroundImage: timeMood.background, backgroundColor: '#0B141A' }}
     >
       {/* Ambient Studio Rim Glow */}
       <div
         className="pointer-events-none absolute inset-x-0 top-12 mx-auto w-72 h-72 rounded-full blur-3xl opacity-35 transition-colors duration-500"
-        style={{ background: outfitMeta.accent }}
+        style={{ background: timeMood.accent, opacity: 0.24 }}
         aria-hidden="true"
       />
 
@@ -664,6 +700,8 @@ const VideoCallCompanionStage = memo(({
         <span>{charMeta.name.split(' ')[0]} · {outfitMeta.label}{use3D ? ' · 3D' : ''}</span>
         <span className="text-white/60">·</span>
         <span className="text-emerald-300">{autoReaction.label}</span>
+        <span className="text-white/60">·</span>
+        <span className="text-white/75">{timeMood.icon} {timeMood.label}</span>
       </div>
 
       {/* Interactive Live Character Viewport */}

@@ -897,14 +897,18 @@
               return env[idx] || 0;
             },
             getViseme: () => {
-              if (!_activeAudio || _activeAudio.paused || _activeAudio.ended) return 0;
+              if (!_activeAudio || _activeAudio.paused || _activeAudio.ended || !cleanText.length) return 0;
               const t = _activeAudio.currentTime || 0;
               const idx = Math.min(env.length - 1, Math.max(0, Math.floor(t * fps)));
               const lvl = env[idx] || 0;
-              if (lvl < 0.08) return 0;
-              const ch = cleanText.charAt(Math.floor(t * 11) % Math.max(1, cleanText.length)).toLowerCase();
-              if (ch === 'o' || ch === 'u' || ch === 'w') return 2;
-              if (ch === 'e' || ch === 'i' || ch === 'y') return 3;
+              if (lvl < 0.075) return 0;
+              const duration = Number(_activeAudio.duration) || Math.max(0.1, env.length / fps);
+              const charIndex = Math.min(cleanText.length - 1, Math.floor((t / duration) * cleanText.length));
+              const ch = cleanText.charAt(charIndex).toLowerCase();
+              // Closed-lip consonants and pauses; rounded O/U; wide E/I; open A and other vowels.
+              if (/[\s.,!?;:]/.test(ch) || /[mbp]/.test(ch)) return 0;
+              if (/[ouw]/.test(ch)) return 2;
+              if (/[eiy]/.test(ch)) return 3;
               return 1;
             },
           };

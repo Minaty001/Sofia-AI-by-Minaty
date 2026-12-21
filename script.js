@@ -2872,7 +2872,7 @@ var useCallSession = function useCallSession(_ref7) {
         var lang = speechLangRef.current || 'en-IN';
         var activateFallbackBus = function activateFallbackBus(spokenStr) {
           var startedAt = performance.now();
-          var activeWordIdx = 0;
+          var activeWordIdx = -1;
           var clean = String(spokenStr || '');
           var estMs = Math.max(1200, clean.split(/\s+/).length * 380);
           if (typeof window !== 'undefined') {
@@ -2885,18 +2885,25 @@ var useCallSession = function useCallSession(_ref7) {
               },
               getLevel: function getLevel() {
                 var dt = performance.now() - startedAt;
-                if (dt > estMs + 1500) return 0;
-                var s = dt / 1000;
-                var syllable = 0.5 + 0.5 * Math.sin(s * 18.5) * Math.cos(s * 7.2);
-                var cadencePause = Math.sin(s * 2.8) > -0.78 ? 1 : 0.12;
-                return Math.max(0.05, Math.min(1, syllable * cadencePause));
+                if (dt > estMs + 1500 || !clean.length) return 0;
+                var estimatedIndex = Math.min(clean.length - 1, Math.floor(dt / estMs * clean.length));
+                var pos = activeWordIdx >= 0 ? Math.min(clean.length - 1, activeWordIdx) : estimatedIndex;
+                var ch = clean.charAt(pos).toLowerCase();
+                if (/[\s.,!?;:]/.test(ch) || /[mbp]/.test(ch)) return 0;
+                var phase = dt % 190 / 190;
+                var syllablePulse = Math.sin(Math.PI * phase);
+                var baseOpen = /[aeiou]/.test(ch) ? 0.38 : 0.16;
+                return Math.max(0, Math.min(0.86, baseOpen + syllablePulse * (/[aeiou]/.test(ch) ? 0.46 : 0.22)));
               },
               getViseme: function getViseme() {
+                if (!clean.length) return 0;
                 var dt = performance.now() - startedAt;
-                var pos = (activeWordIdx + Math.floor(dt / 120)) % Math.max(1, clean.length);
+                var estimatedIndex = Math.min(clean.length - 1, Math.floor(dt / estMs * clean.length));
+                var pos = activeWordIdx >= 0 ? Math.min(clean.length - 1, activeWordIdx) : estimatedIndex;
                 var ch = clean.charAt(pos).toLowerCase();
-                if (ch === 'o' || ch === 'u' || ch === 'w') return 2;
-                if (ch === 'e' || ch === 'i' || ch === 'y') return 3;
+                if (/[\s.,!?;:]/.test(ch) || /[mbp]/.test(ch)) return 0;
+                if (/[ouw]/.test(ch)) return 2;
+                if (/[eiy]/.test(ch)) return 3;
                 return 1;
               }
             };
@@ -6824,15 +6831,43 @@ var ChatComposer = memo(function (_ref31) {
     el.style.height = 'auto';
     el.style.height = "".concat(Math.min(128, Math.max(38, el.scrollHeight)), "px");
   }, [inputValue, textareaRef]);
+  var restoreComposerFocus = function restoreComposerFocus() {
+    var field = textareaRef && textareaRef.current;
+    if (!field) return;
+    var restore = function restore() {
+      if (!textareaRef.current) return;
+      try {
+        textareaRef.current.focus({
+          preventScroll: true
+        });
+      } catch (e) {
+        textareaRef.current.focus();
+      }
+      var end = textareaRef.current.value.length;
+      try {
+        textareaRef.current.setSelectionRange(end, end);
+      } catch (e) {}
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(function () {
+        return requestAnimationFrame(restore);
+      });
+      setTimeout(restore, 70);
+    } else {
+      setTimeout(restore, 70);
+    }
+  };
   var submitComposer = function submitComposer() {
     if (pendingImage) {
       var img = pendingImage;
       setPendingImage(null);
       onSend(inputValue.trim(), 'image', img);
+      restoreComposerFocus();
       return;
     }
     if (!inputValue.trim()) return;
     onSend();
+    restoreComposerFocus();
   };
   return React.createElement("footer", {
     className: "wa-composer bg-[#F0F2F5] dark:bg-[#202C33] border-t border-black/10 dark:border-white/10 px-2 sm:px-3 py-2 shrink-0 z-20",
@@ -6903,6 +6938,8 @@ var ChatComposer = memo(function (_ref31) {
     }, em);
   })), React.createElement("textarea", {
     ref: textareaRef,
+    autoComplete: "off",
+    enterKeyHint: "send",
     rows: "1",
     placeholder: pendingImage ? 'Add a caption or ask...' : "Message ".concat(companionName),
     "aria-label": "Message ".concat(companionName),
@@ -6968,6 +7005,12 @@ var ChatComposer = memo(function (_ref31) {
     }()
   }))), canSend ? React.createElement("button", {
     type: "button",
+    onPointerDown: function onPointerDown(e) {
+      if (e.pointerType === 'mouse') e.preventDefault();
+    },
+    onMouseDown: function onMouseDown(e) {
+      return e.preventDefault();
+    },
     onClick: submitComposer,
     "aria-label": "Send message",
     className: "w-12 h-12 sm:w-11 sm:h-11 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center shrink-0 shadow-sm btn-press bg-[#008069] hover:bg-[#017561] text-white dark:bg-[#00A884] dark:hover:bg-[#06CF9C] dark:text-[#111B21]"
@@ -7012,8 +7055,9 @@ var Mascot3DStage = memo(function (_ref33) {
     }
     var ctrl = window.Mascot3DEngine.mount(hostRef.current, {
       modelUrl: modelUrl,
+      fullBody: true,
+      targetFps: 30,
       action: action,
-      facing: facing,
       size: width,
       height: height,
       laserColor: laserColor,
@@ -7496,11 +7540,14 @@ var ChibiMascot = memo(function (_ref34) {
         return;
       }
       if (now < manualLockUntilRef.current) return;
-      var autonomousPool = ['walk', 'smile', 'read_book', 'cute_work', 'laser_toy', 'flying_kiss', 'jump'];
-      var next = autonomousPool[Math.floor(Math.random() * autonomousPool.length)];
+      var autonomousPool = ['smile', 'walk', 'read_book', 'cute_work', 'flying_kiss'];
+      var choices = autonomousPool.filter(function (id) {
+        return id !== actionRef.current;
+      });
+      var next = choices[Math.floor(Math.random() * choices.length)] || 'smile';
       setCurrentAction(next);
       if (next === 'laser_toy') showBubble('Pew pew~!');else if (next === 'cute_work' && character.choreLabel) showBubble(character.choreLabel);
-    }, 5600);
+    }, 8200);
     return function () {
       return clearInterval(interval);
     };
@@ -7849,9 +7896,14 @@ var ChibiMascot = memo(function (_ref34) {
     }, currentAction === 'read_book' ? '✨' : '🌸');
   })), React.createElement("div", {
     ref: bodyRef,
-    className: "w-full h-full ".concat(isDragging ? 'chibi-anim-dragged' : isSleepingNow && !reducedMotion ? 'mascot-sleep-bob' : is3DModel || reducedMotion ? '' : "chibi-anim-".concat(currentAction)),
+    className: "w-full h-full",
     style: {
       transform: is3DModel ? "translate3d(0, ".concat(Math.round(posRef.current.jumpY), "px, 0)") : "perspective(700px) translate3d(0, ".concat(Math.round(posRef.current.jumpY), "px, 0) scaleX(").concat(facing, ") rotateY(").concat(facing === 1 ? -4 : 4, "deg)"),
+      transformOrigin: 'center bottom'
+    }
+  }, React.createElement("div", {
+    className: "w-full h-full ".concat(isDragging ? 'chibi-anim-dragged' : isSleepingNow && !reducedMotion ? 'mascot-sleep-bob' : is3DModel || reducedMotion ? '' : "chibi-anim-".concat(currentAction)),
+    style: {
       transformOrigin: 'center bottom',
       transition: hovered && !isDragging ? 'filter 180ms ease' : undefined,
       filter: hovered ? 'brightness(1.06)' : isSleepingNow ? 'brightness(0.86) saturate(0.92)' : undefined
@@ -7882,14 +7934,14 @@ var ChibiMascot = memo(function (_ref34) {
       filter: 'drop-shadow(0 10px 16px rgba(15,23,42,0.32))'
     }
   }, React.createElement("div", {
-    className: "puppet-slice puppet-feet ".concat(currentAction === 'walk' && !reducedMotion ? 'puppet-feet-walk' : ''),
+    className: "puppet-slice puppet-feet puppet-feet-".concat(currentAction, " ").concat(currentAction === 'walk' && !reducedMotion ? 'puppet-feet-walk' : ''),
     style: {
       backgroundImage: "url(".concat(character.spriteSheet, ")"),
       backgroundSize: '400% 200%',
       backgroundPosition: "".concat(activeMeta.col / 3 * 100, "% ").concat(activeMeta.row * 100, "%")
     }
   }), React.createElement("div", {
-    className: "puppet-slice puppet-torso",
+    className: "puppet-slice puppet-torso puppet-torso-".concat(currentAction),
     style: {
       backgroundImage: "url(".concat(character.spriteSheet, ")"),
       backgroundSize: '400% 200%',
@@ -7949,7 +8001,7 @@ var ChibiMascot = memo(function (_ref34) {
     className: "text-[10px] font-bold text-white truncate"
   }, character.name), React.createElement("div", {
     className: "text-[9px] text-white/80 truncate"
-  }, activeMeta.label)))), sparkles.map(function (s) {
+  }, activeMeta.label))))), sparkles.map(function (s) {
     return React.createElement("div", {
       key: s.id,
       className: "pointer-events-none absolute top-1/2 left-1/2 w-2.5 h-2.5",
@@ -8118,6 +8170,44 @@ function _hexToRgba(hex, alpha) {
   if (Number.isNaN(n)) return "rgba(252, 212, 187, ".concat(alpha, ")");
   return "rgba(".concat(n >> 16 & 255, ", ").concat(n >> 8 & 255, ", ").concat(n & 255, ", ").concat(alpha, ")");
 }
+function getCallTimeMood() {
+  var date = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : new Date();
+  var hour = date.getHours();
+  if (hour >= 5 && hour < 11) {
+    return {
+      id: 'morning',
+      label: 'Morning',
+      icon: '☀️',
+      accent: '#FBBF77',
+      background: 'linear-gradient(180deg, #F4C99F 0%, #9BB6C8 43%, #263B52 100%)'
+    };
+  }
+  if (hour >= 11 && hour < 17) {
+    return {
+      id: 'day',
+      label: 'Daylight',
+      icon: '🌤️',
+      accent: '#7DD3FC',
+      background: 'linear-gradient(180deg, #73B7DE 0%, #B6D1D6 46%, #29475B 100%)'
+    };
+  }
+  if (hour >= 17 && hour < 20) {
+    return {
+      id: 'evening',
+      label: 'Evening',
+      icon: '🌇',
+      accent: '#F59E8B',
+      background: 'linear-gradient(180deg, #C27A79 0%, #63536F 48%, #18283D 100%)'
+    };
+  }
+  return {
+    id: 'night',
+    label: 'Night',
+    icon: '🌙',
+    accent: '#818CF8',
+    background: 'linear-gradient(180deg, #111A36 0%, #25294D 48%, #09131F 100%)'
+  };
+}
 function detectCallReaction(_ref36) {
   var _ref36$companionLine = _ref36.companionLine,
     companionLine = _ref36$companionLine === void 0 ? '' : _ref36$companionLine,
@@ -8200,19 +8290,19 @@ function detectCallReaction(_ref36) {
     var ferEmo = ferResult && ferResult.emotion ? String(ferResult.emotion).toLowerCase() : '';
     if (ferEmo === 'happy') return {
       emotion: 'happy',
-      gesture: 'nod',
+      gesture: 'listen',
       blush: 0.4,
       label: 'Smiling with you'
     };
     if (ferEmo === 'sad' || ferEmo === 'tired') return {
       emotion: 'caring',
-      gesture: 'nod',
+      gesture: 'listen',
       blush: 0.2,
       label: 'Listening gently'
     };
     return {
       emotion: 'neutral',
-      gesture: 'nod',
+      gesture: 'listen',
       blush: 0.22,
       label: 'Listening...'
     };
@@ -8436,6 +8526,12 @@ var VideoCallCompanionStage = memo(function (_ref39) {
     _useState114 = _slicedToArray(_useState113, 2),
     docHidden = _useState114[0],
     setDocHidden = _useState114[1];
+  var _useState115 = useState(function () {
+      return getCallTimeMood();
+    }),
+    _useState116 = _slicedToArray(_useState115, 2),
+    timeMood = _useState116[0],
+    setTimeMood = _useState116[1];
   var stageRef = useRef(null);
   var canvasRef = useRef(null);
   var glWrapRef = useRef(null);
@@ -8449,6 +8545,7 @@ var VideoCallCompanionStage = memo(function (_ref39) {
   var tapTimerRef = useRef(null);
   var tapCycleRef = useRef(0);
   var smoothedLipRef = useRef(0);
+  var lastLipTickRef = useRef(0);
   var blinkStateRef = useRef({
     nextAt: 2200,
     startedAt: 0
@@ -8469,13 +8566,23 @@ var VideoCallCompanionStage = memo(function (_ref39) {
     }
   }, []);
   useEffect(function () {
-    if (typeof document === 'undefined') return undefined;
-    var onVis = function onVis() {
-      return setDocHidden(!!document.hidden);
+    var refreshTimeMood = function refreshTimeMood() {
+      return setTimeMood(getCallTimeMood());
     };
-    document.addEventListener('visibilitychange', onVis);
+    refreshTimeMood();
+    var timer = setInterval(refreshTimeMood, 60000);
+    var onVis = null;
+    if (typeof document !== 'undefined') {
+      onVis = function onVis() {
+        return setDocHidden(!!document.hidden);
+      };
+      document.addEventListener('visibilitychange', onVis);
+    }
     return function () {
-      return document.removeEventListener('visibilitychange', onVis);
+      clearInterval(timer);
+      if (onVis && typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVis);
+      }
     };
   }, []);
   useEffect(function () {
@@ -8515,7 +8622,7 @@ var VideoCallCompanionStage = memo(function (_ref39) {
     }) || VIDEOCALL_OUTFITS[0];
   }, [activeOutfitId]);
   var activeOutfitEntry = manifestOutfits && manifestOutfits[activeOutfitId] ? manifestOutfits[activeOutfitId] : null;
-  var portraitUrl = activeOutfitEntry ? activeOutfitEntry.url : "assets/videocall/".concat(charMeta.id, "/").concat(activeOutfitId, ".webp");
+  var portraitUrl = activeOutfitEntry ? activeOutfitEntry.url : "assets/videocall/".concat(charMeta.id === 'vivy' ? 'sofia' : charMeta.id, "/").concat(activeOutfitId, ".webp");
   var landmarks = activeOutfitEntry && activeOutfitEntry.landmarks || defaultCfg.landmarks || null;
   var autoReaction = useMemo(function () {
     return detectCallReaction({
@@ -8527,7 +8634,7 @@ var VideoCallCompanionStage = memo(function (_ref39) {
       ferResult: ferResult
     });
   }, [companionLine, liveTranscript, callPhase, callStatus, moodVal, ferResult]);
-  var activeGesture = manualGesture || autoReaction.gesture;
+  var activeGesture = manualGesture || (callPhase === 'speaking' && ['smile', 'nod', 'listen'].includes(autoReaction.gesture) ? 'talk' : autoReaction.gesture);
   var activeEmotion = manualGesture === 'flying_kiss' ? 'love' : manualGesture === 'shy_blush' ? 'shy' : manualGesture === 'cheer' ? 'happy' : manualGesture === 'think' ? 'thinking' : manualGesture === 'wave' ? 'happy' : autoReaction.emotion;
   latestStateRef.current = {
     gesture: activeGesture,
@@ -8635,22 +8742,26 @@ var VideoCallCompanionStage = memo(function (_ref39) {
     if (docHidden) return undefined;
     var rafId = 0;
     var startTs = performance.now();
+    lastLipTickRef.current = startTs;
     var tick = function tick(now) {
       var t = (now - startTs) / 1000;
+      var dt = Math.min(0.05, Math.max(0.001, (now - lastLipTickRef.current) / 1000));
+      lastLipTickRef.current = now;
       var bus = typeof window !== 'undefined' ? window.__SofiaSpeechBus : null;
       var targetLip = 0;
       var viseme = 0;
       if (callPhase === 'speaking') {
         if (bus && bus.active && typeof bus.getLevel === 'function') {
-          targetLip = bus.getLevel();
-          viseme = typeof bus.getViseme === 'function' ? bus.getViseme() : 1;
+          targetLip = Math.max(0, Math.min(1, Number(bus.getLevel()) || 0));
+          viseme = typeof bus.getViseme === 'function' ? Number(bus.getViseme()) || 0 : 1;
         } else {
           targetLip = Math.max(0, 0.35 + 0.42 * Math.sin(t * 14.2) * Math.cos(t * 5.7));
           viseme = Math.floor(t * 7) % 3 + 1;
         }
       }
-      smoothedLipRef.current += (targetLip - smoothedLipRef.current) * 0.45;
-      if (smoothedLipRef.current < 0.015) smoothedLipRef.current = 0;
+      var lipSmoothing = 1 - Math.exp(-dt / 0.075);
+      smoothedLipRef.current += (targetLip - smoothedLipRef.current) * lipSmoothing;
+      if (smoothedLipRef.current < 0.012) smoothedLipRef.current = 0;
       var g = gazeRef.current;
       if (use3D && glCtrlRef.current) {
         if (glCtrlRef.current.setLipSync) glCtrlRef.current.setLipSync(smoothedLipRef.current, viseme);
@@ -8727,11 +8838,17 @@ var VideoCallCompanionStage = memo(function (_ref39) {
       gazeRef.current.x = 0;
       gazeRef.current.y = 0;
     },
-    className: "relative w-full h-full flex flex-col items-center justify-end overflow-hidden bg-gradient-to-b ".concat(outfitMeta.backdrop, " select-none")
+    className: "relative w-full h-full flex flex-col items-center justify-end overflow-hidden bg-gradient-to-b ".concat(outfitMeta.backdrop, " select-none"),
+    "data-time-of-day": timeMood.id,
+    style: {
+      backgroundImage: timeMood.background,
+      backgroundColor: '#0B141A'
+    }
   }, React.createElement("div", {
     className: "pointer-events-none absolute inset-x-0 top-12 mx-auto w-72 h-72 rounded-full blur-3xl opacity-35 transition-colors duration-500",
     style: {
-      background: outfitMeta.accent
+      background: timeMood.accent,
+      opacity: 0.24
     },
     "aria-hidden": "true"
   }), React.createElement("div", {
@@ -8745,7 +8862,11 @@ var VideoCallCompanionStage = memo(function (_ref39) {
     className: "text-white/60"
   }, "\xB7"), React.createElement("span", {
     className: "text-emerald-300"
-  }, autoReaction.label)), React.createElement("button", {
+  }, autoReaction.label), React.createElement("span", {
+    className: "text-white/60"
+  }, "\xB7"), React.createElement("span", {
+    className: "text-white/75"
+  }, timeMood.icon, " ", timeMood.label)), React.createElement("button", {
     type: "button",
     onClick: handleStageTap,
     "aria-label": "Interact with ".concat(charMeta.name, " (").concat(autoReaction.label, ")"),
@@ -9818,10 +9939,10 @@ var EditProfileModal = function EditProfileModal(_ref46) {
     tempUserBio = _ref46.tempUserBio,
     setTempUserBio = _ref46.setTempUserBio,
     onSave = _ref46.onSave;
-  var _useState115 = useState(''),
-    _useState116 = _slicedToArray(_useState115, 2),
-    avatarError = _useState116[0],
-    setAvatarError = _useState116[1];
+  var _useState117 = useState(''),
+    _useState118 = _slicedToArray(_useState117, 2),
+    avatarError = _useState118[0],
+    setAvatarError = _useState118[1];
   return React.createElement(ModalDialog, {
     isOpen: isOpen,
     onClose: onClose,
@@ -10019,14 +10140,14 @@ var CallOverlayModal = function CallOverlayModal(_ref48) {
     _ref48$onDeclineCall = _ref48.onDeclineCall,
     onDeclineCall = _ref48$onDeclineCall === void 0 ? null : _ref48$onDeclineCall,
     onEndCall = _ref48.onEndCall;
-  var _useState117 = useState(''),
-    _useState118 = _slicedToArray(_useState117, 2),
-    quickSay = _useState118[0],
-    setQuickSay = _useState118[1];
-  var _useState119 = useState(false),
+  var _useState119 = useState(''),
     _useState120 = _slicedToArray(_useState119, 2),
-    showQuickText = _useState120[0],
-    setShowQuickText = _useState120[1];
+    quickSay = _useState120[0],
+    setQuickSay = _useState120[1];
+  var _useState121 = useState(false),
+    _useState122 = _slicedToArray(_useState121, 2),
+    showQuickText = _useState122[0],
+    setShowQuickText = _useState122[1];
   var callPanelRef = useRef(null);
   var dismissCall = callStatus === 'Incoming' && onDeclineCall ? function () {
     return onDeclineCall({
@@ -10340,10 +10461,10 @@ var TinyAiModal = function TinyAiModal(_ref50) {
     onCancelDownload = _ref50.onCancelDownload,
     onDeleteModel = _ref50.onDeleteModel,
     onLoadLocalFile = _ref50.onLoadLocalFile;
-  var _useState121 = useState(''),
-    _useState122 = _slicedToArray(_useState121, 2),
-    customUrl = _useState122[0],
-    setCustomUrl = _useState122[1];
+  var _useState123 = useState(''),
+    _useState124 = _slicedToArray(_useState123, 2),
+    customUrl = _useState124[0],
+    setCustomUrl = _useState124[1];
   var rawCatalog = window.LocalTinyAI && window.LocalTinyAI.CATALOG || [];
   var rec = typeof window !== 'undefined' && window.LocalTinyAI && typeof window.LocalTinyAI.recommendModels === 'function' ? window.LocalTinyAI.recommendModels({
     preferHinglish: true
@@ -10717,14 +10838,14 @@ var MascotGalleryModal = function MascotGalleryModal(_ref52) {
     customModelName = _ref52$customModelNam === void 0 ? '' : _ref52$customModelNam,
     onImportModel = _ref52.onImportModel,
     onClearModel = _ref52.onClearModel;
-  var _useState123 = useState('All'),
-    _useState124 = _slicedToArray(_useState123, 2),
-    seriesFilter = _useState124[0],
-    setSeriesFilter = _useState124[1];
-  var _useState125 = useState(''),
+  var _useState125 = useState('All'),
     _useState126 = _slicedToArray(_useState125, 2),
-    uploadError = _useState126[0],
-    setUploadError = _useState126[1];
+    seriesFilter = _useState126[0],
+    setSeriesFilter = _useState126[1];
+  var _useState127 = useState(''),
+    _useState128 = _slicedToArray(_useState127, 2),
+    uploadError = _useState128[0],
+    setUploadError = _useState128[1];
   var fileInputRef = useRef(null);
   var modelInputRef = useRef(null);
   var uploadTargetIdRef = useRef('');
@@ -10987,12 +11108,12 @@ var WebRtcRoomModal = function WebRtcRoomModal(_ref54) {
   var isOpen = _ref54.isOpen,
     onClose = _ref54.onClose,
     rtc = _ref54.rtc;
-  var _useState127 = useState(function () {
+  var _useState129 = useState(function () {
       return generateCallRoomId();
     }),
-    _useState128 = _slicedToArray(_useState127, 2),
-    roomInput = _useState128[0],
-    setRoomInput = _useState128[1];
+    _useState130 = _slicedToArray(_useState129, 2),
+    roomInput = _useState130[0],
+    setRoomInput = _useState130[1];
   var formatDur = function formatDur(s) {
     return "".concat(String(Math.floor(s / 60)).padStart(2, '0'), ":").concat(String(s % 60).padStart(2, '0'));
   };
@@ -11261,31 +11382,31 @@ function _fetchWithTimeout() {
   return _fetchWithTimeout.apply(this, arguments);
 }
 var App = function App() {
-  var _useState129 = useState(function () {
+  var _useState131 = useState(function () {
       return localStorage.getItem('theme') || 'light';
     }),
-    _useState130 = _slicedToArray(_useState129, 2),
-    theme = _useState130[0],
-    setTheme = _useState130[1];
-  var _useState131 = useState(function () {
+    _useState132 = _slicedToArray(_useState131, 2),
+    theme = _useState132[0],
+    setTheme = _useState132[1];
+  var _useState133 = useState(function () {
       return localStorage.getItem('mode') || detectDefaultEngineMode();
     }),
-    _useState132 = _slicedToArray(_useState131, 2),
-    mode = _useState132[0],
-    setMode = _useState132[1];
-  var _useState133 = useState(function () {
+    _useState134 = _slicedToArray(_useState133, 2),
+    mode = _useState134[0],
+    setMode = _useState134[1];
+  var _useState135 = useState(function () {
       return localStorage.getItem('currentMod') || 'friendly';
     }),
-    _useState134 = _slicedToArray(_useState133, 2),
-    currentMod = _useState134[0],
-    setCurrentMod = _useState134[1];
-  var _useState135 = useState(function () {
+    _useState136 = _slicedToArray(_useState135, 2),
+    currentMod = _useState136[0],
+    setCurrentMod = _useState136[1];
+  var _useState137 = useState(function () {
       return localStorage.getItem('genderMode') || 'girlfriend';
     }),
-    _useState136 = _slicedToArray(_useState135, 2),
-    currentGenderMode = _useState136[0],
-    setCurrentGenderMode = _useState136[1];
-  var _useState137 = useState(function () {
+    _useState138 = _slicedToArray(_useState137, 2),
+    currentGenderMode = _useState138[0],
+    setCurrentGenderMode = _useState138[1];
+  var _useState139 = useState(function () {
       try {
         var saved = localStorage.getItem('localChatHistory');
         if (saved) {
@@ -11295,57 +11416,57 @@ var App = function App() {
       } catch (e) {}
       return [];
     }),
-    _useState138 = _slicedToArray(_useState137, 2),
-    messages = _useState138[0],
-    setMessages = _useState138[1];
-  var _useState139 = useState(''),
     _useState140 = _slicedToArray(_useState139, 2),
-    inputValue = _useState140[0],
-    setInputValue = _useState140[1];
-  var _useState141 = useState(false),
+    messages = _useState140[0],
+    setMessages = _useState140[1];
+  var _useState141 = useState(''),
     _useState142 = _slicedToArray(_useState141, 2),
-    isTyping = _useState142[0],
-    setIsTyping = _useState142[1];
+    inputValue = _useState142[0],
+    setInputValue = _useState142[1];
   var _useState143 = useState(false),
     _useState144 = _slicedToArray(_useState143, 2),
-    sidebarOpen = _useState144[0],
-    setSidebarOpen = _useState144[1];
-  var _useState145 = useState('Ready'),
+    isTyping = _useState144[0],
+    setIsTyping = _useState144[1];
+  var _useState145 = useState(false),
     _useState146 = _slicedToArray(_useState145, 2),
-    lastActiveModeLabel = _useState146[0],
-    setLastActiveModeLabel = _useState146[1];
-  var _useState147 = useState(false),
+    sidebarOpen = _useState146[0],
+    setSidebarOpen = _useState146[1];
+  var _useState147 = useState('Ready'),
     _useState148 = _slicedToArray(_useState147, 2),
-    showScrollBottom = _useState148[0],
-    setShowScrollBottom = _useState148[1];
-  var _useState149 = useState(''),
+    lastActiveModeLabel = _useState148[0],
+    setLastActiveModeLabel = _useState148[1];
+  var _useState149 = useState(false),
     _useState150 = _slicedToArray(_useState149, 2),
-    toastMsg = _useState150[0],
-    setToastMsg = _useState150[1];
+    showScrollBottom = _useState150[0],
+    setShowScrollBottom = _useState150[1];
+  var _useState151 = useState(''),
+    _useState152 = _slicedToArray(_useState151, 2),
+    toastMsg = _useState152[0],
+    setToastMsg = _useState152[1];
   var initialMascotPrefs = useMemo(function () {
     return MascotAutoSave.loadState();
   }, []);
-  var _useState151 = useState(function () {
+  var _useState153 = useState(function () {
       return typeof initialMascotPrefs.enabled === 'boolean' ? initialMascotPrefs.enabled : localStorage.getItem('mascotEnabled') !== 'false';
     }),
-    _useState152 = _slicedToArray(_useState151, 2),
-    mascotEnabled = _useState152[0],
-    setMascotEnabled = _useState152[1];
-  var _useState153 = useState(function () {
+    _useState154 = _slicedToArray(_useState153, 2),
+    mascotEnabled = _useState154[0],
+    setMascotEnabled = _useState154[1];
+  var _useState155 = useState(function () {
       var saved = initialMascotPrefs.characterId || localStorage.getItem('mascotCharacterId') || 'sofia';
       return ANIME_MASCOT_CHARACTERS.some(function (c) {
         return c.id === saved;
       }) ? saved : 'sofia';
     }),
-    _useState154 = _slicedToArray(_useState153, 2),
-    mascotCharacterId = _useState154[0],
-    setMascotCharacterId = _useState154[1];
-  var _useState155 = useState(function () {
+    _useState156 = _slicedToArray(_useState155, 2),
+    mascotCharacterId = _useState156[0],
+    setMascotCharacterId = _useState156[1];
+  var _useState157 = useState(function () {
       return localStorage.getItem('videoCallOutfitId') || 'casual';
     }),
-    _useState156 = _slicedToArray(_useState155, 2),
-    videoCallOutfitId = _useState156[0],
-    setVideoCallOutfitId = _useState156[1];
+    _useState158 = _slicedToArray(_useState157, 2),
+    videoCallOutfitId = _useState158[0],
+    setVideoCallOutfitId = _useState158[1];
   var onChangeVideoCallOutfit = useCallback(function (nextOutfit) {
     var val = nextOutfit || 'casual';
     setVideoCallOutfitId(val);
@@ -11353,30 +11474,30 @@ var App = function App() {
       localStorage.setItem('videoCallOutfitId', val);
     } catch (e) {}
   }, []);
-  var _useState157 = useState(function () {
+  var _useState159 = useState(function () {
       var saved = Number(initialMascotPrefs.size || localStorage.getItem('mascotSize'));
       return [72, 96, 120].includes(saved) ? saved : 96;
     }),
-    _useState158 = _slicedToArray(_useState157, 2),
-    mascotSize = _useState158[0],
-    setMascotSize = _useState158[1];
-  var _useState159 = useState(function () {
+    _useState160 = _slicedToArray(_useState159, 2),
+    mascotSize = _useState160[0],
+    setMascotSize = _useState160[1];
+  var _useState161 = useState(function () {
       return Number(initialMascotPrefs.boredomMs || localStorage.getItem('mascotBoredomMs')) || 25000;
     }),
-    _useState160 = _slicedToArray(_useState159, 2),
-    mascotBoredomMs = _useState160[0],
-    setMascotBoredomMs = _useState160[1];
+    _useState162 = _slicedToArray(_useState161, 2),
+    mascotBoredomMs = _useState162[0],
+    setMascotBoredomMs = _useState162[1];
   var mascotSavedPosRef = useRef(initialMascotPrefs.position && _typeof(initialMascotPrefs.position) === 'object' ? initialMascotPrefs.position : null);
   var mascotInitialActionRef = useRef(typeof initialMascotPrefs.action === 'string' && MASCOT_ACTIONS.some(function (a) {
     return a.id === initialMascotPrefs.action;
   }) ? initialMascotPrefs.action : 'smile');
-  var _useState161 = useState(function () {
+  var _useState163 = useState(function () {
       return Number(initialMascotPrefs.savedAt) || 0;
     }),
-    _useState162 = _slicedToArray(_useState161, 2),
-    mascotAutoSavedAt = _useState162[0],
-    setMascotAutoSavedAt = _useState162[1];
-  var _useState163 = useState(function () {
+    _useState164 = _slicedToArray(_useState163, 2),
+    mascotAutoSavedAt = _useState164[0],
+    setMascotAutoSavedAt = _useState164[1];
+  var _useState165 = useState(function () {
       try {
         var raw = localStorage.getItem('customMascotImages');
         var parsed = raw ? JSON.parse(raw) : {};
@@ -11385,21 +11506,21 @@ var App = function App() {
         return {};
       }
     }),
-    _useState164 = _slicedToArray(_useState163, 2),
-    customMascotImages = _useState164[0],
-    setCustomMascotImages = _useState164[1];
-  var _useState165 = useState(false),
     _useState166 = _slicedToArray(_useState165, 2),
-    showMascotGallery = _useState166[0],
-    setShowMascotGallery = _useState166[1];
-  var _useState167 = useState(null),
+    customMascotImages = _useState166[0],
+    setCustomMascotImages = _useState166[1];
+  var _useState167 = useState(false),
     _useState168 = _slicedToArray(_useState167, 2),
-    mascotEvent = _useState168[0],
-    setMascotEvent = _useState168[1];
-  var _useState169 = useState({}),
+    showMascotGallery = _useState168[0],
+    setShowMascotGallery = _useState168[1];
+  var _useState169 = useState(null),
     _useState170 = _slicedToArray(_useState169, 2),
-    customModels = _useState170[0],
-    setCustomModels = _useState170[1];
+    mascotEvent = _useState170[0],
+    setMascotEvent = _useState170[1];
+  var _useState171 = useState({}),
+    _useState172 = _slicedToArray(_useState171, 2),
+    customModels = _useState172[0],
+    setCustomModels = _useState172[1];
   var customModelsRef = useRef({});
   customModelsRef.current = customModels;
   var activeCustomModel = customModels[mascotCharacterId] || null;
@@ -11534,43 +11655,43 @@ var App = function App() {
       return next;
     });
   }, []);
-  var _useState171 = useState(false),
-    _useState172 = _slicedToArray(_useState171, 2),
-    showSettingsModal = _useState172[0],
-    setShowSettingsModal = _useState172[1];
   var _useState173 = useState(false),
     _useState174 = _slicedToArray(_useState173, 2),
-    showEditProfile = _useState174[0],
-    setShowEditProfile = _useState174[1];
+    showSettingsModal = _useState174[0],
+    setShowSettingsModal = _useState174[1];
   var _useState175 = useState(false),
     _useState176 = _slicedToArray(_useState175, 2),
-    showGiftModal = _useState176[0],
-    setShowGiftModal = _useState176[1];
+    showEditProfile = _useState176[0],
+    setShowEditProfile = _useState176[1];
   var _useState177 = useState(false),
     _useState178 = _slicedToArray(_useState177, 2),
-    showFerModal = _useState178[0],
-    setShowFerModal = _useState178[1];
+    showGiftModal = _useState178[0],
+    setShowGiftModal = _useState178[1];
   var _useState179 = useState(false),
     _useState180 = _slicedToArray(_useState179, 2),
-    showTinyAiModal = _useState180[0],
-    setShowTinyAiModal = _useState180[1];
+    showFerModal = _useState180[0],
+    setShowFerModal = _useState180[1];
   var _useState181 = useState(false),
     _useState182 = _slicedToArray(_useState181, 2),
-    showTinyTtsModal = _useState182[0],
-    setShowTinyTtsModal = _useState182[1];
+    showTinyAiModal = _useState182[0],
+    setShowTinyAiModal = _useState182[1];
   var _useState183 = useState(false),
     _useState184 = _slicedToArray(_useState183, 2),
-    showWebRtcModal = _useState184[0],
-    setShowWebRtcModal = _useState184[1];
-  var _useState185 = useState(null),
+    showTinyTtsModal = _useState184[0],
+    setShowTinyTtsModal = _useState184[1];
+  var _useState185 = useState(false),
     _useState186 = _slicedToArray(_useState185, 2),
-    activeLightboxImage = _useState186[0],
-    setActiveLightboxImage = _useState186[1];
-  var _useState187 = useState(false),
+    showWebRtcModal = _useState186[0],
+    setShowWebRtcModal = _useState186[1];
+  var _useState187 = useState(null),
     _useState188 = _slicedToArray(_useState187, 2),
-    showEmojiPicker = _useState188[0],
-    setShowEmojiPicker = _useState188[1];
-  var _useState189 = useState(function () {
+    activeLightboxImage = _useState188[0],
+    setActiveLightboxImage = _useState188[1];
+  var _useState189 = useState(false),
+    _useState190 = _slicedToArray(_useState189, 2),
+    showEmojiPicker = _useState190[0],
+    setShowEmojiPicker = _useState190[1];
+  var _useState191 = useState(function () {
       return window.LocalTinyAI ? window.LocalTinyAI.getStatus() : {
         loaded: false,
         url: '',
@@ -11578,26 +11699,26 @@ var App = function App() {
         savedUrl: ''
       };
     }),
-    _useState190 = _slicedToArray(_useState189, 2),
-    tinyAiStatus = _useState190[0],
-    setTinyAiStatus = _useState190[1];
-  var _useState191 = useState([]),
     _useState192 = _slicedToArray(_useState191, 2),
-    cachedTinyModels = _useState192[0],
-    setCachedTinyModels = _useState192[1];
-  var _useState193 = useState(null),
+    tinyAiStatus = _useState192[0],
+    setTinyAiStatus = _useState192[1];
+  var _useState193 = useState([]),
     _useState194 = _slicedToArray(_useState193, 2),
-    tinyDownloadProgress = _useState194[0],
-    setTinyDownloadProgress = _useState194[1];
-  var _useState195 = useState(''),
+    cachedTinyModels = _useState194[0],
+    setCachedTinyModels = _useState194[1];
+  var _useState195 = useState(null),
     _useState196 = _slicedToArray(_useState195, 2),
-    tinyDownloadingId = _useState196[0],
-    setTinyDownloadingId = _useState196[1];
+    tinyDownloadProgress = _useState196[0],
+    setTinyDownloadProgress = _useState196[1];
   var _useState197 = useState(''),
     _useState198 = _slicedToArray(_useState197, 2),
-    tinyError = _useState198[0],
-    setTinyError = _useState198[1];
-  var _useState199 = useState(function () {
+    tinyDownloadingId = _useState198[0],
+    setTinyDownloadingId = _useState198[1];
+  var _useState199 = useState(''),
+    _useState200 = _slicedToArray(_useState199, 2),
+    tinyError = _useState200[0],
+    setTinyError = _useState200[1];
+  var _useState201 = useState(function () {
       return window.LocalTinyTTS ? window.LocalTinyTTS.getStatus() : {
         loaded: false,
         voiceId: '',
@@ -11605,202 +11726,202 @@ var App = function App() {
         savedId: ''
       };
     }),
-    _useState200 = _slicedToArray(_useState199, 2),
-    tinyTtsStatus = _useState200[0],
-    setTinyTtsStatus = _useState200[1];
-  var _useState201 = useState([]),
     _useState202 = _slicedToArray(_useState201, 2),
-    cachedTtsVoices = _useState202[0],
-    setCachedTtsVoices = _useState202[1];
-  var _useState203 = useState(null),
+    tinyTtsStatus = _useState202[0],
+    setTinyTtsStatus = _useState202[1];
+  var _useState203 = useState([]),
     _useState204 = _slicedToArray(_useState203, 2),
-    ttsDownloadProgress = _useState204[0],
-    setTtsDownloadProgress = _useState204[1];
-  var _useState205 = useState(''),
+    cachedTtsVoices = _useState204[0],
+    setCachedTtsVoices = _useState204[1];
+  var _useState205 = useState(null),
     _useState206 = _slicedToArray(_useState205, 2),
-    ttsDownloadingId = _useState206[0],
-    setTtsDownloadingId = _useState206[1];
+    ttsDownloadProgress = _useState206[0],
+    setTtsDownloadProgress = _useState206[1];
   var _useState207 = useState(''),
     _useState208 = _slicedToArray(_useState207, 2),
-    ttsError = _useState208[0],
-    setTtsError = _useState208[1];
-  var _useState209 = useState(function () {
+    ttsDownloadingId = _useState208[0],
+    setTtsDownloadingId = _useState208[1];
+  var _useState209 = useState(''),
+    _useState210 = _slicedToArray(_useState209, 2),
+    ttsError = _useState210[0],
+    setTtsError = _useState210[1];
+  var _useState211 = useState(function () {
       return typeof IdleBrainEngine !== 'undefined' ? IdleBrainEngine.getStatus() : null;
     }),
-    _useState210 = _slicedToArray(_useState209, 2),
-    brainStatus = _useState210[0],
-    setBrainStatus = _useState210[1];
-  var _useState211 = useState(function () {
+    _useState212 = _slicedToArray(_useState211, 2),
+    brainStatus = _useState212[0],
+    setBrainStatus = _useState212[1];
+  var _useState213 = useState(function () {
       return localStorage.getItem('backendUrl') || window.location.origin;
     }),
-    _useState212 = _slicedToArray(_useState211, 2),
-    backendUrl = _useState212[0],
-    setBackendUrl = _useState212[1];
-  var _useState213 = useState(function () {
+    _useState214 = _slicedToArray(_useState213, 2),
+    backendUrl = _useState214[0],
+    setBackendUrl = _useState214[1];
+  var _useState215 = useState(function () {
       return localStorage.getItem('appAuthToken') || '';
     }),
-    _useState214 = _slicedToArray(_useState213, 2),
-    authToken = _useState214[0],
-    setAuthToken = _useState214[1];
-  var _useState215 = useState(function () {
+    _useState216 = _slicedToArray(_useState215, 2),
+    authToken = _useState216[0],
+    setAuthToken = _useState216[1];
+  var _useState217 = useState(function () {
       return localStorage.getItem('apiProvider') || 'pollinations';
     }),
-    _useState216 = _slicedToArray(_useState215, 2),
-    apiProvider = _useState216[0],
-    setApiProvider = _useState216[1];
-  var _useState217 = useState(function () {
+    _useState218 = _slicedToArray(_useState217, 2),
+    apiProvider = _useState218[0],
+    setApiProvider = _useState218[1];
+  var _useState219 = useState(function () {
       return localStorage.getItem('thinkingMode') === 'true';
     }),
-    _useState218 = _slicedToArray(_useState217, 2),
-    thinkingMode = _useState218[0],
-    setThinkingMode = _useState218[1];
-  var _useState219 = useState(function () {
+    _useState220 = _slicedToArray(_useState219, 2),
+    thinkingMode = _useState220[0],
+    setThinkingMode = _useState220[1];
+  var _useState221 = useState(function () {
       return localStorage.getItem('pollinationsModel') || 'openai-fast';
     }),
-    _useState220 = _slicedToArray(_useState219, 2),
-    pollinationsModel = _useState220[0],
-    setPollinationsModel = _useState220[1];
-  var _useState221 = useState(function () {
+    _useState222 = _slicedToArray(_useState221, 2),
+    pollinationsModel = _useState222[0],
+    setPollinationsModel = _useState222[1];
+  var _useState223 = useState(function () {
       return localStorage.getItem('groqKey') || '';
     }),
-    _useState222 = _slicedToArray(_useState221, 2),
-    groqKey = _useState222[0],
-    setGroqKey = _useState222[1];
-  var _useState223 = useState(function () {
+    _useState224 = _slicedToArray(_useState223, 2),
+    groqKey = _useState224[0],
+    setGroqKey = _useState224[1];
+  var _useState225 = useState(function () {
       return localStorage.getItem('groqModel') || 'qwen/qwen3.8-27b';
     }),
-    _useState224 = _slicedToArray(_useState223, 2),
-    groqModel = _useState224[0],
-    setGroqModel = _useState224[1];
-  var _useState225 = useState(function () {
+    _useState226 = _slicedToArray(_useState225, 2),
+    groqModel = _useState226[0],
+    setGroqModel = _useState226[1];
+  var _useState227 = useState(function () {
       return localStorage.getItem('openrouterKey') || '';
     }),
-    _useState226 = _slicedToArray(_useState225, 2),
-    openrouterKey = _useState226[0],
-    setOpenrouterKey = _useState226[1];
-  var _useState227 = useState(function () {
+    _useState228 = _slicedToArray(_useState227, 2),
+    openrouterKey = _useState228[0],
+    setOpenrouterKey = _useState228[1];
+  var _useState229 = useState(function () {
       return localStorage.getItem('openrouterModel') || 'google/gemma-4-31b-it:free';
     }),
-    _useState228 = _slicedToArray(_useState227, 2),
-    openrouterModel = _useState228[0],
-    setOpenrouterModel = _useState228[1];
-  var _useState229 = useState(function () {
+    _useState230 = _slicedToArray(_useState229, 2),
+    openrouterModel = _useState230[0],
+    setOpenrouterModel = _useState230[1];
+  var _useState231 = useState(function () {
       return localStorage.getItem('opencodeZenKey') || '';
     }),
-    _useState230 = _slicedToArray(_useState229, 2),
-    opencodeZenKey = _useState230[0],
-    setOpencodeZenKey = _useState230[1];
-  var _useState231 = useState(function () {
+    _useState232 = _slicedToArray(_useState231, 2),
+    opencodeZenKey = _useState232[0],
+    setOpencodeZenKey = _useState232[1];
+  var _useState233 = useState(function () {
       return localStorage.getItem('opencodeZenModel') || 'deepseek-v4.1-flash-free';
     }),
-    _useState232 = _slicedToArray(_useState231, 2),
-    opencodeZenModel = _useState232[0],
-    setOpencodeZenModel = _useState232[1];
-  var _useState233 = useState(function () {
+    _useState234 = _slicedToArray(_useState233, 2),
+    opencodeZenModel = _useState234[0],
+    setOpencodeZenModel = _useState234[1];
+  var _useState235 = useState(function () {
       return localStorage.getItem('nvidiaKey') || '';
     }),
-    _useState234 = _slicedToArray(_useState233, 2),
-    nvidiaKey = _useState234[0],
-    setNvidiaKey = _useState234[1];
-  var _useState235 = useState(function () {
+    _useState236 = _slicedToArray(_useState235, 2),
+    nvidiaKey = _useState236[0],
+    setNvidiaKey = _useState236[1];
+  var _useState237 = useState(function () {
       var saved = localStorage.getItem('nvidiaModel') || '';
       return FREE_PROVIDERS.nvidia.models.some(function (m) {
         return m.id === saved;
       }) ? saved : FREE_PROVIDERS.nvidia.defaultModel;
     }),
-    _useState236 = _slicedToArray(_useState235, 2),
-    nvidiaModel = _useState236[0],
-    setNvidiaModel = _useState236[1];
-  var _useState237 = useState(null),
     _useState238 = _slicedToArray(_useState237, 2),
-    backendProvidersInfo = _useState238[0],
-    setBackendProvidersInfo = _useState238[1];
+    nvidiaModel = _useState238[0],
+    setNvidiaModel = _useState238[1];
   var _useState239 = useState(null),
     _useState240 = _slicedToArray(_useState239, 2),
-    apiTestStatus = _useState240[0],
-    setApiTestStatus = _useState240[1];
-  var _useState241 = useState(backendUrl),
+    backendProvidersInfo = _useState240[0],
+    setBackendProvidersInfo = _useState240[1];
+  var _useState241 = useState(null),
     _useState242 = _slicedToArray(_useState241, 2),
-    tempBackendUrl = _useState242[0],
-    setTempBackendUrl = _useState242[1];
-  var _useState243 = useState(authToken),
+    apiTestStatus = _useState242[0],
+    setApiTestStatus = _useState242[1];
+  var _useState243 = useState(backendUrl),
     _useState244 = _slicedToArray(_useState243, 2),
-    tempAuthToken = _useState244[0],
-    setTempAuthToken = _useState244[1];
-  var _useState245 = useState(apiProvider),
+    tempBackendUrl = _useState244[0],
+    setTempBackendUrl = _useState244[1];
+  var _useState245 = useState(authToken),
     _useState246 = _slicedToArray(_useState245, 2),
-    tempApiProvider = _useState246[0],
-    setTempApiProvider = _useState246[1];
-  var _useState247 = useState(thinkingMode),
+    tempAuthToken = _useState246[0],
+    setTempAuthToken = _useState246[1];
+  var _useState247 = useState(apiProvider),
     _useState248 = _slicedToArray(_useState247, 2),
-    tempThinkingMode = _useState248[0],
-    setTempThinkingMode = _useState248[1];
-  var _useState249 = useState(pollinationsModel),
+    tempApiProvider = _useState248[0],
+    setTempApiProvider = _useState248[1];
+  var _useState249 = useState(thinkingMode),
     _useState250 = _slicedToArray(_useState249, 2),
-    tempPollinationsModel = _useState250[0],
-    setTempPollinationsModel = _useState250[1];
-  var _useState251 = useState(groqKey),
+    tempThinkingMode = _useState250[0],
+    setTempThinkingMode = _useState250[1];
+  var _useState251 = useState(pollinationsModel),
     _useState252 = _slicedToArray(_useState251, 2),
-    tempGroqKey = _useState252[0],
-    setTempGroqKey = _useState252[1];
-  var _useState253 = useState(groqModel),
+    tempPollinationsModel = _useState252[0],
+    setTempPollinationsModel = _useState252[1];
+  var _useState253 = useState(groqKey),
     _useState254 = _slicedToArray(_useState253, 2),
-    tempGroqModel = _useState254[0],
-    setTempGroqModel = _useState254[1];
-  var _useState255 = useState(openrouterKey),
+    tempGroqKey = _useState254[0],
+    setTempGroqKey = _useState254[1];
+  var _useState255 = useState(groqModel),
     _useState256 = _slicedToArray(_useState255, 2),
-    tempOpenrouterKey = _useState256[0],
-    setTempOpenrouterKey = _useState256[1];
-  var _useState257 = useState(openrouterModel),
+    tempGroqModel = _useState256[0],
+    setTempGroqModel = _useState256[1];
+  var _useState257 = useState(openrouterKey),
     _useState258 = _slicedToArray(_useState257, 2),
-    tempOpenrouterModel = _useState258[0],
-    setTempOpenrouterModel = _useState258[1];
-  var _useState259 = useState(opencodeZenKey),
+    tempOpenrouterKey = _useState258[0],
+    setTempOpenrouterKey = _useState258[1];
+  var _useState259 = useState(openrouterModel),
     _useState260 = _slicedToArray(_useState259, 2),
-    tempOpencodeZenKey = _useState260[0],
-    setTempOpencodeZenKey = _useState260[1];
-  var _useState261 = useState(opencodeZenModel),
+    tempOpenrouterModel = _useState260[0],
+    setTempOpenrouterModel = _useState260[1];
+  var _useState261 = useState(opencodeZenKey),
     _useState262 = _slicedToArray(_useState261, 2),
-    tempOpencodeZenModel = _useState262[0],
-    setTempOpencodeZenModel = _useState262[1];
-  var _useState263 = useState(nvidiaKey),
+    tempOpencodeZenKey = _useState262[0],
+    setTempOpencodeZenKey = _useState262[1];
+  var _useState263 = useState(opencodeZenModel),
     _useState264 = _slicedToArray(_useState263, 2),
-    tempNvidiaKey = _useState264[0],
-    setTempNvidiaKey = _useState264[1];
-  var _useState265 = useState(nvidiaModel),
+    tempOpencodeZenModel = _useState264[0],
+    setTempOpencodeZenModel = _useState264[1];
+  var _useState265 = useState(nvidiaKey),
     _useState266 = _slicedToArray(_useState265, 2),
-    tempNvidiaModel = _useState266[0],
-    setTempNvidiaModel = _useState266[1];
-  var _useState267 = useState(mode),
+    tempNvidiaKey = _useState266[0],
+    setTempNvidiaKey = _useState266[1];
+  var _useState267 = useState(nvidiaModel),
     _useState268 = _slicedToArray(_useState267, 2),
-    tempMode = _useState268[0],
-    setTempMode = _useState268[1];
-  var _useState269 = useState(theme),
+    tempNvidiaModel = _useState268[0],
+    setTempNvidiaModel = _useState268[1];
+  var _useState269 = useState(mode),
     _useState270 = _slicedToArray(_useState269, 2),
-    tempTheme = _useState270[0],
-    setTempTheme = _useState270[1];
-  var _useState271 = useState(function () {
+    tempMode = _useState270[0],
+    setTempMode = _useState270[1];
+  var _useState271 = useState(theme),
+    _useState272 = _slicedToArray(_useState271, 2),
+    tempTheme = _useState272[0],
+    setTempTheme = _useState272[1];
+  var _useState273 = useState(function () {
       try {
         var saved = localStorage.getItem('userMemories');
         if (saved) return JSON.parse(saved);
       } catch (e) {}
       return ['Masala chai', 'Late-night drives'];
     }),
-    _useState272 = _slicedToArray(_useState271, 2),
-    memories = _useState272[0],
-    setMemories = _useState272[1];
-  var _useState273 = useState(function () {
+    _useState274 = _slicedToArray(_useState273, 2),
+    memories = _useState274[0],
+    setMemories = _useState274[1];
+  var _useState275 = useState(function () {
       return localStorage.getItem('responseStyle') || 'cozy';
     }),
-    _useState274 = _slicedToArray(_useState273, 2),
-    responseStyle = _useState274[0],
-    setResponseStyle = _useState274[1];
-  var _useState275 = useState(function () {
+    _useState276 = _slicedToArray(_useState275, 2),
+    responseStyle = _useState276[0],
+    setResponseStyle = _useState276[1];
+  var _useState277 = useState(function () {
       return localStorage.getItem('ttsEnabled') === 'true';
     }),
-    _useState276 = _slicedToArray(_useState275, 2),
-    ttsEnabled = _useState276[0],
-    setTtsEnabled = _useState276[1];
+    _useState278 = _slicedToArray(_useState277, 2),
+    ttsEnabled = _useState278[0],
+    setTtsEnabled = _useState278[1];
   var getIstDateKey = useCallback(function () {
     var dateInput = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : new Date();
     var d = dateInput instanceof Date ? dateInput : new Date(dateInput);
@@ -11827,16 +11948,16 @@ var App = function App() {
     var ist = new Date(ms + 5.5 * 3600000);
     return "".concat(ist.getUTCFullYear(), "-").concat(String(ist.getUTCMonth() + 1).padStart(2, '0'), "-").concat(String(ist.getUTCDate()).padStart(2, '0'));
   }, []);
-  var _useState277 = useState(function () {
+  var _useState279 = useState(function () {
       return getDelhiRoutine();
     }),
-    _useState278 = _slicedToArray(_useState277, 2),
-    delhiRoutine = _useState278[0],
-    setDelhiRoutine = _useState278[1];
-  var _useState279 = useState(''),
     _useState280 = _slicedToArray(_useState279, 2),
-    companionStatusOverride = _useState280[0],
-    setCompanionStatusOverride = _useState280[1];
+    delhiRoutine = _useState280[0],
+    setDelhiRoutine = _useState280[1];
+  var _useState281 = useState(''),
+    _useState282 = _slicedToArray(_useState281, 2),
+    companionStatusOverride = _useState282[0],
+    setCompanionStatusOverride = _useState282[1];
   var wakeTimerRef = useRef(null);
   useEffect(function () {
     var refreshRoutine = function refreshRoutine() {
@@ -11862,37 +11983,37 @@ var App = function App() {
       return window.removeEventListener('keydown', onKeyDown);
     };
   }, [sidebarOpen]);
-  var _useState281 = useState(function () {
+  var _useState283 = useState(function () {
       return localStorage.getItem('userName') || '';
     }),
-    _useState282 = _slicedToArray(_useState281, 2),
-    userName = _useState282[0],
-    setUserName = _useState282[1];
-  var _useState283 = useState(function () {
+    _useState284 = _slicedToArray(_useState283, 2),
+    userName = _useState284[0],
+    setUserName = _useState284[1];
+  var _useState285 = useState(function () {
       return localStorage.getItem('userBio') || '';
     }),
-    _useState284 = _slicedToArray(_useState283, 2),
-    userBio = _useState284[0],
-    setUserBio = _useState284[1];
-  var _useState285 = useState(function () {
+    _useState286 = _slicedToArray(_useState285, 2),
+    userBio = _useState286[0],
+    setUserBio = _useState286[1];
+  var _useState287 = useState(function () {
       return localStorage.getItem('companionName') || 'Sofia';
     }),
-    _useState286 = _slicedToArray(_useState285, 2),
-    companionName = _useState286[0],
-    setCompanionName = _useState286[1];
-  var _useState287 = useState(function () {
+    _useState288 = _slicedToArray(_useState287, 2),
+    companionName = _useState288[0],
+    setCompanionName = _useState288[1];
+  var _useState289 = useState(function () {
       return localStorage.getItem('companionBio') || '22 · Design student, masala chai & late-night banter ✨';
     }),
-    _useState288 = _slicedToArray(_useState287, 2),
-    companionBio = _useState288[0],
-    setCompanionBio = _useState288[1];
-  var _useState289 = useState(function () {
+    _useState290 = _slicedToArray(_useState289, 2),
+    companionBio = _useState290[0],
+    setCompanionBio = _useState290[1];
+  var _useState291 = useState(function () {
       return localStorage.getItem('companionGreeting') || '';
     }),
-    _useState290 = _slicedToArray(_useState289, 2),
-    companionGreeting = _useState290[0],
-    setCompanionGreeting = _useState290[1];
-  var _useState291 = useState(function () {
+    _useState292 = _slicedToArray(_useState291, 2),
+    companionGreeting = _useState292[0],
+    setCompanionGreeting = _useState292[1];
+  var _useState293 = useState(function () {
       var saved = (localStorage.getItem('companionAvatar') || '').trim();
       if (!saved || saved === 'sofia_avatar.jpg' || saved === '/sofia_avatar.jpg') {
         try {
@@ -11902,67 +12023,67 @@ var App = function App() {
       }
       return saved;
     }),
-    _useState292 = _slicedToArray(_useState291, 2),
-    companionAvatar = _useState292[0],
-    setCompanionAvatar = _useState292[1];
-  var _useState293 = useState(userName),
     _useState294 = _slicedToArray(_useState293, 2),
-    tempUserName = _useState294[0],
-    setTempUserName = _useState294[1];
-  var _useState295 = useState(userBio),
+    companionAvatar = _useState294[0],
+    setCompanionAvatar = _useState294[1];
+  var _useState295 = useState(userName),
     _useState296 = _slicedToArray(_useState295, 2),
-    tempUserBio = _useState296[0],
-    setTempUserBio = _useState296[1];
-  var _useState297 = useState(companionName),
+    tempUserName = _useState296[0],
+    setTempUserName = _useState296[1];
+  var _useState297 = useState(userBio),
     _useState298 = _slicedToArray(_useState297, 2),
-    tempCompanionName = _useState298[0],
-    setTempCompanionName = _useState298[1];
-  var _useState299 = useState(companionBio),
+    tempUserBio = _useState298[0],
+    setTempUserBio = _useState298[1];
+  var _useState299 = useState(companionName),
     _useState300 = _slicedToArray(_useState299, 2),
-    tempCompanionBio = _useState300[0],
-    setTempCompanionBio = _useState300[1];
-  var _useState301 = useState(companionAvatar),
+    tempCompanionName = _useState300[0],
+    setTempCompanionName = _useState300[1];
+  var _useState301 = useState(companionBio),
     _useState302 = _slicedToArray(_useState301, 2),
-    tempCompanionAvatar = _useState302[0],
-    setTempCompanionAvatar = _useState302[1];
-  var _useState303 = useState(0),
+    tempCompanionBio = _useState302[0],
+    setTempCompanionBio = _useState302[1];
+  var _useState303 = useState(companionAvatar),
     _useState304 = _slicedToArray(_useState303, 2),
-    moodVal = _useState304[0],
-    setMoodVal = _useState304[1];
-  var _useState305 = useState(null),
+    tempCompanionAvatar = _useState304[0],
+    setTempCompanionAvatar = _useState304[1];
+  var _useState305 = useState(0),
     _useState306 = _slicedToArray(_useState305, 2),
-    ferResult = _useState306[0],
-    setFerResult = _useState306[1];
-  var _useState307 = useState(false),
+    moodVal = _useState306[0],
+    setMoodVal = _useState306[1];
+  var _useState307 = useState(null),
     _useState308 = _slicedToArray(_useState307, 2),
-    ferBusy = _useState308[0],
-    setFerBusy = _useState308[1];
-  var _useState309 = useState(''),
+    ferResult = _useState308[0],
+    setFerResult = _useState308[1];
+  var _useState309 = useState(false),
     _useState310 = _slicedToArray(_useState309, 2),
-    ferError = _useState310[0],
-    setFerError = _useState310[1];
+    ferBusy = _useState310[0],
+    setFerBusy = _useState310[1];
   var _useState311 = useState(''),
     _useState312 = _slicedToArray(_useState311, 2),
-    ferPreviewUrl = _useState312[0],
-    setFerPreviewUrl = _useState312[1];
-  var _useState313 = useState(false),
+    ferError = _useState312[0],
+    setFerError = _useState312[1];
+  var _useState313 = useState(''),
     _useState314 = _slicedToArray(_useState313, 2),
-    cameraActive = _useState314[0],
-    setCameraActive = _useState314[1];
-  var _useState315 = useState('user'),
+    ferPreviewUrl = _useState314[0],
+    setFerPreviewUrl = _useState314[1];
+  var _useState315 = useState(false),
     _useState316 = _slicedToArray(_useState315, 2),
-    cameraFacing = _useState316[0],
-    setCameraFacing = _useState316[1];
-  var _useState317 = useState(false),
+    cameraActive = _useState316[0],
+    setCameraActive = _useState316[1];
+  var _useState317 = useState('user'),
     _useState318 = _slicedToArray(_useState317, 2),
-    liveScanActive = _useState318[0],
-    setLiveScanActive = _useState318[1];
-  var ferEmaRef = useRef(null);
-  var _useState319 = useState(''),
+    cameraFacing = _useState318[0],
+    setCameraFacing = _useState318[1];
+  var _useState319 = useState(false),
     _useState320 = _slicedToArray(_useState319, 2),
-    giftNote = _useState320[0],
-    setGiftNote = _useState320[1];
-  var _useState321 = useState(function () {
+    liveScanActive = _useState320[0],
+    setLiveScanActive = _useState320[1];
+  var ferEmaRef = useRef(null);
+  var _useState321 = useState(''),
+    _useState322 = _slicedToArray(_useState321, 2),
+    giftNote = _useState322[0],
+    setGiftNote = _useState322[1];
+  var _useState323 = useState(function () {
       try {
         var saved = localStorage.getItem('localState');
         if (saved) return JSON.parse(saved);
@@ -11976,9 +12097,9 @@ var App = function App() {
         achievements: []
       };
     }),
-    _useState322 = _slicedToArray(_useState321, 2),
-    localState = _useState322[0],
-    setLocalState = _useState322[1];
+    _useState324 = _slicedToArray(_useState323, 2),
+    localState = _useState324[0],
+    setLocalState = _useState324[1];
   var chatContainerRef = useRef(null);
   var textareaRef = useRef(null);
   var videoRef = useRef(null);

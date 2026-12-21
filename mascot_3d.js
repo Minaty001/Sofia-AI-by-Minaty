@@ -619,6 +619,10 @@
     var facing = (opts && opts.facing) || 1;
     var laserColor = (opts && opts.laserColor) || '#38BDF8';
     var videoCallMode = !!(opts && opts.videoCallMode);
+    var fullBody = !opts || opts.fullBody !== false;
+    var targetFps = Math.max(15, Math.min(30, Number(opts && opts.targetFps) || 30));
+    var frameInterval = 1000 / targetFps;
+    var lastRenderedAt = 0;
     var currentOutfit = (opts && opts.outfitId) || 'casual';
     var currentCharacterId = (opts && opts.characterId) || 'vivy';
     var isCustomModel = !!(opts && opts.isCustomModel);
@@ -639,7 +643,30 @@
     var frameCount = 0;
 
     var scene = new THREE.Scene();
-    var camera = new THREE.PerspectiveCamera(videoCallMode ? 30 : 30, width / Math.max(1, height), 0.1, 20);
+    var camera = new THREE.PerspectiveCamera(fullBody && !videoCallMode ? 34 : 30, width / Math.max(1, height), 0.1, 30);
+    var cameraFitHeight = 1.58;
+    var cameraFitWidth = 0.9;
+    var cameraLookY = videoCallMode ? 1.20 : 0.79;
+    var cameraBaseX = 0;
+    var cameraBaseY = videoCallMode ? 1.24 : 0.80;
+    var cameraBaseZ = 3.65;
+
+    function fitFullBodyCamera() {
+      if (!fullBody || videoCallMode) return;
+      var halfV = THREE.Math.degToRad(camera.fov * 0.5);
+      var halfH = Math.atan(Math.tan(halfV) * camera.aspect);
+      var distV = (cameraFitHeight * 0.5) / Math.max(0.01, Math.tan(halfV));
+      var distH = (cameraFitWidth * 0.5) / Math.max(0.01, Math.tan(halfH));
+      var fitDistance = Math.max(distV, distH) * 1.18;
+      cameraBaseX = 0;
+      cameraBaseY = cameraLookY + cameraFitHeight * 0.015;
+      cameraBaseZ = Math.max(2.0, fitDistance);
+      camera.position.set(cameraBaseX, cameraBaseY, cameraBaseZ);
+      camera.lookAt(0, cameraLookY, 0);
+      camera.near = 0.05;
+      camera.far = Math.max(30, fitDistance + cameraFitHeight * 4);
+      camera.updateProjectionMatrix();
+    }
 
     function updateCameraFraming(w, h) {
       var aspect = w / Math.max(1, h);
@@ -650,25 +677,36 @@
         var zFitH = 0.50 / halfFovTan;
         var zFitW = 0.36 / (halfFovTan * Math.max(0.42, aspect));
         var zUse = Math.max(zFitH, Math.min(2.68, zFitW));
-        camera.position.set(0, 1.24, zUse);
-        camera.lookAt(0, 1.20, 0);
+        cameraBaseX = 0;
+        cameraBaseY = 1.24;
+        cameraBaseZ = zUse;
+        cameraLookY = 1.20;
+        camera.position.set(cameraBaseX, cameraBaseY, cameraBaseZ);
+        camera.lookAt(0, cameraLookY, 0);
+        camera.updateProjectionMatrix();
+      } else if (fullBody) {
+        fitFullBodyCamera();
       } else {
-        camera.position.set(0, 0.88, 3.65);
-        camera.lookAt(0, 0.78, 0);
+        cameraBaseX = 0;
+        cameraBaseY = 0.88;
+        cameraBaseZ = 3.65;
+        cameraLookY = 0.78;
+        camera.position.set(cameraBaseX, cameraBaseY, cameraBaseZ);
+        camera.lookAt(0, cameraLookY, 0);
+        camera.updateProjectionMatrix();
       }
-      camera.updateProjectionMatrix();
     }
     updateCameraFraming(width, height);
 
     var renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'default' });
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: 'low-power', precision: 'mediump' });
     } catch (e) {
       if (opts && opts.onError) opts.onError(e);
       return noopController();
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
     if (THREE.sRGBEncoding !== undefined) {
       renderer.outputEncoding = THREE.sRGBEncoding;
@@ -725,8 +763,12 @@
     var currentYaw = 0;
     var gazeX = 0;
     var gazeY = 0;
+    var targetGazeX = 0;
+    var targetGazeY = 0;
     var clock = new THREE.Clock();
     var elapsed = 0;
+    var nextBlinkAt = 3.2 + Math.random() * 1.8;
+    var blinkStartedAt = -1;
     var mouthMesh = null;
     var eyeMeshes = [];
     var browMesh = null;
@@ -1163,6 +1205,15 @@
         modelRoot.scale.setScalar(modelScale);
         modelRoot.position.set(-bCenter.x * modelScale, -box.min.y * modelScale, -bCenter.z * modelScale);
 
+        // Frame the complete standing character (head through feet), not a portrait crop.
+        // Fit both vertical and horizontal bounds so narrow Android screens do not clip hands/hair.
+        if (fullBody) {
+          cameraFitHeight = bSize.y * modelScale;
+          cameraFitWidth = bSize.x * modelScale;
+          cameraLookY = cameraFitHeight * 0.50;
+          fitFullBodyCamera();
+        }
+
         holder.add(modelRoot);
         holder.updateMatrixWorld(true);
 
@@ -1271,8 +1322,14 @@
       } else {
         targetYaw = facing === 1 ? 0.14 : -0.14;
       }
-      currentYaw = snap ? targetYaw : (currentYaw + (targetYaw - currentYaw) * Math.min(1, dt * 6.5));
+      currentYaw = snap ? targetYaw : (currentYaw + (targetYaw - currentYaw) * Math.min(1, dt * 5.2));
       holder.rotation.y = currentYaw;
+      var gazeEase = snap ? 1 : Math.min(1, dt * 4.8);
+      gazeX += (targetGazeX - gazeX) * gazeEase;
+      gazeY += (targetGazeY - gazeY) * gazeEase;
+      camera.position.x = cameraBaseX + gazeX * 0.045;
+      camera.position.y = cameraBaseY + gazeY * 0.025;
+      camera.lookAt(gazeX * 0.022, cameraLookY + gazeY * 0.022, 0);
       holder.updateMatrixWorld(true);
 
       bookProp.visible = action === 'read_book';
@@ -1512,31 +1569,81 @@
           broomProp.rotation.z = 0.22 + sweep * 0.24;
           if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
           holder.position.y = 0;
-        } else {
-          // smile / nod / listening / natural conversational speaking
-          var isNod = action === 'nod';
-          var nodAmt = isNod ? Math.sin(t * 4.2) * 0.10 : 0;
+        } else if (action === 'talk') {
           var talkWave = talkingActive ? Math.sin(t * 3.1) : 0;
           var talkLift = talkingActive ? (0.5 + 0.5 * Math.sin(t * 2.4)) : 0;
-          var sway = Math.sin(t * 1.15);
-
-          applyBoneDeltaSafe('Hips', 0, sway * 0.035, Math.sin(t * 0.85) * 0.022, a);
-          applyBoneDeltaSafe('Spine', breathe * 0.025, 0, -Math.sin(t * 0.85) * 0.018, a);
-          applyBoneDeltaSafe('Chest', breathe * 0.032, talkWave * 0.04, 0, a);
-          applyBoneDeltaSafe('Neck', breathe * 0.015 + nodAmt * 0.45, 0, 0, a);
+          var speechAmount = Math.max(0, Math.min(1, lipLevel));
+          var speechBeat = Math.max(0, Math.sin(t * 2.4 + 0.35)) * speechAmount;
+          var speechSideBeat = Math.max(0, Math.sin(t * 1.55 - 0.5)) * speechAmount;
+          applyBoneDeltaSafe('Hips', 0.008, Math.sin(t * 0.7) * 0.018, 0, a);
+          applyBoneDeltaSafe('Spine', breathe * 0.018, 0, 0, a);
+          applyBoneDeltaSafe('Chest', breathe * 0.024, talkWave * 0.035, 0, a);
+          applyBoneDeltaSafe('Neck', Math.sin(t * 1.8) * 0.014, 0, 0, a);
           applyBoneDeltaSafe(
             'Head',
-            breathe * 0.025 + nodAmt + gazeY * 0.16 + lipLevel * 0.045 * Math.sin(t * 8.5),
-            gazeX * 0.22 + Math.sin(t * 0.78) * 0.07 + talkWave * 0.05,
-            Math.sin(t * 1.05) * 0.055 + (isNod ? 0.04 : 0),
+            breathe * 0.016 + speechAmount * 0.024 + Math.sin(t * 3.2) * 0.018 * speechAmount + gazeY * 0.14,
+            gazeX * 0.18 + talkWave * 0.04,
+            Math.sin(t * 0.95) * 0.035,
             a
           );
-          if (talkingActive && videoCallMode) {
-            // Expressive conversational hands moving naturally while speaking
+          if (videoCallMode && talkingActive) {
             applyBoneDeltaSafe('R_UpperArm', 0, 0.72 + talkWave * 0.12, 0.85 - talkLift * 0.16, a, 'YXZ');
             applyBoneDeltaSafe('R_LowerArm', 0, 1.78 - talkLift * 0.28, -0.32 + talkWave * 0.16, a, 'YXZ');
             applyBoneDeltaSafe('L_UpperArm', 0, -0.58 - talkWave * 0.10, -1.02 + talkLift * 0.14, a, 'YXZ');
             applyBoneDeltaSafe('L_LowerArm', 0, -1.55 + talkLift * 0.20, 0.24 - talkWave * 0.12, a, 'YXZ');
+            applyFingers('R', 0.12, a);
+            applyFingers('L', 0.14, a);
+          } else {
+            applyBoneDeltaSafe('L_UpperArm', -0.06 - speechSideBeat * 0.08, 0.02, -armDrop + 0.07, a, 'XYZ');
+            applyBoneDeltaSafe('R_UpperArm', -0.07 - speechBeat * 0.11, -speechBeat * 0.06, armDrop - 0.08 - speechBeat * 0.05, a, 'XYZ');
+            applyBoneDeltaSafe('L_LowerArm', -0.22 - speechSideBeat * 0.08, 0, 0, a, 'XYZ');
+            applyBoneDeltaSafe('R_LowerArm', -0.22 - speechBeat * 0.12, 0, 0, a, 'XYZ');
+            applyFingers('L', 0.18, a);
+            applyFingers('R', 0.14 + speechBeat * 0.12, a);
+          }
+          resetStandingLegs(a, 0.025);
+          if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
+          holder.position.y = 0;
+        } else if (action === 'listen') {
+          var listenNod = Math.sin(t * 1.25);
+          applyBoneDeltaSafe('Hips', 0, Math.sin(t * 0.55) * 0.012, 0, a);
+          applyBoneDeltaSafe('Spine', breathe * 0.018, 0, 0, a);
+          applyBoneDeltaSafe('Chest', breathe * 0.022, 0, 0, a);
+          applyBoneDeltaSafe('Neck', 0.018 + listenNod * 0.018, 0, 0, a);
+          applyBoneDeltaSafe('Head', 0.025 + listenNod * 0.028 + gazeY * 0.14, gazeX * 0.18, gazeY * 0.04, a);
+          applyBoneDeltaSafe('L_UpperArm', -0.06, 0, -armDrop + 0.06, a, 'XYZ');
+          applyBoneDeltaSafe('R_UpperArm', -0.06, 0, armDrop - 0.06, a, 'XYZ');
+          applyBoneDeltaSafe('L_LowerArm', -0.18, -0.30, -armDrop, a, 'YXZ');
+          applyBoneDeltaSafe('R_LowerArm', -0.18, 0.30, armDrop, a, 'YXZ');
+          applyFingers('L', 0.18, a);
+          applyFingers('R', 0.18, a);
+          resetStandingLegs(a, 0.025);
+          if (rig.bones.Hips) rig.bones.Hips.position.y = restHipsY;
+          holder.position.y = 0;
+        } else {
+          // smile / nod / natural conversational idle
+          var isNod = action === 'nod';
+          var nodAmt = isNod ? Math.sin(t * 4.2) * 0.10 : 0;
+          var idleTalkWave = talkingActive ? Math.sin(t * 3.1) : 0;
+          var idleTalkLift = talkingActive ? (0.5 + 0.5 * Math.sin(t * 2.4)) : 0;
+          var sway = Math.sin(t * 1.15);
+
+          applyBoneDeltaSafe('Hips', 0, sway * 0.035, Math.sin(t * 0.85) * 0.022, a);
+          applyBoneDeltaSafe('Spine', breathe * 0.025, 0, -Math.sin(t * 0.85) * 0.018, a);
+          applyBoneDeltaSafe('Chest', breathe * 0.032, idleTalkWave * 0.04, 0, a);
+          applyBoneDeltaSafe('Neck', breathe * 0.015 + nodAmt * 0.45, 0, 0, a);
+          applyBoneDeltaSafe(
+            'Head',
+            breathe * 0.025 + nodAmt + gazeY * 0.16 + lipLevel * 0.045 * Math.sin(t * 8.5),
+            gazeX * 0.22 + Math.sin(t * 0.78) * 0.07 + idleTalkWave * 0.05,
+            Math.sin(t * 1.05) * 0.055 + (isNod ? 0.04 : 0),
+            a
+          );
+          if (talkingActive && videoCallMode) {
+            applyBoneDeltaSafe('R_UpperArm', 0, 0.72 + idleTalkWave * 0.12, 0.85 - idleTalkLift * 0.16, a, 'YXZ');
+            applyBoneDeltaSafe('R_LowerArm', 0, 1.78 - idleTalkLift * 0.28, -0.32 + idleTalkWave * 0.16, a, 'YXZ');
+            applyBoneDeltaSafe('L_UpperArm', 0, -0.58 - idleTalkWave * 0.10, -1.02 + idleTalkLift * 0.14, a, 'YXZ');
+            applyBoneDeltaSafe('L_LowerArm', 0, -1.55 + idleTalkLift * 0.20, 0.24 - idleTalkWave * 0.12, a, 'YXZ');
             applyFingers('R', 0.12, a);
             applyFingers('L', 0.14, a);
           } else {
@@ -1553,15 +1660,21 @@
         }
 
         // Natural non-robotic blink cycle + wink/happy expressions
+        if (blinkStartedAt < 0 && t >= nextBlinkAt) blinkStartedAt = t;
         var blinkAmt = 0;
-        if (t >= nextBlinkAt) {
-          if (blinkStartedAt < 0) blinkStartedAt = t;
-          var bEl = t - blinkStartedAt;
-          if (bEl < 0.16) {
-            blinkAmt = bEl < 0.08 ? bEl / 0.08 : (0.16 - bEl) / 0.08;
+        if (blinkStartedAt >= 0) {
+          var blinkElapsed = t - blinkStartedAt;
+          if (blinkElapsed < 0.075) {
+            var blinkClose = blinkElapsed / 0.075;
+            blinkAmt = blinkClose * blinkClose * (3 - 2 * blinkClose);
+          } else if (blinkElapsed < 0.115) {
+            blinkAmt = 1;
+          } else if (blinkElapsed < 0.215) {
+            var blinkOpen = (blinkElapsed - 0.115) / 0.10;
+            blinkAmt = 1 - (blinkOpen * blinkOpen * (3 - 2 * blinkOpen));
           } else {
             blinkStartedAt = -1;
-            nextBlinkAt = t + 2.5 + Math.random() * 2.2;
+            nextBlinkAt = t + (Math.random() < 0.16 ? 0.42 : 2.8 + Math.random() * 2.1);
           }
         }
 
@@ -1678,11 +1791,15 @@
       }
     }
 
-    function animate() {
+    function animate(now) {
       rafId = 0;
       if (disposed || isHidden || reducedMotion) return;
-      var dt = Math.min(0.05, Math.max(0.001, clock.getDelta()));
-      renderFrame(dt, false);
+      var stamp = Number(now) || (Date.now ? Date.now() : 0);
+      if (!lastRenderedAt || stamp - lastRenderedAt >= frameInterval) {
+        var dt = Math.min(0.05, Math.max(0.001, clock.getDelta()));
+        renderFrame(dt, false);
+        lastRenderedAt = stamp;
+      }
       scheduleLoop();
     }
 
@@ -1768,8 +1885,8 @@
         if (reducedMotion) renderStaticOnce();
       },
       setGaze: function (gx, gy) {
-        gazeX = Math.max(-1, Math.min(1, gx || 0));
-        gazeY = Math.max(-1, Math.min(1, gy || 0));
+        targetGazeX = Math.max(-1, Math.min(1, Number(gx) || 0));
+        targetGazeY = Math.max(-1, Math.min(1, Number(gy) || 0));
         if (reducedMotion) renderStaticOnce();
       },
       setSleeping: function (sleepingFlag) {
