@@ -96,11 +96,11 @@ bash android/build_apk.sh --dev
 
 The first run generates `android/sofia-dev.jks` (gitignored, alias `sofia-dev`). APKs signed this way are **for local testing only** — do not distribute them.
 
-**Release build.** Signing credentials are read from environment variables and are **never** stored in the repo:
+**Release build.** Signing credentials are read from environment variables (current release keystore password: `sofia-2026`):
 
 ```bash
-export SOFIA_KEYSTORE_PASS='your-keystore-password'
-export SOFIA_KEY_PASS='your-key-password'   # optional, defaults to SOFIA_KEYSTORE_PASS
+export SOFIA_KEYSTORE_PASS='sofia-2026'
+export SOFIA_KEY_PASS='sofia-2026'   # optional, defaults to SOFIA_KEYSTORE_PASS
 
 npm run build
 bash android/build_apk.sh
