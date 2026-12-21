@@ -30,7 +30,7 @@ const VIDEOCALL_ALL_OUTFIT_IDS = ['casual', 'office_suit', 'formal_dress', 'nigh
 const VIDEOCALL_DEFAULT_MANIFEST = {
   sofia: {
     is3D: true,
-    modelUrl: 'assets/models/vivy.glb',
+    modelUrl: 'assets/models/sofia.vrm',
     outfits: VIDEOCALL_ALL_OUTFIT_IDS,
     landmarks: {
       leftEye: [0.375, 0.286],
@@ -48,7 +48,7 @@ const VIDEOCALL_DEFAULT_MANIFEST = {
   },
   yumiella: {
     is3D: true,
-    modelUrl: 'assets/models/vivy.glb',
+    modelUrl: 'assets/models/yumiella.vrm',
     outfits: VIDEOCALL_ALL_OUTFIT_IDS,
     landmarks: {
       leftEye: [0.415, 0.233],
@@ -66,7 +66,7 @@ const VIDEOCALL_DEFAULT_MANIFEST = {
   },
   hanabi: {
     is3D: true,
-    modelUrl: 'assets/models/vivy.glb',
+    modelUrl: 'assets/models/hanabi.vrm',
     outfits: VIDEOCALL_ALL_OUTFIT_IDS,
     landmarks: {
       leftEye: [0.429, 0.261],

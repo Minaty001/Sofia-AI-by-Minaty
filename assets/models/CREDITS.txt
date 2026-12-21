@@ -7,3 +7,9 @@ This work is based on "VIVY (please only download .blend file"
 (https://sketchfab.com/3d-models/vivy-please-only-download-blend-file-b680c2e7bfb443b2ac614eec27997030)
 by Mark Use Blender (https://sketchfab.com/Mark-Use-blender)
 licensed under CC-BY-SA-4.0 (http://creativecommons.org/licenses/by-sa/4.0/).
+
+sofia.vrm, yumiella.vrm, hanabi.vrm
+----------------------------------
+Based on VRoid Studio official sample VRM avatars
+(AvatarSample_A.vrm, AvatarSample_B.vrm, AvatarSample_C.vrm)
+by Pixiv / VRoid (https://github.com/madjin/vrm-samples/tree/master/vroid/stable).

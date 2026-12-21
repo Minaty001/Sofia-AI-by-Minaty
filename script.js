@@ -699,6 +699,7 @@ var ANIME_MASCOT_CHARACTERS = [{
   seriesGroup: 'Villainess Level 99',
   tagline: 'Lv.99 Dark Magic Hidden Boss',
   renderStatus: 'nendoroid_ready',
+  modelUrl: 'assets/models/yumiella.vrm',
   spriteSheet: 'assets/mascots/yumiella/sheet.webp',
   thumbUrl: 'assets/mascots/yumiella/thumb.webp',
   hairStyle: 'long_straight',
@@ -725,6 +726,7 @@ var ANIME_MASCOT_CHARACTERS = [{
   tagline: 'Cheerful Hyuga Prodigy',
   renderStatus: 'nendoroid_partial',
   sheetPoses: 4,
+  modelUrl: 'assets/models/hanabi.vrm',
   spriteSheet: 'assets/mascots/hanabi/sheet.webp',
   thumbUrl: 'assets/mascots/hanabi/thumb.webp',
   hairStyle: 'soft_long',
@@ -750,6 +752,7 @@ var ANIME_MASCOT_CHARACTERS = [{
   seriesGroup: 'Originals',
   tagline: 'Cozy 3D Nendoroid Companion',
   renderStatus: 'nendoroid_ready',
+  modelUrl: 'assets/models/sofia.vrm',
   spriteSheet: 'assets/mascots/sofia/sheet.webp',
   thumbUrl: 'assets/mascots/sofia/thumb.webp',
   fallbackPortrait: 'sofia_icon.png',
@@ -8103,7 +8106,7 @@ var VIDEOCALL_ALL_OUTFIT_IDS = ['casual', 'office_suit', 'formal_dress', 'nighty
 var VIDEOCALL_DEFAULT_MANIFEST = {
   sofia: {
     is3D: true,
-    modelUrl: 'assets/models/vivy.glb',
+    modelUrl: 'assets/models/sofia.vrm',
     outfits: VIDEOCALL_ALL_OUTFIT_IDS,
     landmarks: {
       leftEye: [0.375, 0.286],
@@ -8121,7 +8124,7 @@ var VIDEOCALL_DEFAULT_MANIFEST = {
   },
   yumiella: {
     is3D: true,
-    modelUrl: 'assets/models/vivy.glb',
+    modelUrl: 'assets/models/yumiella.vrm',
     outfits: VIDEOCALL_ALL_OUTFIT_IDS,
     landmarks: {
       leftEye: [0.415, 0.233],
@@ -8139,7 +8142,7 @@ var VIDEOCALL_DEFAULT_MANIFEST = {
   },
   hanabi: {
     is3D: true,
-    modelUrl: 'assets/models/vivy.glb',
+    modelUrl: 'assets/models/hanabi.vrm',
     outfits: VIDEOCALL_ALL_OUTFIT_IDS,
     landmarks: {
       leftEye: [0.429, 0.261],

@@ -136,16 +136,16 @@
   };
 
   var VRM_EXPRESSION_MAP = {
-    aa: ['a', 'aa', 'mouthopen', 'vrc.v_aa', 'viseme_aa'],
-    ih: ['i', 'ih', 'e', 'ee', 'vrc.v_ih', 'viseme_ih'],
-    ou: ['u', 'ou', 'o', 'oh', 'vrc.v_ou', 'viseme_ou'],
-    blink: ['blink', 'blink_l', 'blink_r', 'eyeclose'],
-    blinkL: ['blink_l', 'blinkleft', 'wink'],
-    blinkR: ['blink_r', 'blinkright'],
-    joy: ['joy', 'happy', 'fun', 'smile'],
-    sorrow: ['sorrow', 'sad'],
-    angry: ['angry', 'mad'],
-    surprised: ['surprised', 'surprise'],
+    aa: ['fcl_mth_a', 'vrc.v_aa', 'viseme_aa', 'mouthopen', 'aa', 'a'],
+    ih: ['fcl_mth_i', 'fcl_mth_e', 'vrc.v_ih', 'viseme_ih', 'ih', 'ee', 'i', 'e'],
+    ou: ['fcl_mth_u', 'fcl_mth_o', 'vrc.v_ou', 'viseme_ou', 'ou', 'oh', 'u', 'o'],
+    blink: ['fcl_eye_close', 'eyeclose', 'blink'],
+    blinkL: ['fcl_eye_close_l', 'blink_l', 'blinkleft', 'wink'],
+    blinkR: ['fcl_eye_close_r', 'blink_r', 'blinkright'],
+    joy: ['fcl_all_joy', 'fcl_all_fun', 'joy', 'happy', 'fun', 'smile'],
+    sorrow: ['fcl_all_sorrow', 'sorrow', 'sad'],
+    angry: ['fcl_all_angry', 'angry', 'mad'],
+    surprised: ['fcl_all_surprised', 'surprised', 'surprise'],
   };
 
   function hexToRgb(hex) {
@@ -625,7 +625,7 @@
     var lastRenderedAt = 0;
     var currentOutfit = (opts && opts.outfitId) || 'casual';
     var currentCharacterId = (opts && opts.characterId) || 'vivy';
-    var isCustomModel = !!(opts && opts.isCustomModel);
+    var isCustomModel = !!(opts && opts.isCustomModel) || /\.vrm(\?|$)/i.test(String(opts && opts.modelUrl || ''));
     var lipLevel = 0;
     var lipViseme = 0;
     var expression = 'neutral';
@@ -1086,7 +1086,15 @@
                 if (!dict.hasOwnProperty(dk)) continue;
                 var lower = dk.toLowerCase();
                 for (var ai = 0; ai < aliases.length; ai++) {
-                  if (lower === aliases[ai] || lower.indexOf(aliases[ai]) !== -1) {
+                  var alias = aliases[ai];
+                  var matched = lower === alias
+                    || lower.slice(-alias.length - 1) === '_' + alias
+                    || lower.slice(-alias.length - 1) === '.' + alias
+                    || (alias.length >= 4 && lower.indexOf(alias) !== -1);
+                  if (matched && gk === 'blink' && (lower.slice(-2) === '_l' || lower.slice(-2) === '_r')) {
+                    matched = false;
+                  }
+                  if (matched) {
                     if (!map[gk]) map[gk] = [];
                     map[gk].push(dict[dk]);
                     if (allKeys.indexOf(dict[dk]) === -1) allKeys.push(dict[dk]);

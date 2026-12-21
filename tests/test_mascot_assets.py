@@ -48,9 +48,10 @@ class MascotAssetsAndEndpointsTestCase(unittest.TestCase):
         for vfile in ("three.min.js", "GLTFLoader.js"):
             vres = self.client.get(f"/vendor/three/{vfile}")
             self.assertEqual(vres.status_code, 200, vfile)
-        glb_res = self.client.get("/assets/models/vivy.glb")
-        self.assertEqual(glb_res.status_code, 200)
-        self.assertEqual(glb_res.headers.get("content-type"), "model/gltf-binary")
+        for model_file in ("vivy.glb", "sofia.vrm", "yumiella.vrm", "hanabi.vrm"):
+            glb_res = self.client.get(f"/assets/models/{model_file}")
+            self.assertEqual(glb_res.status_code, 200, model_file)
+            self.assertEqual(glb_res.headers.get("content-type"), "model/gltf-binary", model_file)
         m3d_res = self.client.get("/mascot_3d.js")
         self.assertEqual(m3d_res.status_code, 200)
         self.assertEqual(self.client.get("/assets/models/..%2Fapp.py").status_code, 404)
